@@ -339,3 +339,5 @@ LIGNE.verifiePasse();
 // 21/11 : un ami invité à une partie (laissez-passer) arrive avec ?table=CODE : on le fait asseoir à la table
 { const t = new URLSearchParams(location.search).get('table'); if(t && /^[A-Z0-9]{4}$/.test(t) && joueur){ LIGNE.ouvre(); LIGNE.rejoindre(t); } }
 window.__chk = { get P(){ return P; }, partieSolo, LIGNE, VOIX, set niveau(v){ if(P) P.niveau = v; } };
+// 28/11 : une partie en ligne en cours se termine avant la pause du temps d'écran (5 minutes au plus, famille.js)
+try{ if(window.Famille && Famille.enPartie) Famille.enPartie(() => !!(P && P.mode === 'ligne')); }catch(e){}

@@ -487,3 +487,5 @@ class Course {
 const p0 = window.Famille ? Famille.player() : null; if(p0) setJoueur(p0); else menu();
 requestAnimationFrame(t => { last = t; requestAnimationFrame(frame); });
 window.__stage3 = { get G(){ return G; }, get etat(){ return etat; }, partie, C, K, get L(){ return L; }, Ligne, MONDES, get sv(){ return sv; } };
+// 28/11 : une partie en ligne en cours se termine avant la pause du temps d'écran (5 minutes au plus, famille.js)
+try{ if(window.Famille && Famille.enPartie) Famille.enPartie(() => !!(L && (etat === 'course' || etat === 'compte'))); }catch(e){}

@@ -12,9 +12,11 @@ const API = new URL('../../api/arene.php', import.meta.url).href;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const r1 = v => Math.round(v * 10) / 10;
+// 28/11 : une demande sans réponse est abandonnée au bout de 5 s (avant, elle pouvait rester bloquée et la tablette n'envoyait plus rien)
+function delai(){ try{ return AbortSignal.timeout(5000); }catch(e){ const c = new AbortController(); setTimeout(() => c.abort(), 5000); return c.signal; } }
 async function post(data){ const f = new FormData(); for(const k in data) f.append(k, typeof data[k] === 'object' ? JSON.stringify(data[k]) : data[k]);
-  const r = await fetch(API, { method:'POST', body:f, credentials:'same-origin' }); const j = await r.json().catch(() => ({ error:'Le serveur ne répond pas.' })); if(!r.ok) throw new Error(j.error || 'Erreur'); return j; }
-async function get(q){ const r = await fetch(API + '?' + new URLSearchParams(q), { credentials:'same-origin', cache:'no-store' }); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Erreur'); return j; }
+  const r = await fetch(API, { method:'POST', body:f, credentials:'same-origin', signal:delai() }); const j = await r.json().catch(() => ({ error:'Le serveur ne répond pas.' })); if(!r.ok) throw new Error(j.error || 'Erreur'); return j; }
+async function get(q){ const r = await fetch(API + '?' + new URLSearchParams(q), { credentials:'same-origin', cache:'no-store', signal:delai() }); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Erreur'); return j; }
 function clientId(){ let c = null; try{ c = localStorage.getItem('arene-client'); }catch(e){} if(!c || !/^[a-z0-9]{8,20}$/.test(c)){ c = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); try{ localStorage.setItem('arene-client', c); }catch(e){} } return c; }
 
 export class Reseau {
@@ -81,7 +83,7 @@ export class Reseau {
     for(let i = 0; i < s.bots; i++) o.serpentDe(A, Object.assign(place(s.joueurs.length + i), { id:100 + i, nom:o.BOTS[(s.graine + i * 5) % o.BOTS.length], skin:o.skinBot(s.graine % 7 + i), bot:true, niveau:i % 3 === 2 ? 'normal' : 'facile', local:hote }));
     if(!G.moi){ this.enJeu = false; o.message('Tu n\'es pas dans cette partie.'); return; }
     A.events.length = 0; this.since = 0; this.sortants = []; this.finT = performance.now() + s.duree * 1000;
-    this.ordre = s.joueurs.map(j => j.client); this.partis = new Set(); this.vuT = {}; const t0 = performance.now(); this.ordre.forEach(c => this.vuT[c] = t0);
+    this.ordre = s.joueurs.map(j => j.client); this.partis = new Set(); this.vuT = {}; const t0 = performance.now(); this.ordre.forEach(c => this.vuT[c] = t0); this.okT = t0; this.lent = false;
     o.demarre(); o.message('C\'est parti pour ' + s.duree / 60 + ' minutes ! 🐍', 3000);
     this.boucle();
   }
@@ -92,10 +94,14 @@ export class Reseau {
       if(this.pdrops && this.pdrops.length){ this.sortants.push({ k:'p', l:this.pdrops }); this.pdrops = []; }
       const e = this.sortants; this.sortants = [];
       try{ const r = await post({ action:'sync', code:this.code, client:this.client, since:this.since, msgs:{ p:pos, e } });
+        this.okT = performance.now(); if(this.lent){ this.lent = false; this.o.message('📶 Connexion revenue !', 1500); }
         if(this.since === 0) this.since = r.id; else { this.since = r.id; const now = performance.now(); r.msgs.forEach(m => { this.vuT[m.c] = now; this.recoit(m.m); }); } }
       catch(err){ this.sortants = e.concat(this.sortants).slice(-400); }
       if(performance.now() > this.finT && !G.fini) this.termine();
-      if(this.enJeu) for(const c of this.ordre){ if(c !== this.client && !this.partis.has(c) && performance.now() - (this.vuT[c] || 0) > 8000) this.depart(c, true); }
+      // 28/11 : on ne retire un joueur que si NOTRE connexion marche (sinon c'est nous qui sommes coupés), et après 15 s sans nouvelles (avant : 8 s)
+      const okIci = performance.now() - (this.okT || 0) < 2500;
+      if(this.enJeu && !okIci && !this.lent && performance.now() - (this.okT || 0) > 4000){ this.lent = true; this.o.message('📶 Connexion difficile… on réessaie', 3000); }
+      if(this.enJeu && okIci) for(const c of this.ordre){ if(c !== this.client && !this.partis.has(c) && performance.now() - (this.vuT[c] || 0) > 15000) this.depart(c, true); }
       const reste = 120 - (performance.now() - t0); if(reste > 0) await new Promise(r => setTimeout(r, reste));
     }
   }

@@ -364,3 +364,5 @@ Promise.all(Array.from({ length:NMOTIFS }, (_, i) => 'zarbia' + (i + 1)).map(k =
 sv = neuf(); menu();
 const p0 = window.Famille ? Famille.player() : null; if(p0) setJoueur(p0);
 window.__zarbia = { get G(){ return G; }, partieSolo, quitter, fin, get joueur(){ return joueur; } };
+// 28/11 : une partie en ligne en cours se termine avant la pause du temps d'écran (5 minutes au plus, famille.js)
+try{ if(window.Famille && Famille.enPartie) Famille.enPartie(() => !!(R && R.enJeu && R.G && !R.G.fini)); }catch(e){}

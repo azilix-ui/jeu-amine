@@ -253,6 +253,7 @@
   var JEUX = /^\/(jeux\/(serpent-legendes|ludo-legendes|grimpe-glace|legende-du-jasmin(-2|-3|-4)?|jasmin-stage[23]|medina-express|ma-houma|zarbia|koora|chkobba|bilot|kassar|khyout|yajour|kelma|tebni|serpent-arene|les-ecuries|atelier-du-jasmin)|essil\/les-ecuries|essil\/concours-(vrai|epreuves)|amine\/(serpentin|la-nuit-d-amine(-2)?))\.html$/;
   var ESPACE = {Essil:'/essil/', Salma:'/salma/', Amine:'/amine/'};
   function hm(s){ var p = String(s || '').split(':'); return (+p[0] || 0) * 60 + (+p[1] || 0); }
+  var enPartie = [];   // 28/11 : fonctions des jeux en ligne qui disent « une partie est en cours »
   function ecranWatch(){
     if(!online || !JEUX.test(location.pathname)) return;
     var etat = null, vu = 0, cache = null, prev = Date.now(), averti = false, relire = 0;
@@ -311,19 +312,45 @@
       set('famille-demande-vue', d.id);
     }
     function enleve(){ if(!cache) return; cache.remove(); cache = null; ['keydown', 'keyup', 'pointerdown', 'touchstart', 'mousedown'].forEach(function(t){ removeEventListener(t, stopTouches, true); }); }
+    // 28/11 : combien de secondes avant la pause ? (temps donné par papa ou maman, heure du coucher, temps du jour)
+    function avantPause(){
+      if(!etat || etat.libre || etat.coupe) return Infinity;
+      var t = Date.now(), d = get('famille-ecran-deblocage', null), ouvert = 0;
+      if(d && d.p === moi() && d.jusqua > t) ouvert = (d.jusqua - t) / 1000;
+      if(etat.ouvert_reste > 0) ouvert = Math.max(ouvert, etat.ouvert_reste - (t - (etat.__lu || t)) / 1000);
+      var n = new Date(), m = n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60, nuit = hm(etat.nuit), matin = hm(etat.matin);
+      var dansNuit = nuit > matin ? (m >= nuit || m < matin) : (m >= nuit && m < matin);
+      var reste = etat.limite - etat.utilise, jusquaNuit = ((nuit - m + 1440) % 1440) * 60;
+      if(dansNuit || reste <= 0) return ouvert;                      // seul le temps donné garde les jeux ouverts
+      return ouvert > 0 ? Infinity : Math.min(reste, jusquaNuit);
+    }
+    // 28/11 : une partie en ligne en cours (Arène, Chkobba, Bilot, Zarbia, Stage 3) se termine avant la pause, 5 minutes au plus
+    var grace = 0, graceDit = false;
+    function enLigne(){ try{ return enPartie.some(function(f){ return f(); }); }catch(e){ return false; } }
     function verifie(){
       reponse(); demandeUI();
-      var b = bloque(); if(b) montre(b); else enleve();
-      if(etat && !etat.libre && !b && !averti && !debloque() && etat.limite - etat.utilise <= 300 && etat.limite > etat.utilise){ averti = true; toast('Encore 5 minutes de jeu ⏳'); }
+      var b = bloque();
+      if(b && b !== 'coupe' && !cache && enLigne()){
+        if(!grace) grace = Date.now();
+        if(Date.now() - grace < 5 * 60000){
+          if(!graceDit){ graceDit = true; toast('⏳ C\'est l\'heure de la pause : tu finis ta partie, puis on s\'arrête.'); dis('C\'est l\'heure de la pause. Tu finis ta partie, puis on s\'arrête.'); }
+          return;
+        }
+      }
+      if(!b){ grace = 0; graceDit = false; }
+      if(b) montre(b); else enleve();
+      var av = avantPause();
+      if(!b && av <= 125 && av > 0){ var cle = Math.round((Date.now() / 1000 + av) / 60); if(averti !== cle){ averti = cle; toast('⏳ Plus que 2 minutes de jeu !'); dis('Attention, plus que deux minutes de jeu !'); } }
+      else if(etat && !etat.libre && !b && averti === false && !debloque() && etat.limite - etat.utilise <= 300 && etat.limite > etat.utilise){ averti = 'cinq'; toast('Encore 5 minutes de jeu ⏳'); }
     }
     function lit(){ var p = moi(); if(!p){ etat = null; enleve(); return; }
-      fetch(API + '?action=ecran&player=' + encodeURIComponent(p), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(j){ etat = j; verifie(); } }).catch(function(){}); }
+      fetch(API + '?action=ecran&player=' + encodeURIComponent(p), {cache:'no-store'}).then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ if(j){ etat = j; etat.__lu = Date.now(); verifie(); } }).catch(function(){}); }
     setInterval(function(){
       var t = Date.now(), dt = Math.min(5, (t - prev) / 1000); prev = t;
       if(!document.hidden && !cache && moi()) vu += dt;
       if(cache && etat && etat.demande && etat.demande.statut === 'attente' && !document.hidden){ lit(); return; }   // on attend la réponse : on relit toutes les 5 s
       relire += 5; if(relire >= 20 && vu < 60 && moi() && !document.hidden){ relire = 0; lit(); return; }   // 24/11 : l'administration (couper, donner du temps) arrive en moins de 20 s
-      if(vu >= 60 && moi()){ var s = Math.round(vu); vu = 0; relire = 0; post({action:'ecran', player:moi(), sec:String(Math.min(60, s))}).then(function(j){ if(j){ etat = j; verifie(); } }).catch(function(){}); }
+      if(vu >= 60 && moi()){ var s = Math.round(vu); vu = 0; relire = 0; post({action:'ecran', player:moi(), sec:String(Math.min(60, s))}).then(function(j){ if(j){ etat = j; etat.__lu = Date.now(); verifie(); } }).catch(function(){}); }
       else verifie();
     }, 5000);
     addEventListener('storage', function(e){ if(e.key === 'famille-joueur') lit(); }); document.addEventListener('famille-joueur', lit);   // le joueur a changé dans « Qui joue ? »
@@ -344,7 +371,8 @@
     highscores: highscores,
     track: track,
     load: load,
-    online: online
+    online: online,
+    enPartie: function(f){ if(typeof f === 'function') enPartie.push(f); }   // 28/11 : Famille.enPartie(() => partie en ligne en cours ?)
   };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ecranWatch); else ecranWatch();
 })();

@@ -426,3 +426,5 @@ TETES.forEach(t => charge(srcTete(t.id)));
 sv = neuf(); menu();
 const p0 = window.Famille ? Famille.player() : null; if(p0) setJoueur(p0);
 window.__arene = { get G(){ return G; }, get sons(){ return Object.keys(BRUIT); }, partieSolo, quitter, fin, get joueur(){ return joueur; }, get sv(){ return sv; }, TETES };
+// 28/11 : une partie en ligne en cours se termine avant la pause du temps d'écran (5 minutes au plus, famille.js)
+try{ if(window.Famille && Famille.enPartie) Famille.enPartie(() => !!(R && R.enJeu && R.G && !R.G.fini)); }catch(e){}
