@@ -44,7 +44,7 @@ function voices(){ try{ const vs = speechSynthesis.getVoices(), nice = v => /goo
   VF = best(/^fr-FR/i) || best(/^fr/i); VE = best(/^en-GB/i) || best(/^en/i); VD = best(/^de-DE/i) || best(/^de/i); VI = best(/^it/i); }catch(e){} }
 let VD = null, VI = null;
 if('speechSynthesis' in window){ voices(); speechSynthesis.onvoiceschanged = voices; }
-const clean = t => String(t).replace(/<small>.*?<\/small>/g,'').replace(/<[^>]+>/g,'').replace(/_{2,}|…{1}(?=\s|$)/g,' ... ').replace(/«|»/g,'').replace(/🎟️|⭐|🔊|→/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ').replace(/(\d) +\/ +(\d)/g,'$1 divisé par $2').replace(/(\d)\s*×\s*(\d)/g,'$1 fois $2').replace(/✔/g,'').trim();   // 20/11 : « 70 / 2 » se lit « 70 divisé par 2 »
+const clean = t => String(t).replace(/<small>.*?<\/small>/g,'').replace(/<\/(p|li|div|tr|h\d)>|<br\s*\/?>/gi,' ').replace(/<[^>]+>/g,'').replace(/_{2,}|…{1}(?=\s|$)/g,' ... ').replace(/«|»/g,'').replace(/🎟️|⭐|🔊|→/g,'').replace(/&amp;/g,'&').replace(/&#39;/g,"'").replace(/&nbsp;/g,' ').replace(/(\d) +\/ +(\d)/g,'$1 divisé par $2').replace(/(\d)\s*×\s*(\d)/g,'$1 fois $2').replace(/✔/g,'').trim();   // 20/11 : « 70 / 2 » se lit « 70 divisé par 2 »
 /* 26/11 : aussi l'arabe (lang="ar", Salma & Ghazala) */
 function segments(html){ const out = [], re = /<(\w+)[^>]*\blang="?(en|de|la|ar)"?[^>]*>([\s\S]*?)<\/\1>/g; let m, last = 0; html = String(html);
   while((m = re.exec(html))){ if(m.index > last) out.push([html.slice(last, m.index), 'fr']); out.push([m[3], m[2]]); last = re.lastIndex; }
@@ -160,7 +160,20 @@ function marqueEN(html){ if(!MOTS_EN) return html;
     p = p.replace(/<b>([^<]*)<\/b>/g, (m, t) => toutEN(t) ? `<b lang="en">${t}</b>` : m);
     return p.split(/(<b lang="en">[^<]*<\/b>|<[^>]+>)/).map((q, k) => k % 2 ? q : texte(q)).join(''); }).join(''); }
 window.__marqueEN = marqueEN;
-function speak(html){ html = marqueEN(html);
+/* 28/11 (remarque du papa) : un tableau était lu d'un seul souffle (« j'ai mangé je suis allé »). Maintenant chaque case est suivie
+   d'une pause ; un tableau de conjugaison (chaque ligne commence par je, tu, il… ou I, you…) se lit colonne par colonne :
+   tout le verbe « avoir », puis tout le verbe « être ». */
+const PRONOM = /^\s*(je|j['’]|tu|il|elle|on|nous|vous|ils|elles|i|you|he|she|it|we|they)(\b|\s|,)/i;
+function tablesLues(html){ html = String(html); if(!/<table/i.test(html)) return html;
+  const d = document.createElement('template'); d.innerHTML = html;
+  d.content.querySelectorAll('table').forEach(t => {
+    const L = [...t.rows].map(r => [...r.cells].map(c => c.innerHTML.trim()).filter(x => x.replace(/<[^>]+>/g, '').trim())), nc = Math.max(0, ...L.map(r => r.length));
+    const conj = nc > 1 && L.length > 1 && L.every(r => !r.length || PRONOM.test(r[0].replace(/<[^>]+>/g, '')));
+    const cases = conj ? [...Array(nc).keys()].flatMap(k => L.map(r => r[k]).filter(Boolean)) : L.flat();
+    const p = document.createElement('p'); p.innerHTML = cases.map(x => x + ' . ').join(' '); t.replaceWith(p); });
+  return d.innerHTML; }
+window.__tablesLues = tablesLues;
+function speak(html){ html = marqueEN(tablesLues(html));
   talk(); hush(); if(muted || (window.FamilleVoix && !FamilleVoix.on())) return new Promise(r => setTimeout(r, Math.min(9000, 1200 + clean(html).length * 55)));   // touche V : consignes orales coupées (on laisse le temps de lire)
   const j = jeton, segs = [];
   for(const [t, l] of segments(html)) for(const m of (l === 'en' && fichier(t) ? [t] : morceaux(t))) segs.push([m, l, (l === 'en' && fichier(m)) || enLigne(m, l)]);
@@ -169,7 +182,7 @@ function speak(html){ html = marqueEN(html);
   /* 21/11 : avant, tous les morceaux se chargeaient en même temps : ElevenLabs refuse au-delà de quelques phrases à la fois,
      et la tablette d'Amine restait muette ou passait à la voix de la tablette. Maintenant : le morceau en cours et les 2 suivants. */
   const avance = i => segs.slice(i, i + 3).forEach(([, , f]) => tampon(f).catch(() => {}));
-  if(total > 140 || segs.length > 2) barre(true);
+  // 28/11 (demande du papa) : plus de barre de lecture en bas (elle apparaissait et disparaissait à chaque phrase et faisait sauter la page)
   return (async () => { try{ while(LEC.i < segs.length){ if(j !== jeton) return; const i = LEC.i, [t, l, f] = segs[i], sa = LEC.saut; LEC.saut = null; avance(i); LEC.ms = 0;
     let ok = false;
     try{ const b = await tampon(f); if(j !== jeton) return;
