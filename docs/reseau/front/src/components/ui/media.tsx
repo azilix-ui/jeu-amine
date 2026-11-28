@@ -87,8 +87,8 @@ export default function Media({ image, video, musique, filtre, alt, cover = true
 	}
 	return (
 		<>
-			{musique && <audio ref={son} src={musique.src} loop preload="auto" />}
-			<video ref={ref} src={video} poster={image || undefined} muted={muet} loop playsInline preload="metadata" aria-label={alt} style={style}
+			{musique && <audio ref={son} src={musique.src} loop preload="none" />}
+			<video ref={ref} src={video} poster={image || undefined} muted={muet} loop playsInline preload="none" aria-label={alt} style={style}
 				className={`absolute inset-0 w-full h-full ${cover ? "object-cover" : "object-contain"} bg-black ${className}`} onClick={basculer} />
 			{puce}
 			{pause && (

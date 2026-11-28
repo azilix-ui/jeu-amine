@@ -4,6 +4,10 @@
 import axios_instance from "@/config/axios"
 
 type Ecouteur = (...args: any[]) => void
+// 28/11 : une seule boucle à la fois dans l'onglet, et jamais deux demandes à moins de 2 s (sauf juste après un envoi de message) :
+// en touchant vite plusieurs liens, la boucle repartait plusieurs fois et chargeait le serveur pour rien.
+let derniereDemande = 0
+let seule: TempsReel | null = null
 
 export class TempsReel {
 	private ecouteurs = new Map<string, Set<Ecouteur>>()
@@ -13,6 +17,8 @@ export class TempsReel {
 	connected = true
 
 	constructor() {
+		seule?.disconnect()
+		seule = this
 		this.tourne()
 	}
 	on(type: string, f: Ecouteur) {
@@ -53,10 +59,13 @@ export class TempsReel {
 	}
 	private bientot() {
 		if (this.minuterie) clearTimeout(this.minuterie)
-		this.minuterie = setTimeout(() => this.tourne(), 300)
+		this.minuterie = setTimeout(() => this.tourne(true), 300)
 	}
-	private async tourne() {
+	private async tourne(presse = false) {
 		if (this.fini) return
+		const attente = 2000 - (Date.now() - derniereDemande)
+		if (!presse && attente > 0) { this.minuterie = setTimeout(() => this.tourne(), attente); return }
+		derniereDemande = Date.now()
 		try {
 			const r = await axios_instance.get("/temps-reel", { params: { depuis: this.dernier } })
 			if (r.data?.success) {
@@ -71,6 +80,7 @@ export class TempsReel {
 		this.minuterie = setTimeout(() => this.tourne(), typeof document !== "undefined" && document.hidden ? 15000 : 2500)
 	}
 	disconnect() {
+		if (seule === this) seule = null
 		this.fini = true
 		this.connected = false
 		if (this.minuterie) clearTimeout(this.minuterie)

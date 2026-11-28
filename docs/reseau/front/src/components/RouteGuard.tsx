@@ -4,7 +4,7 @@
 import { authClient, lireSession } from "@/auth/auth-client"
 import { useUserStore } from "@/store/store"
 import { usePathname, useRouter } from "next/navigation"
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 
 const publiques = ["/login", "/inscription"]
 
@@ -14,10 +14,15 @@ export default function RouteGuard({ children }: { children: React.ReactNode }) 
 	const [pret, setPret] = useState(false)
 	const setUser = useUserStore((state) => state.setUser)
 	const clearUser = useUserStore((state) => state.clearUser)
+	// 28/11 : la session n'est demandée au serveur qu'une fois par visite (puis seulement sur les pages de connexion).
+	// Avant : à chaque changement de page ; en touchant vite plusieurs liens, ça faisait des dizaines de requêtes pour rien.
+	// Si la session se termine, la première réponse 401 du serveur ramène de toute façon à la connexion (config/axios.ts).
+	const connu = useRef(false)
 
 	useEffect(() => {
 		let fini = false
 		const publique = publiques.some((r) => pathname.startsWith(r))
+		if (connu.current && !publique) { setPret(true); return }
 		;(async () => {
 			let s = await lireSession()
 			if (s && !s.user && (s.famille || s.adminSite) && !publique) {
@@ -26,10 +31,12 @@ export default function RouteGuard({ children }: { children: React.ReactNode }) 
 			}
 			if (fini) return
 			if (s?.user) {
+				connu.current = true
 				setUser({ ...s.user, followersCount: s.user.followersCount, followingCount: s.user.followingCount })
 				if (publique) router.replace("/")
 				else setPret(true)
 			} else {
+				connu.current = false
 				clearUser()
 				if (!publique) router.replace("/login/")
 				else setPret(true)

@@ -3,7 +3,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query"
 import axios_instance from "@/config/axios"
 import toast from "react-hot-toast"
 
-export const usePostComments = (postId: string) => {
+// 28/11 : les commentaires arrivent déjà avec le fil (initial) ; on ne les redemande au serveur que si on en a besoin
+// (fenêtre des commentaires ouverte, ou publication sans commentaires joints). Avant : une requête par publication affichée.
+export const usePostComments = (postId: string, opts: { initial?: any[]; actif?: boolean } = {}) => {
 	const queryClient = useQueryClient()
 
 	// Fetch comments from API
@@ -20,6 +22,9 @@ export const usePostComments = (postId: string) => {
 			}
 			return response.data.data
 		},
+		enabled: opts.actif !== false,
+		initialData: Array.isArray(opts.initial) ? opts.initial : undefined,
+		staleTime: Array.isArray(opts.initial) ? 60_000 : 0,
 	})
 
 	const addCommentMutation = useMutation({

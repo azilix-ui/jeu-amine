@@ -34,13 +34,17 @@ function mc_t(string $iso): int { $t = strtotime($iso); return $t ?: 0; }
 
 /* ---------- la base ---------- */
 function mc_dossier(): string { $d = ga_donnees() . '/reseau'; if (!is_dir($d)) mkdir($d, 0700, true); if (!is_dir("$d/media")) mkdir("$d/media", 0700, true); return $d; }
+const MC_SCHEMA = 2811;   // à augmenter à chaque changement de structure (nouvelle table, nouvelle colonne)
 function mc_db(): PDO {
     static $db = null;
     if ($db) return $db;
     $db = new PDO('sqlite:' . mc_dossier() . '/mechmoum.sqlite');
     $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
     $db->setAttribute(PDO::ATTR_DEFAULT_FETCH_MODE, PDO::FETCH_ASSOC);
-    $db->exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON; PRAGMA busy_timeout = 5000');
+    $db->exec('PRAGMA busy_timeout = 5000; PRAGMA foreign_keys = ON');
+    // 28/11 : la structure de la base n'est vérifiée qu'une fois par version (PRAGMA user_version), plus à chaque requête (une photo = 25 requêtes SQL de moins)
+    if ((int)$db->query('PRAGMA user_version')->fetchColumn() === MC_SCHEMA) return $db;
+    $db->exec('PRAGMA journal_mode = WAL');
     $db->exec(<<<SQL
 CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT NOT NULL UNIQUE COLLATE NOCASE, name TEXT NOT NULL, image TEXT NOT NULL DEFAULT '', bio TEXT NOT NULL DEFAULT '', gender TEXT NOT NULL DEFAULT '',
   famille TEXT, role TEXT NOT NULL DEFAULT 'membre', pass TEXT, etat TEXT NOT NULL DEFAULT 'actif', invitation INTEGER, cree INTEGER NOT NULL, maj INTEGER NOT NULL, vu INTEGER NOT NULL DEFAULT 0);
@@ -79,6 +83,7 @@ SQL);
     if (!in_array('filtre', $cs, true)) { $db->exec("ALTER TABLE stories ADD COLUMN filtre TEXT NOT NULL DEFAULT ''"); $db->exec('ALTER TABLE stories ADD COLUMN musique TEXT'); }
     if (!in_array('filtre', $cols, true)) $db->exec("ALTER TABLE posts ADD COLUMN filtre TEXT NOT NULL DEFAULT ''");   // 26/11 : filtre de la photo ou de la vidéo
     mc_famille_comptes($db);
+    $db->exec('PRAGMA user_version = ' . MC_SCHEMA);
     return $db;
 }
 function mc_reglage(string $k, ?string $v = null, string $defaut = ''): string {

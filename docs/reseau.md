@@ -238,3 +238,15 @@ Anis (rôle admin, ou administrateur du site) voit tout. Un **modérateur** (rô
 - Hostinger (vérifié avec le connecteur) : `upload_max_filesize` et `post_max_size` à 2 Go, `max_execution_time` et `max_input_time` à 360 s.
 - Une vidéo de plus de 16 Mo part **par morceaux de 8 Mo** (`lib/envoi.ts` → `POST /reseau/api/envoi` avec `id`, `debut`, `morceau`) : chaque morceau est réessayé 3 fois, le pourcentage s'affiche, et le serveur recolle dans l'ordre dans `famille-data/reseau/envoi/<membre>-<id>.part`. La publication envoie ensuite seulement `envoi=<id>` (`mc_video_recue`). Les envois abandonnés sont effacés après 1 jour (`mc_menage`).
 - **Lecture des vidéos (28/11, 17 h)** : `mc_sert_media` répond par morceaux de **2 Mo au plus** (206 Partial Content), même quand le navigateur demande tout (`bytes=0-`). Sinon une grosse vidéo garde un processus PHP occupé longtemps et bloque le site entier (Hostinger limite le nombre de processus).
+
+## Tenir la charge (28/11, audit)
+
+Hostinger limite le nombre de processus PHP en même temps, et **toutes** les pages du site passent par PHP (la porte) : si Mechmoum en lance trop, tout le site se bloque. Les règles à garder :
+- **Au plus 4 requêtes à la fois** par onglet (`config/axios.ts`) ; une lecture en attente pour une page déjà quittée n'est jamais envoyée ; délai 45 s (5 min pour un envoi de fichier).
+- Une réponse **5xx, 429 ou une page HTML** devient une erreur propre (message « Le serveur est très occupé »), jamais des données.
+- React Query : 2 relances au plus, espacées (1,5 s puis 3 s), pas de rechargement au retour sur l'onglet, données fraîches 15 s (`app/TanstackProvider.tsx`).
+- La **session** est lue une fois par visite (`components/RouteGuard.tsx`) ; un 401 ramène à la connexion.
+- Les **commentaires** du fil viennent avec le fil ; on ne les redemande qu'à l'ouverture de la fenêtre des commentaires (`hooks/usePostComments.ts`).
+- **Temps réel** : une seule boucle par onglet, une demande toutes les 2,5 s au plus (15 s onglet caché), jamais deux à moins de 2 s sauf juste après un message.
+- Vidéos et musiques : `preload="none"`, chargées quand elles sont à l'écran ; servies par morceaux de 2 Mo.
+- Serveur : la structure de la base n'est vérifiée qu'une fois par version (`PRAGMA user_version` = `MC_SCHEMA` dans `lib.php`) : **augmenter `MC_SCHEMA` à chaque nouvelle table ou colonne**.

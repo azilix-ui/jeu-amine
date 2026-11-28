@@ -21,7 +21,7 @@ const Post = ({ postData }: { postData: Post }) => {
 	const [showHeartAnimation, setShowHeartAnimation] = useState(false)
 	const [supprime, setSupprime] = useState(false)
 
-	const { comments, addComment } = usePostComments(postData._id)
+	const { comments, addComment } = usePostComments(postData._id, { initial: postData.comments })
 
 	const {
 		liked,

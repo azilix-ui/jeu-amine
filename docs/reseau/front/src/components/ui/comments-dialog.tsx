@@ -31,7 +31,7 @@ const CommentsDialog = ({ postData, children, isLiked, isBookmarked, setLiked, l
 	const [showHeartAnimation, setShowHeartAnimation] = useState(false)
 	const [dialogOpen, setDialogOpen] = useState(false)
 	const [aSignaler, setASignaler] = useState<string | null>(null)
-	const { comments, addComment, removeComment } = usePostComments(postData._id)
+	const { comments, addComment, removeComment } = usePostComments(postData._id, { initial: Array.isArray(postData.comments) ? postData.comments : undefined, actif: dialogOpen })
 	const moi = useUserStore((s) => s.username)
 	const admin = useUserStore((s) => !!s.admin)
 	const auteurPost = postData.author.username === moi
