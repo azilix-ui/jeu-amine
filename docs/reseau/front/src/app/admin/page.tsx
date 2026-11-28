@@ -269,6 +269,20 @@ function Contenus() {
 	)
 }
 
+// 28/11 : rallonger le lien d'une invitation Mechmoum
+function Prolonger({ id }: { id: string }) {
+	const qc = useQueryClient()
+	const [j, setJ] = useState(7)
+	return (
+		<span className="flex items-center gap-2">
+			<select className="min-h-11 rounded-xl border border-gray-300 px-2 text-sm" value={j} onChange={(e) => setJ(+e.target.value)} aria-label="Prolonger de">
+				{[3, 7, 14, 30].map((x) => <option key={x} value={x}>{x} jours</option>)}
+			</select>
+			<button type="button" className={btn + " bg-teal-50 text-teal-800"} onClick={() => agir(`/admin/invitations/${id}/prolonger`, { jours: j }, () => qc.invalidateQueries({ queryKey: ["admin"] }))}>⏳ Prolonger</button>
+		</span>
+	)
+}
+
 function Invitations() {
 	const qc = useQueryClient()
 	const { data } = useQuery({ queryKey: ["admin", "invitations"], queryFn: () => lire("/admin/invitations") })
@@ -293,6 +307,12 @@ function Invitations() {
 	const champ = "min-h-11 rounded-xl border border-gray-300 px-3 text-base"
 	return (
 		<div className="space-y-4">
+			<div className={carte + " text-sm text-gray-700 space-y-1 bg-amber-50 border-amber-200"}>
+				<p><b>⏳ Combien de temps dure un invité ?</b></p>
+				<p>• Le <b>lien</b> d&apos;invitation marche pendant la durée choisie (« Valable ») : après, on ne peut plus créer de compte avec. Le bouton « Prolonger » le rallonge.</p>
+				<p>• Un <b>compte</b> Mechmoum déjà créé ne s&apos;arrête jamais tout seul (tu peux le suspendre dans « Membres »).</p>
+				<p>• Mais pour ouvrir Mechmoum, l&apos;appareil de l&apos;invité doit aussi pouvoir entrer sur le <b>site</b> : cet accès-là a sa propre durée, réglée dans <a href="/acces/admin.php" className="font-bold text-teal-700 underline">l&apos;Administration du site</a> (invitations et appareils, bouton « ⏳ Prolonger »).</p>
+			</div>
 			<div className={carte + " space-y-3"}>
 				<h3 className="font-extrabold">Nouvelle invitation</h3>
 				<div className="flex flex-wrap gap-3 items-end">
@@ -328,6 +348,7 @@ function Invitations() {
 							{i.usages}/{i.usagesMax} compte(s) · expire {new Date(i.expire).toLocaleDateString("fr-FR")} {i.comptes && `· ${i.comptes}`}
 						</p>
 					</div>
+					{!i.revoquee && <Prolonger id={i._id} />}
 					{i.valable && <button type="button" className={btn + " bg-red-50 text-red-700"} onClick={() => agir(`/admin/invitations/${i._id}/revoquer`, {}, () => qc.invalidateQueries({ queryKey: ["admin"] }))}>Retirer</button>}
 				</div>
 			))}

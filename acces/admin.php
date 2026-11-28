@@ -2,7 +2,7 @@
 /*
  * Famille Missaoui — l'administration de l'accès au site (Anis seulement).
  * GET : la page. POST (fetch, en-tête X-Garde) : les actions, réponses en JSON.
- *   etat · activer(on) · ip_ajoute(ip?, nom) · ip_supprime(id) · appareil_renomme(id, nom) · appareil_revoque(id)
+ *   etat · activer(on) · ip_ajoute(ip?, nom) · ip_supprime(id) · appareil_renomme(id, nom) · appareil_revoque(id) · appareil_prolonge(id, duree) · invitation_prolonge(id, duree)
  *   invitation_cree(nom, lien, duree, usages, coins_choix, coins[]) · invitation_coins(id, coins_choix, coins[]) · invitation_supprime(id) · mdp(ancien, nouveau) · sortir
  *   sauvegarde (en faire une maintenant) · alertes(email, email_on, ntfy_on) · alerte_essai · ntfy_nouveau
  *   GET ?telecharger=sauvegarde-AAAA-MM-JJ.zip : télécharge une sauvegarde
@@ -71,6 +71,13 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             $db->prepare('DELETE FROM ips WHERE id = ?')->execute([$id]);
         } elseif ($a === 'appareil_renomme') {
             $db->prepare('UPDATE appareils SET nom = ? WHERE id = ?')->execute([$nom ?: 'Appareil', $id]);
+        } elseif ($a === 'appareil_prolonge') {   // 28/11 : l'accès de cet appareil dure plus longtemps (jamais raccourci)
+            $d = max(86400, min(GA_ANNEE, (int)($in['duree'] ?? 0)));
+            $db->prepare('UPDATE appareils SET expire = MAX(expire, ?) WHERE id = ? AND revoque = 0')->execute([$t + $d, $id]);
+        } elseif ($a === 'invitation_prolonge') {   // 28/11 : tous les appareils entrés avec cette invitation, et le lien lui-même pour ceux qui ne sont pas encore entrés
+            $d = max(86400, min(GA_ANNEE, (int)($in['duree'] ?? 0)));
+            $db->prepare('UPDATE appareils SET expire = MAX(expire, ?) WHERE invitation = ? AND revoque = 0')->execute([$t + $d, $id]);
+            $db->prepare('UPDATE invitations SET duree = MAX(duree, ?), lien_expire = MAX(lien_expire, ?) WHERE id = ?')->execute([$d, $t + min($d, 30 * 86400), $id]);
         } elseif ($a === 'appareil_revoque') {
             $db->prepare('UPDATE appareils SET revoque = 1 WHERE id = ?')->execute([$id]);
         } elseif ($a === 'sauvegarde') {
@@ -458,10 +465,12 @@ function dessine(){
   c.innerHTML = msgs.join('<br>'); c.hidden = !msgs.length;
   $('monIp').textContent = E.ip; $('monIpEtat').innerHTML = E.ip_maison ? '<span class="badge">c\'est la maison</span>' : '';
   $('ips').innerHTML = E.ips.length ? E.ips.map(x => `<div class="ligne"><span class="q"><b>${esc(x.nom)}</b><small>${esc(x.ip)} · ajoutée le ${jour(x.cree)}</small></span><button class="petit rouge" data-ipdel="${x.id}">Retirer</button></div>`).join('') : '<p class="vide">Aucune adresse pour l\'instant.</p>';
+  const optP = '<option value="604800">7 jours</option><option value="2592000" selected>30 jours</option><option value="7776000">3 mois</option><option value="31536000">1 an</option>';   // 28/11 : prolonger un accès
   $('invs').innerHTML = E.invitations.map(v => { const fini = v.lien_expire * 1000 < Date.now() || (v.usages_max && v.usages >= v.usages_max);
     return `<div class="ligne"><span class="q"><b>${esc(v.nom || 'Invitation')}</b><small>${fini ? 'Lien terminé' : 'Lien valable jusqu\'au ' + quand(v.lien_expire)} · accès ${duree(v.duree)} · ${v.usages}/${v.usages_max || '∞'} appareil(s) · ${v.actifs} entré(s)</small>
       ${fini ? '' : `<span class="lienbox"><input readonly value="${esc(v.lien)}"><button class="petit" data-copie="${esc(v.lien)}">Copier</button>${navigator.share ? `<button class="petit" data-partage="${esc(v.lien)}" data-nom="${esc(v.nom)}">Envoyer</button>` : ''}</span>`}</span>
       <small>${v.coins && v.coins.length ? '🔐 Seulement : ' + v.coins.map(k => esc(nomCoin(k))).join(', ') : '🌍 Tout le site'}</small></span>
+      <select data-idur="${v.id}" aria-label="Accès jusqu'à">${optP}</select><button class="petit vert" data-pinv="${v.id}">⏳ Prolonger l'accès</button>
       <button class="petit" data-invcoins="${v.id}">✏️ Les coins</button><button class="petit rouge" data-invdel="${v.id}">Supprimer</button></div>`; }).join('');
   if(!$('invCoins').dataset.fait){ $('invCoins').dataset.fait = '1'; coinsUI($('invCoins'), null); }
   if(!$('paJeu').options.length) $('paJeu').innerHTML = (E.jeux_passe || []).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
@@ -477,7 +486,7 @@ function dessine(){
   $('sauv').innerHTML = !E.zip ? '<p class="vide">Le serveur ne sait pas faire de fichiers zip : préviens Claude.</p>' : E.sauvegardes.length ? E.sauvegardes.map(v => `<div class="ligne"><span class="q"><b>${jour(v.date)}</b><small>${ko(v.taille)}</small></span><a class="petit vert" href="/acces/admin.php?telecharger=${encodeURIComponent(v.nom)}">⬇️ Télécharger</a></div>`).join('') : '<p class="vide">Pas encore de sauvegarde : la première se fera toute seule à la prochaine visite du site, ou maintenant avec le bouton.</p>';
   $('apps').innerHTML = E.appareils.length ? E.appareils.map(a => `<div class="ligne"><span class="q"><b>${esc(a.nom)}${a.id === E.moi ? '<span class="badge moi">cet appareil</span>' : ''}<span class="badge">${a.via === 'maison' ? 'maison' : a.via === 'admin' ? 'toi' : a.via === 'accepte' ? 'accepté par toi' : 'invité'}</span></b>
       <small>Vu le ${quand(a.vu)} · ${esc(a.ip)} · accès jusqu'au ${jour(a.expire)}</small></span>
-      <button class="petit" data-ren="${a.id}" data-nom="${esc(a.nom)}">Renommer</button>${a.id === E.moi ? '' : `<button class="petit rouge" data-appdel="${a.id}">Retirer</button>`}</div>`).join('') : '<p class="vide">Aucun appareil pour l\'instant.</p>';
+      ${a.via === 'invitation' || a.via === 'accepte' ? `<select data-pdur="${a.id}" aria-label="Prolonger de">${optP}</select><button class="petit vert" data-papp="${a.id}">⏳ Prolonger</button>` : ''}<button class="petit" data-ren="${a.id}" data-nom="${esc(a.nom)}">Renommer</button>${a.id === E.moi ? '' : `<button class="petit rouge" data-appdel="${a.id}">Retirer</button>`}</div>`).join('') : '<p class="vide">Aucun appareil pour l\'instant.</p>';
   $('refus').innerHTML = E.refus.length ? E.refus.map(r => `<div class="ligne"><span class="q"><b>${esc(r.ip)} <span class="badge">${nav(r.ua)}</span></b><small>${quand(r.ts)} · ${esc(r.page)}</small></span></div>`).join('') : '<p class="vide">Aucune visite refusée.</p>';
   const vx = E.voix; $('vxEtat').innerHTML = (vx.cle ? '✅ Clé enregistrée.' : '⚠️ Pas encore de clé : les cours prennent la voix de la tablette.') + ` Depuis le 20 (renouvellement ElevenLabs) : <b>${vx.mois}</b> caractères sur ${vx.max} · ${vx.phrases} phrases gardées.` + (vx.erreur ? ` <br>Dernière erreur : ${esc(vx.erreur)}` : ''); if(document.activeElement !== $('vxMax')) $('vxMax').value = vx.max;
   $('adminId').textContent = E.admin;
@@ -526,6 +535,8 @@ document.addEventListener('click', async e => {
   if(d.invcoins){ const v = E.invitations.find(x => x.id == d.invcoins); if(!v) return; $('coinsDlgT').textContent = 'Les coins ouverts à ' + (v.nom || 'cet invité'); coinsUI($('coinsDlgBox'), v.coins);
     const dl = $('coinsDlg'); dl.returnValue = ''; dl.showModal(); dl.onclose = async () => { if(dl.returnValue !== 'ok') return; const co = coinsLus($('coinsDlgBox')); if(co.coins_choix && !co.coins.length){ toast('Rien de coché : rien n\'a changé'); return; }
       await charge('invitation_coins', { id:+d.invcoins, ...co }); toast('Coins enregistrés : ça vaut tout de suite 🔐'); }; }
+  if(d.papp){ const sel = document.querySelector(`[data-pdur="${d.papp}"]`); await charge('appareil_prolonge', { id:+d.papp, duree:+sel.value }); }
+  if(d.pinv){ const sel = document.querySelector(`[data-idur="${d.pinv}"]`); await charge('invitation_prolonge', { id:+d.pinv, duree:+sel.value }); }
   if(d.invdel && confirm('Supprimer cette invitation ? Les appareils entrés avec ce lien perdront aussi l\'accès.')) await charge('invitation_supprime', { id:+d.invdel });
   if(d.passedel && confirm('Retirer cette invitation à jouer ? Ton ami ne pourra plus jouer.')) await charge('passe_supprime', { id:+d.passedel });
   if(d.appdel && confirm('Retirer cet appareil ? Il ne pourra plus entrer.')) await charge('appareil_revoque', { id:+d.appdel });

@@ -250,3 +250,5 @@ Hostinger limite le nombre de processus PHP en même temps, et **toutes** les pa
 - **Temps réel** : une seule boucle par onglet, une demande toutes les 2,5 s au plus (15 s onglet caché), jamais deux à moins de 2 s sauf juste après un message.
 - Vidéos et musiques : `preload="none"`, chargées quand elles sont à l'écran ; servies par morceaux de 2 Mo.
 - Serveur : la structure de la base n'est vérifiée qu'une fois par version (`PRAGMA user_version` = `MC_SCHEMA` dans `lib.php`) : **augmenter `MC_SCHEMA` à chaque nouvelle table ou colonne**.
+
+- **Durée d'un invité (28/11)** : le lien d'invitation Mechmoum a une durée (« Valable », prolongeable : bouton « ⏳ Prolonger », route `POST /reseau/api/admin/invitations/<id>/prolonger` `{jours}`) ; un compte créé ne s'arrête jamais tout seul ; l'accès au **site** de l'appareil de l'invité a sa propre durée, prolongeable dans `acces/admin.php` (invitations et appareils).

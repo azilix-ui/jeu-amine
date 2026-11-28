@@ -170,6 +170,11 @@ if ($a === 'invitations') {
             'expire' => mc_iso((int)$i['expire']), 'valable' => !$i['revoquee'] && $i['expire'] > time() && $i['usages'] < $i['usages_max'], 'revoquee' => (bool)$i['revoquee'],
             'comptes' => (string)$i['comptes'], 'createdAt' => mc_iso((int)$i['cree'])], $l)]);
     }
+    if ($id && ($p[3] ?? '') === 'prolonger') {   // 28/11 : le lien marche plus longtemps (à partir d'aujourd'hui), et redevient bon s'il était terminé
+        $j = max(1, min(30, (int)($c['jours'] ?? 7)));
+        $db->prepare('UPDATE invitations SET expire = MAX(expire, ?) WHERE id = ? AND revoquee = 0')->execute([time() + $j * 86400, $id]);
+        mc_journal($qui, 'invitation prolongée', '#' . $id . ' · ' . $j . ' j'); mc_ok("Le lien marche $j jours de plus.");
+    }
     if ($id && ($p[3] ?? '') === 'revoquer') { $db->prepare('UPDATE invitations SET revoquee = 1 WHERE id = ?')->execute([$id]); mc_journal($qui, 'invitation retirée', '#' . $id); mc_ok('Invitation retirée.'); }
     $nom = mc_txt('nom', 40); $jours = max(1, min(30, (int)($c['jours'] ?? 7))); $max = max(1, min(20, (int)($c['usages'] ?? 1)));
     $code = rtrim(strtr(base64_encode(random_bytes(24)), '+/', '-_'), '=');   // montré une seule fois : la base ne garde que son empreinte

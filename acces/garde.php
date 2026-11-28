@@ -124,7 +124,11 @@ function ga_appareil(): ?array {
     if (!preg_match('/^[0-9a-f]{64}$/', $j)) return null;
     $s = ga_db()->prepare('SELECT * FROM appareils WHERE hash = ? AND revoque = 0 AND expire > ?'); $s->execute([hash('sha256', $j), time()]);
     $a = $s->fetch(); if (!$a) return null;
-    if ((int)$a['vu'] < time() - 600) ga_db()->prepare('UPDATE appareils SET vu = ?, ip = ?, ua = ? WHERE id = ?')->execute([time(), ga_ip(), ga_ua(), $a['id']]);
+    if ((int)$a['vu'] < time() - 600) {
+        ga_db()->prepare('UPDATE appareils SET vu = ?, ip = ?, ua = ? WHERE id = ?')->execute([time(), ga_ip(), ga_ua(), $a['id']]);
+        // 28/11 : si Anis a prolongé l'accès, le cookie de l'appareil suit la nouvelle date (sinon il s'effaçait à l'ancienne)
+        if (!headers_sent()) ga_cookie(GA_COOKIE, $j, min((int)$a['expire'], time() + 400 * 86400));
+    }
     return $a;
 }
 function ga_admin(): bool {
