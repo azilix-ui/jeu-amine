@@ -71,6 +71,7 @@ package.json, build.js  copie le site dans dist/ si Hostinger lance un « build 
 - Hostinger est relié au dépôt : **chaque `git push` sur `main` met le site à jour** en 30 s à 1 min. La racine du dépôt = `public_html`.
 - Données hors du site public (un redéploiement n'y touche pas) : `famille-data/` (bases SQLite) et `nahki-voix/` (voix et mot de passe parent), à côté de `public_html`.
 - Vérifier en ligne avec le navigateur intégré du Claude desktop : le shell du conteneur et celui de l'ordinateur ne joignent pas le domaine (proxy). En local : `php -S` sur une copie du dépôt (les API marchent, les bases se créent à côté).
+- **CDN Hostinger rallumé le 28/11 à 20 h 45** (essai, accord du papa) : après **chaque** `git push`, une fois Hostinger à jour, vider son cache avec le connecteur Hostinger (`hosting_cache_clear`, domain `missaoui-family.com`, scope `cdn`). Si les erreurs SSL ou l'ancienne version reviennent sur les PC du papa : `hosting_websites_update-settings` cdn false.
 - Après une modification de `famille.css`, augmenter `?v=` dans les pages qui l'appellent (cache des tablettes). Les `.html/.css/.js` sont servis en `no-cache`.
 
 ### Ajouter un cours ou un jeu
@@ -97,7 +98,7 @@ package.json, build.js  copie le site dans dist/ si Hostinger lance un « build 
 
 ## Points ouverts
 
-- [x] **www et sans www** (vérifié le 28/11 avec le connecteur Hostinger) : **CDN Hostinger coupé le 28/11 à 15 h 30** (accord du papa : ses ordinateurs avaient des erreurs SSL, une ancienne version et des « failed to fetch » à travers le CDN) ; depuis, `@` = A `92.113.19.217` + AAAA, `www` = CNAME vers `@` (avant : CDN `*.cdn.hstgr.net`, en marche depuis le 29/10 ; pour le rallumer : `hosting_websites_update-settings` cdn true), certificat SSL « à vie » actif (jusqu'au 27/01/2027, renouvelé tout seul), « Forcer HTTPS » en marche, cache serveur coupé. Le connecteur Hostinger (hPanel) est relié à Claude : `hosting_cache_clear` (scope `cdn`) vide le cache du CDN.
+- [x] **www et sans www** (vérifié le 28/11 avec le connecteur Hostinger) : **CDN Hostinger coupé le 28/11 à 15 h 30, rallumé à 20 h 45 pour un essai** (accord du papa : ses ordinateurs avaient des erreurs SSL, une ancienne version et des « failed to fetch » à travers le CDN) ; depuis, `@` = A `92.113.19.217` + AAAA, `www` = CNAME vers `@` (avant : CDN `*.cdn.hstgr.net`, en marche depuis le 29/10 ; pour le rallumer : `hosting_websites_update-settings` cdn true), certificat SSL « à vie » actif (jusqu'au 27/01/2027, renouvelé tout seul), « Forcer HTTPS » en marche, cache serveur coupé. Le connecteur Hostinger (hPanel) est relié à Claude : `hosting_cache_clear` (scope `cdn`) vide le cache du CDN.
 - [ ] Deutsch Express affiche « Dijon-Ville » : à retirer si le papa le souhaite (pas encore décidé).
 - [ ] Le mot de passe parent (voix + Progression) doit avoir été créé par le papa.
 - [ ] Sauvegardes des bases (`famille-data/`) et des voix (`nahki-voix/`) : proposées, pas encore faites.
