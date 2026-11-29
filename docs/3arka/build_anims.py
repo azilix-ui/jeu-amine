@@ -9,11 +9,13 @@ SANS : les animations ratées (on garde alors l'image fixe de la pose)."""
 import sys, os, glob, json
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'houma'))
 from detoure import cut
-from PIL import Image
+from PIL import Image, ImageChops
 src = os.path.join(sys.argv[1], 'arkav'); out = os.path.join(os.path.dirname(__file__), '..', '..', 'jeux', '3arka', 'anim')
 os.makedirs(out, exist_ok=True)
 IDS = ['anis', 'imen', 'essil', 'salma', 'amine', 'voleur', 'masques', 'pirate', 'centurion', 'golem', 'scorpions', 'sables', 'ombre', 'crabe', 'fer']
 ANIMS = ['idle', 'poing', 'pied', 'lance', 'victoire']
+VERT = {'scorpions'}   # habit vraiment vert : on ne retire pas le reflet vert
+SEULS = set(os.environ.get('SEULS', '').split(',')) - {''}   # SEULS=golem,fer : ne refaire que ceux-là
 SANS = set(sys.argv[2].split(',')) if len(sys.argv) > 2 and sys.argv[2] else set()
 PAS = 3; HAUT = 440
 table = {}
@@ -25,9 +27,13 @@ for i in IDS:
         k = '%s-%s' % (i, a)
         fs = sorted(glob.glob(os.path.join(src, '%s_%s_0*_.png' % (i, a))))
         if k in SANS: table.pop(k, None); fs = []
-        if len(fs) < 20: continue
+        if len(fs) < 20 or (SEULS and i not in SEULS): continue
         fs = fs[::PAS]
         ims = [cut(f, 'green', 110) for f in fs]   # 110 : le fond vert est clair, un reflet vert sur un habit noir reste
+        if i not in VERT:   # le reflet vert du fond sur le corps (Wan) : le vert ne dépasse plus le rouge et le bleu
+            def sansvert(im):
+                r, g, b, a = im.split(); return Image.merge('RGBA', (r, ImageChops.darker(g, ImageChops.add(ImageChops.lighter(r, b), Image.new('L', im.size, 8))), b, a))
+            ims = [sansvert(im) for im in ims]
         boites = [im.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox() for im in ims]
         boites = [b for b in boites if b]
         if not boites: continue
