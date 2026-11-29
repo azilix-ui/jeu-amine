@@ -209,6 +209,7 @@ const GA_PASSE_JEUX = [   // clé => [nom, page, API en plus de voix.php et des 
     'chkobba' => ['La Chkobba', '/jeux/chkobba.html', ['chkobba.php', 'chkobba_voix.php']],
     'bilot'   => ['Le Bilot (belote coinchée)', '/jeux/bilot.html', ['bilot.php', 'chkobba_voix.php']],
     'stage3'  => ['Jasmin · Stage 3 (la course du TGM)', '/jeux/jasmin-stage3.html', ['stage3.php']],
+    '3arka'   => ['3arka (le jeu de combat, en ligne)', '/jeux/3arka.html', ['3arka.php']],
     'jasmin'  => ['La Légende du Jasmin', '/jeux/legende-du-jasmin-3.html', []],
     'stage2'  => ['Jasmin · Stage 2', '/jeux/jasmin-stage2.html', []],
     'tebni'   => ['Tebni (les briques)', '/jeux/tebni.html', []],

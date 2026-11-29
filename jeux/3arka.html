@@ -45,6 +45,7 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
 .gros.bleu{ background:linear-gradient(180deg, #2f7de1, #1b4f9c); box-shadow:0 5px 0 #0f2f63, 0 10px 24px #0007; }
 .gros.gris{ background:#ffffff1c; box-shadow:none; }
 .gros:active{ transform:translateY(3px); box-shadow:0 2px 0 #0008; }
+.petit.or{ background:#ffb81c; color:#2a1408; }
 .petit{ min-height:48px; min-width:48px; border-radius:14px; padding:8px 14px; background:#ffffff22; font-weight:800; }
 .barre{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:10px 0; }
 .grille{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; width:min(960px, 100%); }
@@ -94,6 +95,28 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
 #tS.pret{ background:radial-gradient(#ff6ad5, #7b2cff); box-shadow:0 0 18px #ff6ad5; animation:pulse .5s infinite alternate; }
 #pause{ position:fixed; top:max(70px, calc(env(safe-area-inset-top) + 64px)); left:50%; transform:translateX(-50%); z-index:8; display:none; }
 #pause.on{ display:flex; }
+
+/* 29/11 : la ligne des commandes en haut, le duel en ligne */
+#ligneCmd{ position:fixed; top:max(62px, calc(env(safe-area-inset-top) + 56px)); left:50%; transform:translateX(-50%); z-index:8; display:none; max-width:96vw; padding:3px 12px; border-radius:999px; background:#000a; color:#fff; font-size:13px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; pointer-events:none; }
+#ligneCmd.on{ display:block; }
+#pause{ top:max(96px, calc(env(safe-area-inset-top) + 90px)) !important; }
+#pause .petit{ background:#000a; border:1px solid #ffffff44; color:#fff; }
+@media (max-width:820px){ #ligneCmd{ white-space:normal; text-align:center; border-radius:12px; font-size:12px; } }
+.gros.vert{ background:linear-gradient(#2fbf71, #178a4c); color:#fff; box-shadow:0 5px 0 #0d5a31; }
+.gros small{ font-size:13px; font-weight:700; opacity:.85; }
+.salle{ width:min(720px, 96vw); display:flex; flex-direction:column; align-items:center; gap:8px; }
+.salle h3{ color:var(--or); margin:12px 0 4px; }
+.salle .code{ font-size:46px; font-weight:900; letter-spacing:8px; color:var(--or); }
+.gens{ display:flex; flex-wrap:wrap; gap:10px; justify-content:center; }
+.gen{ display:flex; align-items:center; gap:10px; min-height:64px; min-width:200px; padding:8px 14px; border-radius:16px; background:#ffffff14; border:2px solid #ffffff33; color:inherit; font:inherit; text-align:left; }
+button.gen{ cursor:pointer; border-color:#ffb81c; }
+.gen img{ width:48px; height:48px; border-radius:50%; object-fit:cover; background:#0004; }
+.gen span{ display:flex; flex-direction:column; font-weight:800; }
+.gen small{ font-weight:600; opacity:.8; }
+.gen.vide{ opacity:.6; font-size:26px; }
+#invit{ position:fixed; top:12px; left:50%; transform:translateX(-50%) translateY(-140%); z-index:30; display:flex; align-items:center; gap:10px; padding:10px 14px; border-radius:18px; background:#2a1408; border:2px solid #ffb81c; box-shadow:0 8px 24px #000a; transition:transform .3s; max-width:94vw; }
+#invit.on{ transform:translateX(-50%) translateY(0); }
+#invit img{ width:48px; height:48px; border-radius:50%; object-fit:cover; }
 /* l'aide : à l'accueil (« Comment jouer ? ») et pendant le combat (❔) */
 .aide{ background:#0009; border:2px solid #ffb81c55; border-radius:16px; padding:10px 14px; width:min(860px, 96vw); text-align:left; }
 .aide h3{ margin:2px 0 8px; color:var(--or); font-size:18px; text-align:center; }
@@ -133,7 +156,9 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
 </div>
 <div class="jauge" id="jg1"><i></i></div><div class="jauge" id="jg2"><i></i></div>
 <div id="annonce"></div>
-<div id="pause"><button class="petit" id="bPause" aria-label="Pause">⏸ Pause</button><button class="petit" id="bAideJeu" aria-label="Aide : les touches">❔ Aide</button></div>
+<div id="pause"><button class="petit" id="bPause" aria-label="Pause">⏸ Pause</button><button class="petit" id="bAideJeu" aria-label="Aide : les touches">❔ Aide</button><button class="petit" id="bQuitte">🚪 Quitter</button></div>
+<div id="ligneCmd" aria-hidden="true"></div>
+<div id="invit" role="status"></div>
 <div id="aideJeu" role="dialog" aria-label="Comment jouer"><div class="aide"><div id="aideJeuTexte"></div><div class="barre"><button class="gros or" id="bAideOk">▶ Reprendre le combat</button></div></div></div>
 <div id="pad"></div>
 <div id="tourne"><div style="font-size:64px">📱↻</div><p>Tourne la tablette pour te battre en grand !</p><button class="gros or" id="bTourne">Jouer quand même</button></div>
@@ -144,7 +169,8 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
   <p class="sous" id="bonjour">Le combat de la famille, à travers 10 lieux de Tunisie.</p>
   <div class="menu">
     <button class="gros or" id="bAventure">🗺️ L'aventure<br>(10 mondes)</button>
-    <button class="gros" id="bDuel">🥊 Duel à deux</button>
+    <button class="gros" id="bDuel">🥊 Duel à deux<br><small>(même tablette)</small></button>
+    <button class="gros vert" id="bLigne">🌐 Duel en ligne<br><small>(chacun sa tablette)</small></button>
     <button class="gros bleu" id="bEntr">🎯 Entraînement</button>
     <button class="gros gris" id="bCmd">🎮 Les commandes</button>
   </div>
@@ -155,6 +181,7 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
 <section class="ecran" id="eHeros"><h2 id="hTitre">Choisis ton héros</h2><p class="sous" id="hSous"></p><div class="grille" id="gHeros"></div><div class="barre"><button class="petit" data-retour>← Retour</button><button class="gros or" id="bHerosOk">C'est parti !</button></div></section>
 <section class="ecran" id="eMondes"><h2>L'aventure : 10 mondes</h2><p class="sous">Bats le méchant de chaque monde pour ouvrir le suivant. ⭐ gagné · ⭐⭐ sans perdre de round · ⭐⭐⭐ et avec plus de la moitié de ta vie.</p><div class="grille" id="gMondes"></div><div class="barre"><button class="petit" data-retour>← Retour</button></div></section>
 <section class="ecran" id="eFin"><h2 id="fTitre"></h2><div id="fEt" class="etoiles" style="font-size:44px"></div><p class="sous" id="fTexte"></p><div class="barre" id="fBoutons"></div></section>
+<section class="ecran" id="eLigne"><h2>🌐 Duel en ligne</h2><div class="salle" id="ligneCorps"></div><div class="barre"><button class="petit" id="ligneRetour">← Retour</button></div></section>
 <section class="ecran" id="eCmd"><h2>Les commandes</h2><div class="info" id="cmdTexte"></div><div class="barre"><button class="petit" data-retour>← Retour</button></div></section>
 <section class="ecran" id="eRegl"><h2>Réglages</h2>
   <label class="regl">🗣️ Le commentateur<select id="rLangue"><option value="ar">العربية</option><option value="fr">Français</option></select></label>

@@ -1,5 +1,6 @@
 /* 3arka : le dessin, les effets spéciaux, les commandes, les écrans, les sons et la sauvegarde.
    Le combat lui-même est dans regles.js (rien ici ne change la simulation : la caméra et les effets ne font que la montrer). */
+import { Reseau } from './reseau.js';
 import { nouvellePartie, pas, B, COUPS, PERSOS, HEROS, MONDES, TPS, BORD, nouvelleIA, ia, etoiles } from './regles.js';
 
 const $ = id => document.getElementById(id);
@@ -122,24 +123,24 @@ const masqueTactile = () => { let m = 0; for(const v of tact.values()) m |= v; r
 /* ---------- la partie ---------- */
 let jeu = null;   // { e, mode, monde, ias:[cerveau|null, cerveau|null], prec, acc, fx, cam, ... }
 function demarre(a, b, opts){
-  const e = nouvellePartie(a, b, { graine:(Date.now() & 0xffff) + 1, rounds:opts.rounds || 2, vieInf:opts.mode === 'entr' });
+  const e = nouvellePartie(a, b, { graine:opts.graine || ((Date.now() & 0xffff) + 1), rounds:opts.rounds || 2, vieInf:opts.mode === 'entr' });
   const m = opts.monde ? MONDES[opts.monde - 1] : null, arene = opts.arene || (m ? m.arene : MONDES[Math.floor(Math.random() * 10)].arene);
   precharge([a, b], arene);
-  jeu = { e, mode:opts.mode, monde:opts.monde || 0, arene, ias:[null, opts.mode === 'duel' ? null : nouvelleIA(opts.mode === 'entr' ? 'facile' : (R.doux ? 'facile' : (m ? m.ia : 'normal')))], prec:[0, 0], acc:0, der:performance.now(),
-    fx:[], textes:[], cam:{ x:0, z:1, sec:0 }, flash:0, pause:false, fini:false, combo:[0, 0] };
+  jeu = { e, mode:opts.mode, monde:opts.monde || 0, arene, ias:[null, opts.mode === 'duel' || opts.mode === 'ligne' ? null : nouvelleIA(opts.mode === 'entr' ? 'facile' : (R.doux ? 'facile' : (m ? m.ia : 'normal')))], prec:[0, 0], acc:0, der:performance.now(),
+    fx:[], textes:[], cam:{ x:0, z:1, sec:0 }, flash:0, pause:false, fini:false, combo:[0, 0], net:opts.net || null, hote:opts.hote !== false, noms:opts.noms || null };
   if(opts.mode === 'entr'){ jeu.ias[1].n = Object.assign({}, jeu.ias[1].n, { paresse:1 }); }   // l'entraînement : un mannequin qui ne fait rien
   document.querySelectorAll('.ecran').forEach(x => x.classList.remove('on'));
   document.body.classList.add('combat'); $('hud').classList.add('on'); $('jg1').style.display = $('jg2').style.display = 'block'; $('pause').classList.add('on');
   pad(matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window);
-  [0, 1].forEach(i => { const id = e.f[i].id; $('po' + (i + 1)).src = IMG + id + '-face.webp'; $('no' + (i + 1)).textContent = PERSOS[id].nom; $('ro' + (i + 1)).innerHTML = '<span></span>'.repeat(e.rounds); });
+  [0, 1].forEach(i => { const id = e.f[i].id; $('po' + (i + 1)).src = IMG + id + '-face.webp'; $('no' + (i + 1)).textContent = opts.noms && opts.noms[i].toLowerCase() !== PERSOS[id].nom.toLowerCase() ? opts.noms[i] + ' · ' + PERSOS[id].nom : PERSOS[id].nom; $('ro' + (i + 1)).innerHTML = '<span></span>'.repeat(e.rounds); });
   chargeSons(); setTimeout(lanceMusique, 600);
-  window.__3arka.jeu = jeu;
+  window.__3arka.jeu = jeu; ligneCommandes(); $('bPause').style.display = opts.mode === 'ligne' ? 'none' : ''; quitteArme = false; $('bQuitte').textContent = '🚪 Quitter';
   if(!store.get('3arka-aide-vue', false) && !window.__3arka.auto){ store.set('3arka-aide-vue', true); setTimeout(ouvreAide, 2600); }
 }
-function basculePause(){ if(!jeu || jeu.fini) return; jeu.pause = !jeu.pause; $('bPause').textContent = jeu.pause ? '▶ Reprendre' : '⏸ Pause';
+function basculePause(){ if(!jeu || jeu.fini || jeu.mode === 'ligne') return; jeu.pause = !jeu.pause; $('bPause').textContent = jeu.pause ? '▶ Reprendre' : '⏸ Pause';
   if(jeu.pause){ annonce('Pause', 'P ou ▶ pour reprendre', 600000); try{ AC && AC.suspend(); }catch(e){} } else { $('annonce').classList.remove('on'); jeu.der = performance.now(); try{ AC && AC.resume(); }catch(e){} } }
 $('bPause').onclick = basculePause;
-function quitteCombat(){ jeu = null; stopMusique(); document.body.classList.remove('combat'); $('hud').classList.remove('on'); $('jg1').style.display = $('jg2').style.display = 'none'; $('pause').classList.remove('on'); pad(false); $('annonce').classList.remove('on'); }
+function quitteCombat(){ jeu = null; window.__3arka.jeu = null; $('ligneCmd').classList.remove('on'); stopMusique(); document.body.classList.remove('combat'); $('hud').classList.remove('on'); $('jg1').style.display = $('jg2').style.display = 'none'; $('pause').classList.remove('on'); pad(false); $('annonce').classList.remove('on'); }
 
 function evenements(ev){
   const e = jeu.e;
@@ -177,7 +178,8 @@ function texte(x, y, t, c, gros = 1){ jeu.textes.push({ x, y, t, c, vie:50, g:gr
 function boucle(now){
   requestAnimationFrame(boucle);
   if(!jeu){ return; }
-  let dt = now - jeu.der; jeu.der = now; if(jeu.pause || tourneVisible()){ dessine(); return; }   // en attendant que la tablette soit tournée, le combat ne commence pas
+  if(jeu.mode === 'ligne' && !jeu.hote && jeu.net){ const v = jeu.net.vue(now); if(v) jeu.e = v; }   // en ligne, l'invité montre le combat que fait l'hôte
+  let dt = now - jeu.der; jeu.der = now; if(jeu.pause || (tourneVisible() && jeu.mode !== 'ligne')){ dessine(); return; }   // en attendant que la tablette soit tournée, le combat ne commence pas
   jeu.acc += Math.min(dt, 100) * (window.__3arka.vite || 1);
   let n = 0; while(jeu.acc >= 1000 / TPS && n++ < 60){ jeu.acc -= 1000 / TPS; tick(); if(!jeu || jeu.fini) break; }
   if(!jeu) return; if(jeu.acc > 200) jeu.acc = 0;
@@ -185,10 +187,16 @@ function boucle(now){
 }
 function tick(){
   const e = jeu.e, deux = jeu.mode === 'duel';
+  if(jeu.mode === 'ligne'){   // en ligne : l'hôte fait le combat avec ses commandes et celles reçues ; l'invité envoie les siennes
+    let mm = masque(K1, false) | masqueTactile(); if(window.__3arka.auto){ jeu.iaT = jeu.iaT || nouvelleIA('normal'); mm = ia(e, jeu.hote ? 0 : 1, jeu.iaT); }
+    if(jeu.hote){ const m = [mm, jeu.net.commandeAutre()]; const ev = pas(e, m, jeu.prec); jeu.prec = m; jeu.net.ajouteEvenements(ev); evenements(ev); }
+    else jeu.net.ajouteCommande(mm);
+  } else {
   const m = [masque(K1, deux) | masqueTactile(), deux ? masque(K2, true) : 0];
   if(window.__3arka.auto && !jeu.ias[0]) jeu.ias[0] = nouvelleIA('expert');   // pour les tests : l'ordinateur joue le joueur 1
   for(let i = 0; i < 2; i++) if(jeu.ias[i]) m[i] = ia(e, i, jeu.ias[i]);
   const ev = pas(e, m, jeu.prec); jeu.prec = m; evenements(ev);
+  }
   // les effets avancent au rythme de la simulation (gelés pendant le hitstop pour l'impact)
   if(!e.gel){ jeu.fx.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy -= p.fum ? -.05 : .5; p.vie--; }); jeu.fx = jeu.fx.filter(p => p.vie > 0 && p.y > -20); }
   jeu.textes.forEach(t => { t.y += 1.2; t.vie--; }); jeu.textes = jeu.textes.filter(t => t.vie > 0);
@@ -322,6 +330,12 @@ function finMatch(){
   const g = fin.gagnant, gp = PERSOS[e.f[g].id];
   annonce(gp.nom + ' gagne !', gp.ar + ' يفوز!', 2200); dit(gp.nom + ' gagne le combat !', gp.ar + ' يفوز!');
   sv.combats++; let st = 0;
+  if(mode === 'ligne'){ const moiI = jeu.hote ? 0 : 1, nom = jeu.noms ? jeu.noms[g] : gp.nom, net = jeu.net; if(g === moiI) sv.victoiresLigne = (sv.victoiresLigne || 0) + 1;
+    joue('foule', .8); sauve(); if(window.Famille && joueur && g === moiI) Famille.score('3arka', 'duels', sv.victoiresLigne, joueur).catch(() => {}); net.finCombat();
+    setTimeout(() => { quitteCombat(); $('fTitre').textContent = g === moiI ? `Bravo ${joueur || ''} ! Tu as gagné le duel !` : `${nom} gagne le duel !`; $('fEt').textContent = g === moiI ? '🏆' : '🤝';
+      $('fTexte').textContent = `Rounds : ${fin.rounds[0]} à ${fin.rounds[1]}.` + (g === moiI ? '' : ' Pas grave : la revanche t\'attend !');
+      $('fBoutons').innerHTML = ''; [['⚔️ Revanche', () => net.ouvre(), 'gros or'], ['🏠 Menu', () => { net.quitter(); ecran('eTitre'); }, 'petit']].forEach(([t, f, c]) => { const b = document.createElement('button'); b.className = c; b.textContent = t; b.onclick = f; $('fBoutons').appendChild(b); }); ecran('eFin'); }, 2600);
+    return; }
   if(mode === 'aventure'){ st = etoiles(fin, 0); if(st){ sv.victoires++; sv.mondes[n] = Math.max(sv.mondes[n] || 0, st); } }
   if(mode !== 'aventure' || st) joue('foule', .8); sauve(); if(window.Famille && joueur && mode === 'aventure') Famille.score('3arka', 'etoiles', totalEtoiles(), joueur).catch(() => {});
   setTimeout(() => {
@@ -379,11 +393,46 @@ function aideHTML(complet){
 }
 function majAideTitre(){ const a = $('aideTitre'); if(a) a.innerHTML = aideHTML(false) + `<div style="text-align:center;margin-top:6px"><button class="petit" id="bAideTout">📖 Tous les coups secrets</button></div>`; const b = $('bAideTout'); if(b) b.onclick = () => $('bCmd').onclick(); }
 let aidePause = false;
-function ouvreAide(){ if(!jeu) return; aidePause = !jeu.pause; if(aidePause) basculePause(); $('annonce').classList.remove('on'); $('aideJeuTexte').innerHTML = aideHTML(true); $('aideJeu').classList.add('on'); dit('Voici les touches. Touche Reprendre quand tu es prêt.', 'هذه هي الأزرار. اضغط للمواصلة عندما تكون جاهزا.'); }
+function ouvreAide(){ if(!jeu) return; aidePause = !jeu.pause && jeu.mode !== 'ligne'; if(aidePause) basculePause(); $('annonce').classList.remove('on'); $('aideJeuTexte').innerHTML = aideHTML(true); $('aideJeu').classList.add('on'); dit('Voici les touches. Touche Reprendre quand tu es prêt.', 'هذه هي الأزرار. اضغط للمواصلة عندما تكون جاهزا.'); }
 function fermeAide(){ $('aideJeu').classList.remove('on'); if(jeu && aidePause && jeu.pause) basculePause(); aidePause = false; }
 $('bAideJeu').onclick = ouvreAide; $('bAideOk').onclick = fermeAide;
+
+/* ---------- la ligne des commandes en haut, et « Quitter » (29/11, demande du papa) ---------- */
+function ligneCommandes(){
+  const l = $('ligneCmd'); if(!jeu){ l.classList.remove('on'); return; }
+  const tact = $('pad').classList.contains('on');
+  const t1 = tact ? (R.simple ? '◀ ▶ bouger · ▲ sauter · 👊 poing · 🦶 pied · 🛡️ garde · ★ spécial' : '◀ ▶ bouger · ▲ sauter · ▼ accroupi · 👊 poing · 💥 fort · 🦶 pied · ⚡ fort · 🛡️ garde · 🤼 prise · ★ spécial')
+    : 'Z Q S D (ou W A S D) bouger · Z/W sauter · S accroupi · J poing · K fort · U pied · I fort · O garde · H prise · Espace spécial';
+  const t2 = jeu.mode === 'duel' ? ' — Joueur 2 : flèches · 1 poing · 2 fort · 4 pied · 5 fort · 6 garde · 0 prise · Entrée spécial' : '';
+  l.textContent = t1 + t2 + (jeu.mode === 'ligne' ? '' : (tact ? '' : ' · P pause')); l.classList.add('on');
+}
+let quitteArme = false, quitteT = 0;
+$('bQuitte').onclick = () => {
+  if(!jeu) return;
+  if(!quitteArme){ quitteArme = true; $('bQuitte').textContent = '🚪 Sûr ? Touche encore'; clearTimeout(quitteT); quitteT = setTimeout(() => { quitteArme = false; $('bQuitte').textContent = '🚪 Quitter'; }, 3000); return; }
+  const mode = jeu.mode, net = jeu.net; quitteArme = false; $('aideJeu').classList.remove('on');
+  if(mode === 'ligne' && net) net.quitter();
+  quitteCombat(); if(mode === 'aventure') carteMondes(); else ecran('eTitre');
+};
+
+/* ---------- le duel en ligne (chacun sur sa tablette, sur invitation) ---------- */
+const NET = new Reseau({
+  joueur:() => joueur, heros:() => sv.herosLigne || sv.heros || 'anis', tete:h => (IMG + h + '-face.webp').replace(location.origin, ''), PERSOS,
+  message:(t, ms) => annonce(t, '', ms || 2500), son:k => joue(k, .6), dit,
+  montre:id => ecran(id), menu:() => ecran('eTitre'),
+  areneAuHasard:() => MONDES[Math.floor(Math.random() * MONDES.length)].arene,
+  choisitHeros:cb => choisitLigne(cb),
+  demarreLigne:o => { demarre(o.a, o.b, { mode:'ligne', graine:o.graine, arene:o.arene, net:o.net, hote:o.hote, noms:o.noms, rounds:2 }); annonce('⚔️ Duel en ligne', o.noms[0] + ' contre ' + o.noms[1], 2200); },
+  etat:() => (jeu && jeu.mode === 'ligne' ? jeu.e : null),
+  recoitEvenements:ev => { if(jeu && jeu.mode === 'ligne' && !jeu.hote) evenements(ev); },
+  quitteLigne:() => { if(jeu && jeu.mode === 'ligne'){ quitteCombat(); ecran('eTitre'); } }
+});
+function choisitLigne(cb){ const libres = HEROS.concat(MONDES.filter(m => (sv.mondes[m.id] || 0) > 0).map(m => m.mechant));
+  grilleHeros('Duel en ligne : choisis ton combattant', 'Ton adversaire joue sur sa tablette ou son ordinateur. Les méchants battus dans l\'aventure peuvent aussi se battre.', libres, sv.herosLigne || sv.heros, h => { sv.herosLigne = h; sauve(); cb(); }); }
+$('bLigne').onclick = async () => { ac(); if(!joueur) await quiJoue(true); if(!joueur) return; choisitLigne(() => NET.ouvre()); };
+try{ if(window.Famille && Famille.enPartie) Famille.enPartie(() => !!(NET.enJeu && !NET.fini)); }catch(e){}
 /* ---------- départ ---------- */
 majAideTitre();
-window.__3arka = { R, get sv(){ return sv; }, demarre, PERSOS, MONDES, jeu:null, quitteCombat };
+window.__3arka = { NET, R, get sv(){ return sv; }, demarre, PERSOS, MONDES, jeu:null, quitteCombat };
 requestAnimationFrame(boucle);
 const p0 = window.Famille ? Famille.player() : null; if(p0) setJoueur(p0); else setTimeout(() => quiJoue(false), 400);
