@@ -118,3 +118,14 @@ Demandé par le papa : « un cours de mathématique expliquant les opérations s
 - Titres jaunes : taille réduite automatiquement quand le texte est long (`\fs`), pour ne pas déborder de l'écran.
 - Coût : 27 images × 2 = 54 crédits, voix ≈ 13 crédits (33 phrases + les 9 prises groupées inutilisées) → ≈ 67 crédits.
 - Sur le PC : `videos temple\fractions-1-gateau-de-l-aid.mp4`, `fractions-2-potager-de-jeddi.mp4`, `fractions-3-citronnade.mp4`.
+
+## Les Reels Instagram et TikTok de la famille (29/11, format choisi par le papa)
+
+- **Format** : 1080 × 1920 (9:16). La vidéo du jeu, enregistrée en largeur sur l'iPad, reste **entière** au milieu (rien n'est coupé ni flouté).
+- **En haut** : un titre en 2 lignes (blanc, puis jaune) sur le dégradé bleu nuit → sarcelle du site, puis les **avatars ronds** d'Anis, Imen, Essil, Salma et Amine avec leurs prénoms (portraits 3D de `jeux/avatars/qui/` pour les enfants).
+- **En bas** : l'**affiche de la famille à Sidi Bou Saïd** (`jeux/avatars/qui/affiche-famille.webp`) et un appel (« Abonne-toi pour la suite ! »).
+- **Fabrication** : `python3 docs/insta/cadre.py --titre1 … --titre2 … --appel … --largeur <l> --hauteur <h>` (taille **affichée** de la vidéo, rotation de l'iPhone/iPad comprise) donne `cadre-reel.png`, puis la commande ffmpeg écrite en tête du script pose la vidéo au milieu. Tout se fait sur l'ordinateur du papa (`device_bash`, ffmpeg y est installé ; dossier `OneDrive\Amine\grande section\insta`).
+- **Voix off** : Céline (`3fxbs2pB9bs8S6Z1N38A`, eleven_multilingual_v2), un seul enregistrement de tout le texte, puis transcription Scribe (mots horodatés) pour couper les phrases et les caler sur les images. Le papa enregistre lui-même `voix.mp3` et `musique.mp3` dans le dossier `insta` (ni le conteneur ni l'ordinateur ne peuvent télécharger depuis ElevenLabs ou le site).
+- **Musique** : une musique du mur (ex. « Fête tunisienne », `/api/mur.php?mus=el-mariage`), en boucle avec fondus, baissée quand la voix parle (sidechaincompress), son du jeu à 20 %, volume final `loudnorm I=-14`.
+- **À éviter** : recadrer la vidéo du jeu (le papa veut tout l'écran visible), les bandes floues, le mot « Mario » (marque de Nintendo).
+- Premier Reel : « La Légende du Jasmin » (63 s), `clone mario - reel famille.mp4`.
