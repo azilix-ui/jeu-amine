@@ -34,7 +34,21 @@ async function quiJoue(annulable){
 /* ---------- les images ---------- */
 const IM = {};
 function img(n){ if(IM[n]) return IM[n]; const i = new Image(); i.decoding = 'async'; i.src = IMG + n + '.webp'; IM[n] = i; return i; }
-function precharge(ids, arene){ ids.forEach(id => POSES.forEach(p => img(id + '-' + p))); if(arene) img('arene-' + arene); }
+function precharge(ids, arene){ ids.forEach(id => { POSES.forEach(p => img(id + '-' + p)); ['idle', 'poing', 'pied', 'lance', 'victoire'].forEach(a => { if(ANIM[id + '-' + a]) imgA(id + '-' + a); }); }); if(arene) img('arene-' + arene); }
+/* les mouvements Wan 2.2 (anim/<id>-<anim>.webp, images côte à côte ; anims.js) : sans eux, l'image fixe de la pose */
+const ANIM = window.ARKA_ANIM || {}, IMA = {}, ANIM_URL = new URL('./anim/', import.meta.url).href;
+function imgA(k){ if(IMA[k]) return IMA[k]; const i = new Image(); i.decoding = 'async'; i.src = ANIM_URL + k + '.webp'; IMA[k] = i; return i; }
+function animDe(f, p, i){
+  const ping = (n, t) => { const m = 2 * (n - 1); const q = ((t % m) + m) % m; return q < n ? q : m - q; };
+  let k = null, idx = 0;
+  if(f.st === 'gagne'){ k = f.id + '-victoire'; const a = ANIM[k]; if(a) idx = Math.min(a[0] - 1, Math.floor(f.t / 5)); }
+  else if(f.st === 'coup' && f.coup && COUPS[f.coup] && ['poing', 'pied', 'lance'].includes(p)){
+    k = f.id + '-' + p; const a = ANIM[k], c = COUPS[f.coup];
+    if(a){ const n = a[0], pic = a[4] >= 0 ? a[4] : Math.floor(n / 2), d = Math.max(1, c.dem), ac = Math.max(1, c.act), r = Math.max(1, c.rec);
+      idx = f.t < d ? Math.round(f.t / d * pic) : f.t < d + ac ? pic : Math.min(n - 1, pic + Math.round((f.t - d - ac) / r * (n - 1 - pic))); } }
+  else if(p === 'garde' && ['idle', 'marche'].includes(f.st)){ k = f.id + '-idle'; const a = ANIM[k]; if(a) idx = ping(a[0], Math.floor((jeu.e.tick + i * 7) / (f.st === 'marche' ? 2 : 4))); }
+  if(!k || !ANIM[k]) return null; const im = imgA(k); if(!pret(im)) return null; return { im, a:ANIM[k], idx };
+}
 const pret = i => i && i.complete && i.naturalWidth > 0;
 /* les poses qui ne regardent pas vers la droite sur l'image d'origine (vu sur la planche contact) : on les retourne */
 const INVERSE = new Set(window.__3ARKA_INVERSE || []);
@@ -76,7 +90,7 @@ function annonce(txt, sous, ms = 1100){ const a = $('annonce'); a.innerHTML = tx
 const touches = new Set();
 const K1 = { KeyA:B.G, KeyD:B.D, KeyW:B.H, KeyS:B.BAS, KeyJ:B.P, KeyK:B.F, KeyU:B.K, KeyI:B.L, KeyO:B.GARDE, KeyH:B.T, Space:B.S };
 const K2 = { ArrowLeft:B.G, ArrowRight:B.D, ArrowUp:B.H, ArrowDown:B.BAS, Numpad1:B.P, Numpad2:B.F, Numpad4:B.K, Numpad5:B.L, Numpad6:B.GARDE, Numpad0:B.T, NumpadEnter:B.S };
-addEventListener('keydown', e => { if(e.code === 'KeyP' || e.code === 'Escape'){ if(jeu) basculePause(); return; } if(jeu && (K1[e.code] || K2[e.code])) e.preventDefault(); touches.add(e.code); ac(); });
+addEventListener('keydown', e => { if($('aideJeu').classList.contains('on')){ if(['KeyP','Escape','Enter','Space'].includes(e.code)){ e.preventDefault(); fermeAide(); } return; } if(e.code === 'KeyP' || e.code === 'Escape'){ if(jeu) basculePause(); return; } if(jeu && (K1[e.code] || K2[e.code])) e.preventDefault(); touches.add(e.code); ac(); });
 addEventListener('keyup', e => touches.delete(e.code));
 addEventListener('blur', () => { touches.clear(); tact.clear(); if(jeu && !jeu.pause && !jeu.fini) basculePause(); });
 document.addEventListener('visibilitychange', () => { if(document.hidden){ touches.clear(); tact.clear(); if(jeu && !jeu.pause && !jeu.fini) basculePause(); } });
@@ -120,6 +134,7 @@ function demarre(a, b, opts){
   [0, 1].forEach(i => { const id = e.f[i].id; $('po' + (i + 1)).src = IMG + id + '-face.webp'; $('no' + (i + 1)).textContent = PERSOS[id].nom; $('ro' + (i + 1)).innerHTML = '<span></span>'.repeat(e.rounds); });
   chargeSons(); setTimeout(lanceMusique, 600);
   window.__3arka.jeu = jeu;
+  if(!store.get('3arka-aide-vue', false) && !window.__3arka.auto){ store.set('3arka-aide-vue', true); setTimeout(ouvreAide, 2600); }
 }
 function basculePause(){ if(!jeu || jeu.fini) return; jeu.pause = !jeu.pause; $('bPause').textContent = jeu.pause ? '▶ Reprendre' : '⏸ Pause';
   if(jeu.pause){ annonce('Pause', 'P ou ▶ pour reprendre', 600000); try{ AC && AC.suspend(); }catch(e){} } else { $('annonce').classList.remove('on'); jeu.der = performance.now(); try{ AC && AC.resume(); }catch(e){} } }
@@ -239,14 +254,16 @@ function combattant(f, i, v){
   if(p === 'ko'){ w = base * 1.25; h = w * im.naturalHeight / im.naturalWidth; }
   let dx = 0; if(p === 'poing' || p === 'pied' || p === 'lance') dx = w * .18 * f.face;   // le corps reste à sa place, le bras / la jambe dépasse
   const bob = ['idle', 'marche'].includes(f.st) && p === 'garde' ? Math.sin((jeu.e.tick + i * 20) / (f.st === 'marche' ? 5 : 14)) * 4 * v.s : 0;
-  const retourne = (f.face < 0) !== INVERSE.has(f.id + '-' + p);
-  cx.save(); cx.translate(X + dx, Y + bob);
+  const an = animDe(f, p, i);
+  let ax = 0; if(an){ const k = base / 440; w = an.a[1] * k; h = an.a[2] * k; dx = 0; ax = an.a[3] * k; }
+  const retourne = an ? f.face < 0 : (f.face < 0) !== INVERSE.has(f.id + '-' + p);
+  cx.save(); cx.translate(X + dx, Y + (an ? 0 : bob));
   if(f.st === 'chute'){ cx.rotate(-f.face * Math.min(1.2, f.t / 18)); }
   if(f.invul > 0 && (jeu.e.tick >> 2) % 2) cx.globalAlpha = .55;
   if(retourne) cx.scale(-1, 1);
   // aura pendant le super et quand la jauge est pleine
   if(f.coup === 'super' || f.jauge >= 100){ cx.save(); cx.globalCompositeOperation = 'lighter'; const g = cx.createRadialGradient(0, -h * .5, h * .1, 0, -h * .5, h * .7); g.addColorStop(0, couleurEl(PERSOS[f.id].el) + '66'); g.addColorStop(1, '#0000'); cx.fillStyle = g; cx.fillRect(-h, -h * 1.2, h * 2, h * 1.4); cx.restore(); }
-  cx.drawImage(im, -w / 2, -h, w, h);
+  if(an) cx.drawImage(an.im, an.idx * an.a[1], 0, an.a[1], an.a[2], -ax, -h, w, h); else cx.drawImage(im, -w / 2, -h, w, h);
   cx.restore();
   if(p === 'ko' && (f.st === 'ko' || f.st === 'sol')){ for(let k = 0; k < 3; k++){ const a = jeu.e.tick / 9 + k * 2.1; cx.font = `${Math.round(26 * v.s * 1.4)}px sans-serif`; cx.fillText('⭐', X + Math.cos(a) * 50 * v.s, Y - 120 * v.s + Math.sin(a) * 14 * v.s); } }
 }
@@ -331,14 +348,42 @@ $('bCmd').onclick = () => { $('cmdTexte').innerHTML = `<b>Sur tablette :</b> la 
   <b>Les coups secrets</b> (avant = vers l'adversaire) : ▼ puis avant puis 👊 = boule d'énergie · ▼ puis arrière puis 🦶 = ruée · ▼ puis ▲ puis 💥 = coup en l'air · avant + 💥 = coup par-dessus (il passe la garde basse) · ▼ + ⚡ = balayage (il passe la garde debout) · 👊 👊 💥 puis un spécial = combo.<br><br>
   <b>Garder :</b> 🛡️, ou reculer quand l'autre attaque. Debout, on arrête les coups hauts ; accroupi, les coups bas. Une projection ne se garde pas, mais on s'en dégage en appuyant aussitôt sur 🤼.`; ecran('eCmd'); };
 $('bRegl').onclick = () => { $('rLangue').value = R.langue; $('rDoux').checked = R.doux; $('rSimple').checked = R.simple; $('rFlash').checked = R.flash; $('rSon').checked = R.son; ecran('eRegl'); };
-['rLangue', 'rDoux', 'rSimple', 'rFlash', 'rSon'].forEach(id => $(id).onchange = () => { R.langue = $('rLangue').value; R.doux = $('rDoux').checked; R.simple = $('rSimple').checked; R.flash = $('rFlash').checked; R.son = $('rSon').checked; store.set('3arka-reglages', R); if(!R.son) stopMusique(); });
+['rLangue', 'rDoux', 'rSimple', 'rFlash', 'rSon'].forEach(id => $(id).onchange = () => { R.langue = $('rLangue').value; R.doux = $('rDoux').checked; R.simple = $('rSimple').checked; R.flash = $('rFlash').checked; R.son = $('rSon').checked; store.set('3arka-reglages', R); if(!R.son) stopMusique(); majAideTitre(); });
 $('bRec').onclick = async () => { ecran('eRec'); $('recTexte').textContent = '…'; const rows = window.Famille ? await Famille.highscores('3arka', 'etoiles', 10).catch(() => null) : null;
   $('recTexte').innerHTML = rows && rows.length ? rows.map((r, i) => `${['🥇', '🥈', '🥉'][i] || (i + 1) + '.'} <b>${r.player || r.name || ''}</b> : ${r.score} ⭐`).join('<br>') : 'Pas encore de record : sois le premier à gagner des étoiles !'; };
 $('bTourne').onclick = () => { document.body.classList.add('portraitok'); if(jeu) jeu.der = performance.now(); };
 const PORTRAIT = matchMedia('(orientation:portrait) and (max-width:900px)');
 const tourneVisible = () => PORTRAIT.matches && !document.body.classList.contains('portraitok');
 
+
+/* ---------- l'aide : les touches expliquées (accueil, ❔ pendant le combat, et avant le tout premier combat) ---------- */
+function aideHTML(complet){
+  const tab = window.matchMedia('(pointer:coarse)').matches;
+  const t = (ic, txt, cl = '') => `<div class="t"><i class="${cl}">${ic}</i><span>${txt}</span></div>`;
+  let h = `<h3>${complet ? '🎮 Comment jouer ?' : '🎮 Comment jouer ? (en bref)'}</h3><div class="cols">
+    ${t('◀ ▶', '<b>Bouger</b> : la croix à gauche (vers l\'autre = avancer)', 'croix')}
+    ${t('▲', '<b>Sauter</b> · ▼ <b>s\'accroupir</b>')}
+    ${t('👊', '<b>Poing</b> (rapide)')}
+    ${R.simple ? '' : t('💥', '<b>Poing fort</b> (lent mais il fait mal)')}
+    ${t('🦶', '<b>Pied</b> (plus long)')}
+    ${R.simple ? '' : t('⚡', '<b>Pied fort</b> · avec ▼ : balayage')}
+    ${t('🛡️', '<b>Garde</b> : tiens-la quand il attaque (avec ▼ : garde basse)')}
+    ${R.simple ? '' : t('🤼', '<b>Projection</b> : tout près de lui')}
+    ${t('★', '<b>Coup spécial</b> : il lance ton pouvoir ; quand ta <b>jauge brille</b>, c\'est le SUPER !')}
+  </div>`;
+  h += `<div class="clav">⌨️ <b>Au clavier</b> — joueur 1 : <kbd>Z Q S D</kbd> ou <kbd>W A S D</kbd> bouger · <kbd>J</kbd> poing · <kbd>K</kbd> poing fort · <kbd>U</kbd> pied · <kbd>I</kbd> pied fort · <kbd>O</kbd> garde · <kbd>H</kbd> projection · <kbd>Espace</kbd> spécial · <kbd>P</kbd> pause.`
+    + (complet ? `<br>Joueur 2 (duel) : <kbd>flèches</kbd> · pavé <kbd>1</kbd> poing <kbd>2</kbd> poing fort <kbd>4</kbd> pied <kbd>5</kbd> pied fort · <kbd>6</kbd> garde · <kbd>0</kbd> projection · <kbd>Entrée</kbd> spécial.` : '') + `</div>`;
+  if(complet) h += `<div class="secret">💡 <b>Astuces</b> : reculer quand il frappe, ça garde aussi. Debout tu arrêtes les coups hauts, accroupi les coups bas. Une projection ne se garde pas : appuie vite sur 🤼 pour t'en dégager. Enchaîne 👊 👊 💥 puis ★ pour un combo !</div>`;
+  if(!tab && complet) h += '';
+  return h;
+}
+function majAideTitre(){ const a = $('aideTitre'); if(a) a.innerHTML = aideHTML(false) + `<div style="text-align:center;margin-top:6px"><button class="petit" id="bAideTout">📖 Tous les coups secrets</button></div>`; const b = $('bAideTout'); if(b) b.onclick = () => $('bCmd').onclick(); }
+let aidePause = false;
+function ouvreAide(){ if(!jeu) return; aidePause = !jeu.pause; if(aidePause) basculePause(); $('annonce').classList.remove('on'); $('aideJeuTexte').innerHTML = aideHTML(true); $('aideJeu').classList.add('on'); dit('Voici les touches. Touche Reprendre quand tu es prêt.', 'هذه هي الأزرار. اضغط للمواصلة عندما تكون جاهزا.'); }
+function fermeAide(){ $('aideJeu').classList.remove('on'); if(jeu && aidePause && jeu.pause) basculePause(); aidePause = false; }
+$('bAideJeu').onclick = ouvreAide; $('bAideOk').onclick = fermeAide;
 /* ---------- départ ---------- */
+majAideTitre();
 window.__3arka = { R, get sv(){ return sv; }, demarre, PERSOS, MONDES, jeu:null, quitteCombat };
 requestAnimationFrame(boucle);
 const p0 = window.Famille ? Famille.player() : null; if(p0) setJoueur(p0); else setTimeout(() => quiJoue(false), 400);

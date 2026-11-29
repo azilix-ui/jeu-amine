@@ -94,6 +94,23 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
 #tS.pret{ background:radial-gradient(#ff6ad5, #7b2cff); box-shadow:0 0 18px #ff6ad5; animation:pulse .5s infinite alternate; }
 #pause{ position:fixed; top:max(70px, calc(env(safe-area-inset-top) + 64px)); left:50%; transform:translateX(-50%); z-index:8; display:none; }
 #pause.on{ display:flex; }
+/* l'aide : à l'accueil (« Comment jouer ? ») et pendant le combat (❔) */
+.aide{ background:#0009; border:2px solid #ffb81c55; border-radius:16px; padding:10px 14px; width:min(860px, 96vw); text-align:left; }
+.aide h3{ margin:2px 0 8px; color:var(--or); font-size:18px; text-align:center; }
+.aide .cols{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:10px 18px; }
+.aide .t{ display:flex; align-items:center; gap:10px; min-height:40px; font-size:15px; line-height:1.25; }
+.aide .t i{ font-style:normal; flex:none; width:40px; height:40px; border-radius:50%; background:#ffffff22; border:2px solid #ffffff55; display:flex; align-items:center; justify-content:center; font-size:20px; }
+.aide .t i.croix{ border-radius:10px; font-size:14px; width:52px; }
+.aide kbd{ background:#ffffff22; border-radius:6px; padding:1px 6px; font-family:inherit; font-weight:800; }
+.aide .clav{ margin-top:8px; font-size:14px; line-height:1.5; border-top:1px solid #ffffff22; padding-top:6px; }
+.aide .secret{ margin-top:6px; font-size:14px; line-height:1.45; color:#ffe9b0; }
+#aideTitre{ margin-top:10px; }
+#aideJeu{ position:fixed; inset:0; z-index:20; background:#000b; display:none; align-items:center; justify-content:center; padding:12px; overflow:auto; }
+#aideJeu.on{ display:flex; }
+#aideJeu .aide{ max-height:calc(100vh - 24px); overflow:auto; }
+#aideJeu .barre{ justify-content:center; margin-top:10px; }
+#pause{ gap:8px; }
+
 .info{ background:#0008; border-radius:14px; padding:10px 14px; max-width:760px; line-height:1.45; }
 .info kbd{ background:#ffffff22; border-radius:6px; padding:1px 6px; font-family:inherit; }
 .regl{ display:flex; gap:10px; align-items:center; justify-content:space-between; width:min(520px, 100%); background:#ffffff12; border-radius:14px; padding:10px 14px; margin:6px 0; min-height:56px; }
@@ -116,7 +133,8 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
 </div>
 <div class="jauge" id="jg1"><i></i></div><div class="jauge" id="jg2"><i></i></div>
 <div id="annonce"></div>
-<div id="pause"><button class="petit" id="bPause" aria-label="Pause">⏸ Pause</button></div>
+<div id="pause"><button class="petit" id="bPause" aria-label="Pause">⏸ Pause</button><button class="petit" id="bAideJeu" aria-label="Aide : les touches">❔ Aide</button></div>
+<div id="aideJeu" role="dialog" aria-label="Comment jouer"><div class="aide"><div id="aideJeuTexte"></div><div class="barre"><button class="gros or" id="bAideOk">▶ Reprendre le combat</button></div></div></div>
 <div id="pad"></div>
 <div id="tourne"><div style="font-size:64px">📱↻</div><p>Tourne la tablette pour te battre en grand !</p><button class="gros or" id="bTourne">Jouer quand même</button></div>
 
@@ -130,6 +148,7 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
     <button class="gros bleu" id="bEntr">🎯 Entraînement</button>
     <button class="gros gris" id="bCmd">🎮 Les commandes</button>
   </div>
+  <div class="aide" id="aideTitre"></div>
   <div class="barre"><button class="petit" id="bJoueur">👤 Qui joue ?</button><button class="petit" id="bRegl">⚙️ Réglages</button><button class="petit" id="bRec">🏆 Records</button><a class="petit" href="../index.html" style="display:flex;align-items:center;color:inherit;text-decoration:none">← La famille</a></div>
 </section>
 
@@ -147,6 +166,7 @@ h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:
 <section class="ecran" id="eRec"><h2>🏆 Les records de la famille</h2><div class="info" id="recTexte">…</div><div class="barre"><button class="petit" data-retour>← Retour</button></div></section>
 
 <script src="../famille.js"></script>
+<script src="3arka/anim/anims.js"></script>
 <script type="module" src="3arka/jeu.js"></script>
 </body>
 </html>
