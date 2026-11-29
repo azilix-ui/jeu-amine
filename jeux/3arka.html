@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1a0f0a">
+<title>3arka · عركة</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A5%8A%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@700;800&family=Lalezar&display=swap">
+<style>
+/* 3arka (عركة, « la bagarre » en derja) : le jeu de combat de la famille (29/11, nuit).
+   D'après le cahier des charges du papa (« Shadow Arena », jeu de combat 2.5D), adapté au site : sans compilation ni moteur 3D,
+   les combattants sont des images ComfyUI « en vrai » (une par mouvement), les décors sont 10 lieux de Tunisie.
+   Code : 3arka/regles.js (le moteur : 60 ticks/s, coups, gardes, combos, IA ; testé en Node : docs/3arka/), 3arka/jeu.js (dessin, effets, menus, sons). */
+:root{ --or:#ffb81c; --rouge:#e63b2e; --nuit:#140b08; --creme:#fff4e0; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:#140b08; font-family:Nunito, system-ui, sans-serif; color:var(--creme); touch-action:none; user-select:none; -webkit-user-select:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; }
+#cv{ position:fixed; left:0; top:0; width:100%; height:100%; display:block; }
+.ecran{ position:fixed; inset:0; display:none; flex-direction:column; align-items:center; overflow:auto; padding:max(14px, env(safe-area-inset-top)) 14px max(14px, env(safe-area-inset-bottom));
+  background:radial-gradient(ellipse at top, #3a1d12ee, #140b08f5 70%); z-index:20; }
+.ecran.on{ display:flex; }
+.titre-logo{ width:min(620px, 92vw); margin-top:10px; filter:drop-shadow(0 8px 18px #000a); border-radius:14px; }
+.ar{ font-family:Lalezar, 'Baloo 2', sans-serif; direction:rtl; }
+.mur-logo{ position:relative; display:inline-block; }
+/* le graffiti arabe, bombé sur le même mur que 3ARKA */
+.ar-titre{ font-size:clamp(46px, 10vw, 96px); line-height:1; margin:-6px 0 4px; background:linear-gradient(180deg, #fff27a 0%, #ffb81c 40%, #e63b2e 75%, #8a1010 100%); -webkit-background-clip:text; background-clip:text; color:transparent;
+  -webkit-text-stroke:3px #1a0b05; filter:drop-shadow(0 5px 0 #1a0b05) drop-shadow(0 0 14px #ff6a2a99); transform:rotate(-5deg); }
+.mur-logo .ar-titre{ position:absolute; right:5%; bottom:5%; margin:0; font-size:clamp(38px, 7vw, 70px); }
+h2{ font-family:'Baloo 2', sans-serif; font-size:clamp(22px, 4vw, 34px); margin:8px 0 6px; color:var(--or); text-shadow:0 3px 0 #0008; text-align:center; }
+.sous{ opacity:.85; text-align:center; margin:0 0 12px; max-width:720px; }
+.menu{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:12px; width:min(760px, 100%); margin:10px 0; }
+.gros{ min-height:64px; border-radius:18px; padding:12px 16px; font-weight:800; font-size:20px; background:linear-gradient(180deg, #e63b2e, #a3201a); box-shadow:0 5px 0 #5c120d, 0 10px 24px #0007; display:flex; align-items:center; gap:10px; justify-content:center; text-align:center; }
+.gros.or{ background:linear-gradient(180deg, #ffc93c, #e08a00); color:#2a1400; box-shadow:0 5px 0 #8a5200, 0 10px 24px #0007; }
+.gros.bleu{ background:linear-gradient(180deg, #2f7de1, #1b4f9c); box-shadow:0 5px 0 #0f2f63, 0 10px 24px #0007; }
+.gros.gris{ background:#ffffff1c; box-shadow:none; }
+.gros:active{ transform:translateY(3px); box-shadow:0 2px 0 #0008; }
+.petit{ min-height:48px; min-width:48px; border-radius:14px; padding:8px 14px; background:#ffffff22; font-weight:800; }
+.barre{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; margin:10px 0; }
+.grille{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:12px; width:min(960px, 100%); }
+.carte{ position:relative; border-radius:18px; overflow:hidden; background:#ffffff14; border:3px solid #ffffff22; min-height:150px; padding:0; text-align:center; }
+.carte img{ width:100%; height:150px; object-fit:cover; object-position:top; display:block; background:#0004; }
+#gHeros .carte img{ object-fit:contain; object-position:bottom; height:190px; padding-top:6px; background:radial-gradient(circle at 50% 70%, #ffb81c44, #0000 70%); }
+.carte b{ display:block; padding:6px 6px 0; font-size:16px; }
+.carte small{ display:block; padding:0 6px 8px; opacity:.8; font-size:13px; }
+.carte.choisi{ border-color:var(--or); box-shadow:0 0 0 3px #ffb81c66, 0 0 26px #ffb81c66; }
+.carte.ferme{ filter:grayscale(1) brightness(.5); }
+.carte .cad{ position:absolute; top:6px; right:6px; background:#000a; border-radius:10px; padding:2px 8px; font-weight:800; }
+.monde{ display:grid; grid-template-columns:1fr; }
+.monde .fond{ height:110px; object-fit:cover; object-position:center; }
+.monde .mech{ position:absolute; right:6px; top:14px; height:100px; width:auto; object-fit:contain; background:none; filter:drop-shadow(0 4px 6px #000); }
+.etoiles{ color:var(--or); letter-spacing:2px; font-size:18px; }
+/* le combat */
+#hud{ position:fixed; left:0; right:0; top:0; display:none; padding:max(8px, env(safe-area-inset-top)) 12px 0; z-index:5; pointer-events:none; }
+#hud.on{ display:block; }
+.ligne{ display:grid; grid-template-columns:1fr auto 1fr; gap:10px; align-items:start; }
+.cote{ display:flex; gap:8px; align-items:center; }
+.cote.d{ flex-direction:row-reverse; }
+.port{ width:54px; height:54px; border-radius:50%; object-fit:cover; object-position:top; border:3px solid var(--or); background:#000; flex:none; }
+.vie{ flex:1; height:22px; border-radius:11px; background:#300; border:2px solid #000; overflow:hidden; position:relative; }
+.vie i{ position:absolute; inset:0; background:linear-gradient(90deg, #ffd23c, #ff7a1a); transform-origin:left; transition:transform .12s; }
+.vie u{ position:absolute; inset:0; background:#ff3b2e; transform-origin:left; transition:transform .6s .25s; }
+.cote.d .vie i, .cote.d .vie u{ transform-origin:right; }
+.nomc{ font-weight:800; font-size:14px; text-shadow:0 2px 0 #000; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:42vw; }
+.ronds{ display:flex; gap:4px; margin-top:3px; }
+.ronds span{ width:12px; height:12px; border-radius:50%; background:#0006; border:2px solid var(--or); }
+.ronds span.g{ background:var(--or); }
+.cote.d .ronds{ justify-content:flex-end; }
+#chrono{ font-family:'Baloo 2'; font-size:34px; font-weight:800; min-width:64px; text-align:center; background:#000a; border-radius:12px; padding:0 8px; color:var(--or); }
+.jauge{ position:fixed; bottom:calc(10px + env(safe-area-inset-bottom)); width:min(30vw, 260px); height:14px; border-radius:7px; background:#0009; border:2px solid #000; overflow:hidden; z-index:5; pointer-events:none; display:none; }
+.jauge i{ position:absolute; inset:0; background:linear-gradient(90deg, #4cc9ff, #b14cff); transform-origin:left; }
+.jauge.plein{ box-shadow:0 0 14px #b14cff; animation:pulse .5s infinite alternate; }
+#jg1{ left:12px; } #jg2{ right:12px; } #jg2 i{ transform-origin:right; }
+@keyframes pulse{ to{ box-shadow:0 0 26px #ff6ad5; } }
+#annonce{ position:fixed; inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:6; font-family:'Baloo 2'; font-weight:800; font-size:clamp(48px, 11vw, 120px); color:var(--or); text-shadow:0 6px 0 #8a2b12, 0 0 40px #ff6a2a; opacity:0; transition:opacity .2s, transform .2s; transform:scale(.7); text-align:center; }
+#annonce.on{ opacity:1; transform:scale(1); }
+#annonce small{ display:block; font-size:.4em; color:#fff; }
+/* commandes tactiles */
+#pad{ position:fixed; inset:auto 0 0 0; height:0; z-index:7; display:none; }
+#pad.on{ display:block; }
+.tb{ position:fixed; width:66px; height:66px; border-radius:50%; background:#ffffff26; border:2px solid #ffffff55; font-size:26px; display:flex; align-items:center; justify-content:center; backdrop-filter:blur(2px); -webkit-backdrop-filter:blur(2px); touch-action:none; }
+.tb.on{ background:#ffb81c88; }
+.tb small{ position:absolute; bottom:-2px; font-size:10px; font-weight:800; }
+#tS.pret{ background:radial-gradient(#ff6ad5, #7b2cff); box-shadow:0 0 18px #ff6ad5; animation:pulse .5s infinite alternate; }
+#pause{ position:fixed; top:max(70px, calc(env(safe-area-inset-top) + 64px)); left:50%; transform:translateX(-50%); z-index:8; display:none; }
+#pause.on{ display:flex; }
+.info{ background:#0008; border-radius:14px; padding:10px 14px; max-width:760px; line-height:1.45; }
+.info kbd{ background:#ffffff22; border-radius:6px; padding:1px 6px; font-family:inherit; }
+.regl{ display:flex; gap:10px; align-items:center; justify-content:space-between; width:min(520px, 100%); background:#ffffff12; border-radius:14px; padding:10px 14px; margin:6px 0; min-height:56px; }
+.regl select{ min-height:44px; border-radius:10px; font:inherit; padding:0 8px; }
+.regl input{ width:26px; height:26px; }
+#tourne{ position:fixed; inset:0; z-index:30; display:none; align-items:center; justify-content:center; flex-direction:column; background:#140b08f2; text-align:center; padding:20px; font-size:20px; }
+@media (orientation:portrait) and (max-width:900px){ body.combat:not(.portraitok) #tourne{ display:flex; } }
+@media (prefers-reduced-motion:reduce){ #annonce{ transition:none; } .jauge.plein, #tS.pret{ animation:none; } }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<div id="hud">
+  <div class="ligne">
+    <div class="cote g"><img class="port" id="po1" alt=""><div style="flex:1;min-width:0"><div class="nomc" id="no1"></div><div class="vie"><u id="vu1"></u><i id="vi1"></i></div><div class="ronds" id="ro1"></div></div></div>
+    <div id="chrono">90</div>
+    <div class="cote d"><img class="port" id="po2" alt=""><div style="flex:1;min-width:0;text-align:right"><div class="nomc" id="no2"></div><div class="vie"><u id="vu2"></u><i id="vi2"></i></div><div class="ronds" id="ro2"></div></div></div>
+  </div>
+</div>
+<div class="jauge" id="jg1"><i></i></div><div class="jauge" id="jg2"><i></i></div>
+<div id="annonce"></div>
+<div id="pause"><button class="petit" id="bPause" aria-label="Pause">⏸ Pause</button></div>
+<div id="pad"></div>
+<div id="tourne"><div style="font-size:64px">📱↻</div><p>Tourne la tablette pour te battre en grand !</p><button class="gros or" id="bTourne">Jouer quand même</button></div>
+
+<!-- accueil -->
+<section class="ecran on" id="eTitre">
+  <div class="mur-logo"><img class="titre-logo" src="3arka/img/logo.webp" alt="3arka" onerror="this.style.display='none'"><div class="ar ar-titre" lang="ar">عركة</div></div>
+  <p class="sous" id="bonjour">Le combat de la famille, à travers 10 lieux de Tunisie.</p>
+  <div class="menu">
+    <button class="gros or" id="bAventure">🗺️ L'aventure<br>(10 mondes)</button>
+    <button class="gros" id="bDuel">🥊 Duel à deux</button>
+    <button class="gros bleu" id="bEntr">🎯 Entraînement</button>
+    <button class="gros gris" id="bCmd">🎮 Les commandes</button>
+  </div>
+  <div class="barre"><button class="petit" id="bJoueur">👤 Qui joue ?</button><button class="petit" id="bRegl">⚙️ Réglages</button><button class="petit" id="bRec">🏆 Records</button><a class="petit" href="../index.html" style="display:flex;align-items:center;color:inherit;text-decoration:none">← La famille</a></div>
+</section>
+
+<section class="ecran" id="eHeros"><h2 id="hTitre">Choisis ton héros</h2><p class="sous" id="hSous"></p><div class="grille" id="gHeros"></div><div class="barre"><button class="petit" data-retour>← Retour</button><button class="gros or" id="bHerosOk">C'est parti !</button></div></section>
+<section class="ecran" id="eMondes"><h2>L'aventure : 10 mondes</h2><p class="sous">Bats le méchant de chaque monde pour ouvrir le suivant. ⭐ gagné · ⭐⭐ sans perdre de round · ⭐⭐⭐ et avec plus de la moitié de ta vie.</p><div class="grille" id="gMondes"></div><div class="barre"><button class="petit" data-retour>← Retour</button></div></section>
+<section class="ecran" id="eFin"><h2 id="fTitre"></h2><div id="fEt" class="etoiles" style="font-size:44px"></div><p class="sous" id="fTexte"></p><div class="barre" id="fBoutons"></div></section>
+<section class="ecran" id="eCmd"><h2>Les commandes</h2><div class="info" id="cmdTexte"></div><div class="barre"><button class="petit" data-retour>← Retour</button></div></section>
+<section class="ecran" id="eRegl"><h2>Réglages</h2>
+  <label class="regl">🗣️ Le commentateur<select id="rLangue"><option value="ar">العربية</option><option value="fr">Français</option></select></label>
+  <label class="regl">🧸 Mode doux (adversaires plus calmes)<input type="checkbox" id="rDoux"></label>
+  <label class="regl">🎮 Commandes simplifiées (bouton ★)<input type="checkbox" id="rSimple"></label>
+  <label class="regl">⚡ Flashs et secousses<input type="checkbox" id="rFlash" checked></label>
+  <label class="regl">🔊 Sons et musique<input type="checkbox" id="rSon" checked></label>
+  <div class="barre"><button class="petit" data-retour>← Retour</button></div></section>
+<section class="ecran" id="eRec"><h2>🏆 Les records de la famille</h2><div class="info" id="recTexte">…</div><div class="barre"><button class="petit" data-retour>← Retour</button></div></section>
+
+<script src="../famille.js"></script>
+<script type="module" src="3arka/jeu.js"></script>
+</body>
+</html>
