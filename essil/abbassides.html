@@ -1,0 +1,168 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="theme-color" content="#1f3c88">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Le monde de l’islam et l’empire abbasside · Essil</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%95%8C%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&family=Amiri:wght@700&display=swap">
+<style>
+:root{ --encre:#2a2233; --lapis:#1f3c88; --rouge:#d7263d; --or:#c99a00; --parch:#f6efe0; --carte:#fffaf0; --vert:#2f7d5b; }
+*{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{ margin:0; font-family:Nunito, system-ui, sans-serif; color:var(--encre); background:var(--parch);
+  background-image:radial-gradient(#e9dcc0 1px, transparent 1px); background-size:22px 22px; font-size:18px; line-height:1.5; }
+button{ font:inherit; cursor:pointer; color:inherit; }
+h1, h2, h3{ font-family:'Baloo 2', sans-serif; line-height:1.15; margin:0; }
+.hero{ position:relative; min-height:300px; color:#fff; display:flex; align-items:flex-end; overflow:hidden; }
+.hero img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.hero::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, #0000 25%, #120c2ccc 85%); }
+.hero .in{ position:relative; z-index:1; padding:20px 22px 22px; max-width:1100px; width:100%; margin:0 auto; }
+.hero h1{ font-size:clamp(30px, 5vw, 50px); text-shadow:0 2px 12px #0008; }
+.hero .ar{ font-family:Amiri, serif; font-size:30px; color:#ffe39a; display:block; line-height:1.2; }
+.hero p{ margin:6px 0 0; font-size:18px; opacity:.95; }
+.chip{ position:absolute; z-index:2; top:calc(12px + env(safe-area-inset-top)); left:12px; background:#fff; color:var(--lapis); text-decoration:none; font-weight:800; padding:10px 16px; border-radius:999px; box-shadow:0 3px 0 #0003; min-height:48px; display:inline-flex; align-items:center; }
+.total{ position:absolute; z-index:2; top:calc(12px + env(safe-area-inset-top)); right:12px; background:#fff; color:#9a7400; font-weight:800; padding:10px 16px; border-radius:999px; box-shadow:0 3px 0 #0003; }
+nav.onglets{ position:sticky; top:0; z-index:20; background:var(--lapis); display:flex; gap:6px; overflow-x:auto; padding:8px 10px; scrollbar-width:none; box-shadow:0 3px 10px #0003; }
+nav.onglets button{ flex:0 0 auto; border:0; border-radius:14px; padding:10px 16px; min-height:48px; background:#ffffff1f; color:#fff; font-weight:800; font-size:17px; }
+nav.onglets button.on{ background:#fff; color:var(--lapis); }
+main{ max-width:1100px; margin:0 auto; padding:16px 14px 80px; }
+section[hidden]{ display:none !important; }
+.boite{ background:var(--carte); border-radius:22px; padding:16px 18px; box-shadow:0 5px 0 #0001, 0 0 0 2px #e6d6b3 inset; margin-bottom:16px; }
+.boite > h2{ font-size:28px; color:var(--lapis); margin-bottom:6px; }
+.sous{ color:#6a5f74; margin:0 0 12px; }
+.btn{ border:0; border-radius:16px; padding:12px 18px; min-height:48px; font-weight:800; background:var(--lapis); color:#fff; box-shadow:0 4px 0 #0f2459; }
+.btn:active{ transform:translateY(3px); box-shadow:0 1px 0 #0f2459; }
+.btn.clair{ background:#fff; color:var(--lapis); box-shadow:0 4px 0 #cdbf9f, 0 0 0 2px #e6d6b3 inset; }
+.btn.or{ background:var(--or); box-shadow:0 4px 0 #8a6a00; }
+.btn:disabled{ opacity:.45; }
+.rang{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+
+/* ----- carte mentale ----- */
+#mm svg{ width:100%; height:auto; display:block; touch-action:manipulation; }
+#mm .br{ cursor:pointer; outline:none; } #mm .br circle{ transition:r .2s; } #mm .br:hover circle, #mm .br.on circle{ stroke:#fff; stroke-width:5; }
+#mm .fe{ cursor:pointer; } #mm .fe rect{ transition:opacity .2s; }
+#mm.revise .fe text{ opacity:0; } #mm.revise .fe.vu text{ opacity:1; } #mm.revise .fe .q{ opacity:1; } #mm .fe .q{ opacity:0; }
+#mm.revise .fe.vu .q{ opacity:0; }
+#mmDetail{ display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.2fr); gap:16px; align-items:start; }
+#mmDetail img{ width:100%; aspect-ratio:16/9; object-fit:cover; border-radius:16px; }
+#mmDetail ul{ margin:8px 0 12px; padding-left:22px; } #mmDetail li{ margin:4px 0; }
+@media (max-width:700px){ #mmDetail{ grid-template-columns:1fr; } }
+
+/* ----- les parties ----- */
+.parties{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:14px; }
+.partie{ border:0; padding:0; text-align:left; background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 5px 0 #0002; display:flex; flex-direction:column; }
+.partie img{ width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+.partie .t{ padding:10px 14px 4px; font-weight:800; font-size:19px; } .partie .t b{ display:block; font-family:'Baloo 2'; font-size:15px; }
+.partie .e{ padding:0 14px 12px; color:#c99a00; font-size:20px; letter-spacing:2px; }
+.fil{ display:flex; gap:8px; align-items:center; margin-bottom:10px; flex-wrap:wrap; }
+.fil h2{ font-size:28px; }
+.pb{ background:#fff3cf; border-left:6px solid var(--or); padding:8px 12px; border-radius:10px; font-weight:800; margin:0 0 12px; }
+.diapo{ background:#fff; border-radius:22px; overflow:hidden; box-shadow:0 5px 0 #0002; }
+.diapo .ph{ position:relative; aspect-ratio:16/9; background:#d9cba8; }
+.diapo .ph img, .diapo .ph svg{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+.diapo .ph .legende{ position:absolute; left:12px; bottom:10px; background:#000a; color:#fff; padding:4px 10px; border-radius:10px; font-size:14px; }
+.diapo .tx{ padding:14px 18px 16px; }
+.diapo h3{ font-size:26px; color:var(--lapis); }
+.diapo p{ margin:8px 0; font-size:19px; }
+.diapo b{ color:#7a1f35; }
+.savais{ background:#e8f3ff; border-radius:14px; padding:10px 14px; margin-top:10px; }
+.savais::before{ content:'💡 Le savais-tu ?'; display:block; font-weight:800; color:var(--lapis); }
+.points{ display:flex; gap:8px; justify-content:center; margin:12px 0 4px; }
+.points i{ width:12px; height:12px; border-radius:50%; background:#d8c9a6; } .points i.on{ background:var(--lapis); }
+.mots{ display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:10px; }
+.mot{ border:0; min-height:96px; border-radius:16px; background:#fff; box-shadow:0 4px 0 #0002, 0 0 0 2px #e6d6b3 inset; padding:10px; font-weight:800; font-size:19px; }
+.mot.tourne{ background:var(--lapis); color:#fff; font-weight:600; font-size:16px; }
+table.tab{ border-collapse:collapse; width:100%; background:#fff; border-radius:12px; overflow:hidden; }
+table.tab th, table.tab td{ padding:10px 12px; border-bottom:1px solid #eee2c8; text-align:left; } table.tab th{ background:var(--lapis); color:#fff; }
+
+/* ----- quiz ----- */
+.quiz .q{ font-size:21px; font-weight:800; margin:6px 0 12px; }
+.quiz .num{ color:#7b6f86; font-weight:800; }
+.choix{ display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
+.choix button{ border:0; text-align:left; border-radius:16px; padding:12px 16px; min-height:56px; background:#fff; box-shadow:0 4px 0 #0002, 0 0 0 2px #e6d6b3 inset; font-weight:700; font-size:18px; }
+.choix button:disabled{ opacity:.55; }
+.choix.attente button{ opacity:.55; }
+.choix button.faux{ text-decoration:line-through; background:#ffe3e3; opacity:.7; }
+.choix button.bon{ background:#d9f5e2; box-shadow:0 4px 0 #2f7d5b55, 0 0 0 3px #2f7d5b inset; }
+.message{ min-height:30px; margin-top:12px; font-weight:800; }
+.message.ok{ color:var(--vert); } .message.ko{ color:#b3261e; } .message.info{ color:var(--lapis); }
+.barreq{ height:10px; background:#eadfc7; border-radius:9px; overflow:hidden; margin-bottom:10px; } .barreq i{ display:block; height:100%; background:var(--or); width:0; transition:width .3s; }
+.fin{ text-align:center; padding:10px; } .fin .et{ font-size:46px; color:#c99a00; letter-spacing:6px; }
+
+/* ----- tri en colonnes ----- */
+.tri .etiqs{ display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 14px; min-height:56px; }
+.tri .etiq{ border:0; border-radius:12px; padding:10px 14px; min-height:48px; background:#fff; font-weight:800; box-shadow:0 3px 0 #0002, 0 0 0 2px #e6d6b3 inset; }
+.tri .etiq.choisie{ background:var(--or); color:#fff; transform:translateY(-3px); }
+.tri .cols{ display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:10px; }
+.tri .col{ border:3px dashed #cdbf9f; border-radius:16px; padding:10px; min-height:110px; background:#fffdf7; text-align:left; display:flex; flex-direction:column; gap:6px; }
+.tri .col h4{ margin:0 0 4px; font-family:'Baloo 2'; font-size:18px; color:var(--lapis); }
+.tri .col span{ background:#d9f5e2; border-radius:10px; padding:6px 10px; font-weight:700; font-size:16px; }
+.tri .col.secoue, .secoue{ animation:secoue .35s; } @keyframes secoue{ 25%{ transform:translateX(-6px); } 75%{ transform:translateX(6px); } }
+
+/* ----- carte de l'empire ----- */
+#carteSvg{ width:100%; height:auto; display:block; border-radius:16px; background:#bfe0ee; touch-action:manipulation; }
+.ville{ cursor:pointer; } .ville circle.z{ fill:transparent; } .ville circle.p{ fill:#d7263d; stroke:#fff; stroke-width:2.5; }
+.ville.ok circle.p{ fill:#2f7d5b; } .ville.cible circle.p{ fill:#ffbf00; }
+.cacheNoms .ville text{ display:none; } .cacheNoms .ville.ok text{ display:block; }
+
+/* ----- frise ----- */
+.frise{ position:relative; margin:14px 0 8px; padding:8px 0 4px; }
+.frise .axe{ height:8px; background:linear-gradient(90deg, #b5652a, #1f3c88, #0e7c86); border-radius:8px; }
+.frise .posees{ display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.frise .posees span{ background:#fff; border-radius:12px; padding:6px 10px; box-shadow:0 3px 0 #0002; font-size:16px; } .frise .posees b{ color:var(--lapis); margin-right:6px; }
+.evts{ display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:10px; }
+.evts button{ border:0; border-radius:16px; padding:12px; min-height:64px; background:#fff; font-weight:800; box-shadow:0 4px 0 #0002, 0 0 0 2px #e6d6b3 inset; text-align:left; }
+.evts button.place{ visibility:hidden; }
+
+/* ----- mosquée ----- */
+#planSvg{ width:100%; max-width:760px; height:auto; display:block; margin:0 auto; touch-action:manipulation; }
+#planSvg .zone{ cursor:pointer; } #planSvg .zone .hl{ fill:#ffbf00; opacity:0; transition:opacity .2s; } #planSvg .zone:hover .hl{ opacity:.25; }
+#planSvg .zone.ok .hl{ fill:#2f7d5b; opacity:.28; } #planSvg .zone .nom{ display:none; font:800 15px Nunito, sans-serif; fill:#123; } #planSvg .zone.ok .nom{ display:block; }
+.toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--encre); color:#fff; padding:12px 20px; border-radius:16px; font-weight:800; z-index:50; box-shadow:0 6px 20px #0005; }
+footer{ text-align:center; color:#7b6f86; font-size:14px; padding:20px; }
+@media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="abbassides/img/bagdad.webp" alt="Bagdad, la ville ronde, au IXe siècle (reconstitution)">
+  <a class="chip" href="index.html">← Mon espace</a><span class="total" id="total">⭐ 0</span>
+  <div class="in"><span class="ar">العبّاسيون</span><h1>Le monde de l’islam et l’empire abbasside</h1><p>Histoire 5e · chapitre 3 · VIIe – XIIIe siècle</p></div>
+</header>
+<nav class="onglets" id="onglets">
+  <button data-o="mm" class="on">🧠 Carte mentale</button><button data-o="cours">📖 Le cours</button><button data-o="carte">🗺️ La carte</button>
+  <button data-o="frise">⏳ La frise</button><button data-o="mosquee">🕌 La mosquée</button><button data-o="quiz">🏆 Le grand quiz</button>
+</nav>
+<main>
+  <section id="s-mm">
+    <div class="boite"><h2>🧠 La carte mentale du chapitre</h2><p class="sous">Tout le chapitre sur une seule page. Touche une branche pour la voir en grand. En <b>mode révision</b>, les feuilles sont cachées : essaie de les retrouver de tête, puis touche-les pour vérifier.</p>
+      <div class="rang"><button class="btn clair" id="mmRev">🙈 Mode révision</button><button class="btn clair" id="mmLit">🔊 Lis-moi la carte</button></div>
+      <div id="mm"></div></div>
+    <div class="boite" id="mmDetail" hidden></div>
+  </section>
+  <section id="s-cours" hidden><div id="cours"></div></section>
+  <section id="s-carte" hidden><div class="boite"><h2>🗺️ La carte de l’empire</h2><p class="sous">En vert, l’empire arabo-musulman (carte simplifiée). <b>Explorer</b> : touche une ville. <b>Le jeu</b> : les noms disparaissent, trouve la ville demandée.</p>
+    <div class="rang" style="margin-bottom:10px"><button class="btn clair" id="cExp">🔎 Explorer</button><button class="btn" id="cJeu">🎯 Le jeu « Où est… ? »</button><span id="cEt" style="color:#c99a00;font-size:22px"></span></div>
+    <div id="cConsigne" class="message info"></div><div id="cBox"></div></div></section>
+  <section id="s-frise" hidden><div class="boite"><h2>⏳ La frise chronologique</h2><p class="sous">Touche les événements <b>dans l’ordre</b>, du plus ancien au plus récent. Ils viennent se ranger sur la frise.</p>
+    <div class="rang"><button class="btn" id="fGo">▶ Commencer</button><span id="fEt" style="color:#c99a00;font-size:22px"></span></div><div id="fBox"></div></div></section>
+  <section id="s-mosquee" hidden><div class="boite"><h2>🕌 Le plan d’une mosquée</h2><p class="sous">La mosquée des Omeyyades à Damas (vue du dessus). Touche une étiquette, puis l’endroit du plan où elle va.</p><div id="mBox"></div></div>
+    <div class="boite"><h3 style="font-size:24px;color:var(--lapis)">📋 Le tableau à retenir</h3><table class="tab" id="mTab"></table></div></section>
+  <section id="s-quiz" hidden><div class="boite"><h2>🏆 Le grand quiz</h2><p class="sous">15 questions sur tout le chapitre, tirées au hasard. 3 étoiles : 14 bonnes réponses du premier coup.</p><div id="qBox"><button class="btn or" id="qGo">▶ Lancer le grand quiz</button> <span id="qRec"></span></div></div></section>
+</main>
+<footer>© 2026 Anis Missaoui · d’après le cours d’histoire d’Essil · images : reconstitutions faites par ordinateur (ComfyUI) · carte : Natural Earth</footer>
+<script src="../famille.js"></script>
+<script src="abbassides/carte.js"></script>
+<script src="abbassides/donnees.js"></script>
+<script src="abbassides/cours.js?v=1"></script>
+</body></html>
