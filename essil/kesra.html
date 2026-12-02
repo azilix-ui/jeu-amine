@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="theme-color" content="#1f3c88">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Kesra · les fractions de 5e · Essil</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%AB%93%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&family=Aref+Ruqaa:wght@700&display=swap">
+<style>
+:root{ --encre:#2b2118; --lapis:#1f3c88; --rouge:#d7263d; --or:#c98a12; --croute:#b8741e; --mie:#f3dfb4; --fond:#fbf3e4; --carte:#fffaf0; --vert:#2f7d5b; }
+*{ box-sizing:border-box; }
+html{ -webkit-text-size-adjust:100%; }
+body{ margin:0; font-family:Nunito, system-ui, sans-serif; color:var(--encre); background:var(--fond); font-size:18px; line-height:1.5;
+  background-image:radial-gradient(#ecd9b3 1.2px, transparent 1.2px); background-size:24px 24px; }
+button{ font:inherit; cursor:pointer; color:inherit; }
+h1, h2, h3{ font-family:'Baloo 2', sans-serif; line-height:1.15; margin:0; }
+.hero{ position:relative; min-height:320px; color:#fff; display:flex; align-items:flex-end; overflow:hidden; }
+.hero img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 30%; }
+.hero::after{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, #0000 30%, #2a1306d9 88%); }
+.hero .in{ position:relative; z-index:1; padding:20px 22px 22px; max-width:1100px; width:100%; margin:0 auto; }
+.hero h1{ font-size:clamp(34px, 6vw, 58px); text-shadow:0 2px 12px #0008; }
+.hero .ar{ font-family:'Aref Ruqaa', serif; font-size:40px; color:#ffd88a; line-height:1; }
+.hero p{ margin:6px 0 0; font-size:18px; }
+.chip{ position:absolute; z-index:2; top:calc(12px + env(safe-area-inset-top)); left:12px; background:#fff; color:var(--lapis); text-decoration:none; font-weight:800; padding:10px 16px; border-radius:999px; box-shadow:0 3px 0 #0003; min-height:48px; display:inline-flex; align-items:center; }
+.total{ position:absolute; z-index:2; top:calc(12px + env(safe-area-inset-top)); right:12px; background:#fff; color:#9a6a00; font-weight:800; padding:10px 16px; border-radius:999px; box-shadow:0 3px 0 #0003; }
+nav.onglets{ position:sticky; top:0; z-index:20; background:#7a3e0c; display:flex; gap:6px; overflow-x:auto; padding:8px 10px; scrollbar-width:none; box-shadow:0 3px 10px #0003; }
+nav.onglets button{ flex:0 0 auto; border:0; border-radius:14px; padding:10px 16px; min-height:48px; background:#ffffff22; color:#fff; font-weight:800; font-size:17px; }
+nav.onglets button.on{ background:#fff; color:#7a3e0c; }
+main{ max-width:1100px; margin:0 auto; padding:16px 14px 90px; }
+section[hidden]{ display:none !important; }
+.boite{ background:var(--carte); border-radius:22px; padding:16px 18px; box-shadow:0 5px 0 #0001, 0 0 0 2px #ead6ad inset; margin-bottom:16px; }
+.boite > h2{ font-size:28px; color:#7a3e0c; margin-bottom:6px; }
+.sous{ color:#6d5a48; margin:0 0 12px; }
+.btn{ border:0; border-radius:16px; padding:12px 18px; min-height:48px; font-weight:800; background:var(--lapis); color:#fff; box-shadow:0 4px 0 #0f2459; }
+.btn:active{ transform:translateY(3px); box-shadow:0 1px 0 #0f2459; }
+.btn.clair{ background:#fff; color:#7a3e0c; box-shadow:0 4px 0 #d8c39b, 0 0 0 2px #ead6ad inset; }
+.btn.or{ background:var(--croute); box-shadow:0 4px 0 #7a4a0c; }
+.btn:disabled{ opacity:.45; }
+.rang{ display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+/* fractions empilées */
+.fr{ display:inline-flex; flex-direction:column; align-items:center; vertical-align:middle; line-height:1.05; margin:0 3px; font-weight:800; }
+.fr > span{ padding:0 4px; } .fr > span:first-child{ border-bottom:2.5px solid currentColor; }
+.grand .fr{ font-size:1.25em; }
+/* parties */
+.parties{ display:grid; grid-template-columns:repeat(auto-fit, minmax(250px, 1fr)); gap:14px; }
+.partie{ border:0; padding:0; text-align:left; background:#fff; border-radius:20px; overflow:hidden; box-shadow:0 5px 0 #0002; display:flex; flex-direction:column; }
+.partie img{ width:100%; aspect-ratio:16/9; object-fit:cover; display:block; }
+.partie .t{ padding:10px 14px 2px; font-weight:800; font-size:19px; } .partie .t b{ display:block; font-family:'Baloo 2'; font-size:15px; color:var(--croute); }
+.partie .e{ padding:0 14px 12px; color:#c99a00; font-size:16px; }
+.fil{ display:flex; gap:10px; align-items:center; margin-bottom:10px; flex-wrap:wrap; } .fil h2{ font-size:27px; color:#7a3e0c; }
+.lecon{ display:grid; grid-template-columns:minmax(0, 1.1fr) minmax(0, 1fr); gap:16px; align-items:start; }
+@media (max-width:760px){ .lecon{ grid-template-columns:1fr; } }
+.cadre{ background:#fff; border-radius:18px; padding:14px 16px; box-shadow:0 3px 0 #0001, 0 0 0 2px #ead6ad inset; margin-bottom:12px; }
+.cadre h3{ font-size:20px; color:var(--lapis); margin-bottom:4px; }
+.cadre.def{ border-left:7px solid var(--lapis); } .cadre.prop{ border-left:7px solid var(--vert); } .cadre.att{ border-left:7px solid var(--rouge); background:#fff4f4; } .cadre.ex{ border-left:7px solid var(--or); background:#fffbef; }
+.cadre p{ margin:6px 0; } .cadre ul{ margin:6px 0; padding-left:20px; } .cadre li{ margin:4px 0; }
+.photo{ width:100%; border-radius:16px; aspect-ratio:16/9; object-fit:cover; display:block; margin-bottom:12px; }
+.atelier{ background:#fff; border-radius:18px; padding:12px; box-shadow:0 3px 0 #0001, 0 0 0 2px #ead6ad inset; text-align:center; }
+.atelier h3{ font-size:19px; color:#7a3e0c; } .atelier svg{ width:100%; max-width:420px; height:auto; touch-action:manipulation; }
+.reglage{ display:inline-flex; align-items:center; gap:6px; background:#f6ead2; border-radius:14px; padding:4px 6px; margin:4px; }
+.reglage button{ border:0; width:48px; height:48px; border-radius:12px; background:#fff; font-size:22px; font-weight:800; box-shadow:0 2px 0 #0002; }
+.reglage b{ min-width:28px; text-align:center; font-size:20px; }
+.lecture{ font-size:22px; font-weight:800; margin:8px 0 2px; color:var(--lapis); }
+/* niveaux et exercices */
+.niveaux{ display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 12px; }
+.niveaux button{ border:0; border-radius:16px; padding:10px 16px; min-height:56px; background:#fff; font-weight:800; box-shadow:0 4px 0 #0002, 0 0 0 2px #ead6ad inset; text-align:left; }
+.niveaux button small{ display:block; color:#c99a00; font-size:15px; }
+.exo .num{ color:#8a7562; font-weight:800; } .exo .q{ font-size:21px; font-weight:700; margin:6px 0 12px; }
+.barreq{ height:10px; background:#eedcb8; border-radius:9px; overflow:hidden; margin-bottom:10px; } .barreq i{ display:block; height:100%; background:var(--croute); width:0; transition:width .3s; }
+.saisie{ display:flex; align-items:center; gap:14px; flex-wrap:wrap; }
+.case{ display:inline-flex; flex-direction:column; align-items:center; gap:6px; }
+.case .bx{ min-width:96px; height:56px; border-radius:12px; background:#fff; border:3px solid #d8c39b; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; padding:0 10px; }
+.case .bx.focus{ border-color:var(--lapis); box-shadow:0 0 0 4px #1f3c8833; } .case .barre{ width:110px; height:4px; background:var(--encre); border-radius:3px; }
+.pave{ display:grid; grid-template-columns:repeat(4, 60px); gap:8px; }
+.pave button{ border:0; height:56px; border-radius:14px; background:#fff; font-size:24px; font-weight:800; box-shadow:0 3px 0 #0002, 0 0 0 2px #ead6ad inset; }
+.pave button.ok{ background:var(--vert); color:#fff; grid-column:span 2; } .pave button.sp{ background:#f6ead2; font-size:18px; }
+.choix{ display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:10px; }
+.choix button{ border:0; border-radius:16px; padding:12px 16px; min-height:60px; background:#fff; box-shadow:0 4px 0 #0002, 0 0 0 2px #ead6ad inset; font-weight:800; font-size:22px; }
+.choix.attente button{ opacity:.5; } .choix button.faux{ background:#ffe1e1; opacity:.6; text-decoration:line-through; } .choix button.bon{ background:#d9f5e2; box-shadow:0 0 0 3px var(--vert) inset; }
+.ordre{ display:flex; flex-wrap:wrap; gap:10px; } .ordre button{ border:0; border-radius:16px; min-width:84px; min-height:84px; background:#fff; font-size:24px; box-shadow:0 4px 0 #0002, 0 0 0 2px #ead6ad inset; }
+.ordre button.pris{ opacity:.25; } .rangee{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; min-height:64px; margin:10px 0; padding:8px; border:3px dashed #d8c39b; border-radius:16px; font-size:22px; }
+.message{ min-height:30px; margin-top:12px; font-weight:800; } .message.ok{ color:var(--vert); } .message.ko{ color:#b3261e; } .message.info{ color:var(--lapis); }
+.corrige{ background:#eef6ff; border-radius:14px; padding:10px 14px; margin-top:8px; font-size:19px; } .corrige::before{ content:'📝 Corrigé : '; font-weight:800; color:var(--lapis); }
+.fin{ text-align:center; padding:8px; } .fin .et{ font-size:46px; color:#c99a00; letter-spacing:6px; }
+/* le défi du four */
+.four{ position:relative; border-radius:20px; overflow:hidden; min-height:150px; display:flex; align-items:flex-end; }
+.four img{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; } .four .hud{ position:relative; z-index:1; display:flex; gap:10px; flex-wrap:wrap; padding:10px; width:100%; background:linear-gradient(0deg, #000b, #0000); color:#fff; font-weight:800; font-size:20px; }
+.feu{ height:14px; border-radius:9px; background:#3b1d08; overflow:hidden; margin:10px 0; } .feu i{ display:block; height:100%; background:linear-gradient(90deg, #ffcf4a, #ff7a1a, #d7263d); width:100%; transition:width .25s linear; }
+.pains{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; } .pains span{ font-size:30px; filter:grayscale(1) opacity(.35); } .pains span.dore{ filter:none; } .pains span.brule{ filter:grayscale(.2) brightness(.45); }
+table.tab{ border-collapse:collapse; width:100%; background:#fff; border-radius:12px; overflow:hidden; }
+table.tab th, table.tab td{ padding:10px 12px; border-bottom:1px solid #eedcb8; text-align:left; vertical-align:middle; } table.tab th{ background:#7a3e0c; color:#fff; }
+.toast{ position:fixed; left:50%; bottom:calc(20px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:var(--encre); color:#fff; padding:12px 20px; border-radius:16px; font-weight:800; z-index:50; box-shadow:0 6px 20px #0005; }
+.secoue{ animation:secoue .35s; } @keyframes secoue{ 25%{ transform:translateX(-6px); } 75%{ transform:translateX(6px); } }
+footer{ text-align:center; color:#8a7562; font-size:14px; padding:20px; }
+@media (prefers-reduced-motion:reduce){ *{ animation:none !important; transition:none !important; } }
+</style>
+</head>
+<body>
+<header class="hero">
+  <img src="kesra/img/hero.webp" alt="Essil dans une boulangerie de la médina, avec une kesra coupée en 8">
+  <a class="chip" href="index.html">← Mon espace</a><span class="total" id="total">⭐ 0</span>
+  <div class="in"><span class="ar">كسرة</span><h1>Kesra : les fractions</h1><p>Maths 5e · d’après ta fiche « Les fractions » · 6 parties, 3 niveaux, le défi du four et la mini-évaluation</p></div>
+</header>
+<nav class="onglets" id="onglets">
+  <button data-o="cours" class="on">🫓 Le cours</button><button data-o="defi">🔥 Le défi du four</button><button data-o="eval">📝 Mini-évaluation</button><button data-o="retenir">📋 À retenir</button>
+</nav>
+<main>
+  <section id="s-cours"><div id="cours"></div></section>
+  <section id="s-defi" hidden><div class="boite"><h2>🔥 Le défi du four</h2><p class="sous">10 kesras au four, 10 questions de tout le chapitre. Réponds avant que le feu ne brûle la galette : chaque bonne réponse sort une kesra bien dorée ! Plus tu es rapide, plus tu gagnes de points.</p><div id="defiBox"></div></div></section>
+  <section id="s-eval" hidden><div class="boite"><h2>📝 La mini-évaluation (/20)</h2><p class="sous">Comme sur ta fiche : 20 minutes, 6 exercices, 20 points. Une seule réponse par question, et le corrigé à la fin. Prends un brouillon !</p><div id="evalBox"></div></div></section>
+  <section id="s-retenir" hidden><div id="retenir"></div></section>
+</main>
+<footer>© 2026 Anis Missaoui · d’après la fiche « Les fractions » d’Essil · images faites par ordinateur (ComfyUI)</footer>
+<script src="../famille.js"></script>
+<script src="kesra/regles.js"></script>
+<script src="kesra/cours.js?v=1"></script>
+</body></html>
