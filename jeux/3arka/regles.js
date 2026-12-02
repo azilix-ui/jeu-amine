@@ -7,7 +7,15 @@
 
 export const TPS = 60;
 export const BORD = 1100, ECART = 110, VIE = 1000, ROUND_TICKS = 90 * TPS;
-export const GRAV = 1.15, SAUT = 23, MARCHE = 6, RECUL = 4.5;
+export const GRAV = 1.15, SAUT = 23, MARCHE = 6, RECUL = 4.5, SAUT_AVANT = 9.5, PASSE = 70;
+/* 03/12 (demande du papa) : 3 coups qui touchent d'affilée, sans en recevoir, donnent une arme spéciale (une seule à la fois), qu'on tire avec ★ */
+export const SERIE_ARME = 3;
+export const ARMES = {
+  mitraillette: { nom:'La mitraillette à dattes', ar:'رشّاش التّمر', ico:'🌴', dit:'Mitraillette à dattes !' },
+  bazouka:      { nom:'Le bazouka à harissa',     ar:'بازوكا الهريسة', ico:'🌶️', dit:'Bazouka à harissa !' },
+  jarres:       { nom:'La pluie de jarres',       ar:'مطر الجرار',    ico:'🏺', dit:'Pluie de jarres !' },
+  orage:        { nom:"L'orage de Djerba",        ar:'عاصفة جربة',    ico:'⚡', dit:'Orage de Djerba !' } };
+export const ARMES_IDS = Object.keys(ARMES);
 
 // boutons : un masque par tick
 export const B = { G:1, D:2, H:4, BAS:8, P:16, F:32, K:64, L:128, GARDE:256, T:512, S:1024 };
@@ -65,6 +73,11 @@ export const COUPS = {
   antiair: { pose:'poing', dem:8, act:5, rec:26, deg:100, hs:24, bs:14, g:'mid', box:[10, 180, 140, 260], pousse:8, invul:8, tombe:true },
   super: { pose:'lance', dem:12, act:1, rec:40, deg:220, hs:40, bs:20, g:'mid', proj:true, cout:100, grand:true },
   T:     { pose:'poing', dem:5,  act:2, rec:25, deg:120, g:'proj', portee:150, tombe:true },
+  arme:  { pose:'lance', dem:10, act:1, rec:30, deg:0, g:'mid' },
+  datte:    { deg:26,  hs:10, bs:6,  g:'mid', pousse:3,  arme:true },
+  roquette: { deg:190, hs:40, bs:18, g:'mid', pousse:14, arme:true, grand:true },
+  jarre:    { deg:50,  hs:16, bs:8,  g:'mid', pousse:4,  arme:true },
+  orage:    { deg:70,  hs:18, bs:10, g:'mid', pousse:5,  arme:true },
 };
 
 /* ---------- le hasard à graine (mulberry32), dans l'état : la simulation reste rejouable ---------- */
@@ -73,17 +86,18 @@ export function hasard(etat){ let a = etat.graine = (etat.graine + 0x6D2B79F5) |
 function combattant(id, x, face){
   const c = PERSOS[id];
   return { id, x, y:0, vx:0, vy:0, face, pv:c.pv, pvMax:c.pv, jauge:0, st:'idle', t:0, coup:null, inst:0, touche:false,
-    combo:0, recu:0, blocAccroupi:false, invul:0, hist:[], gagnes:0, aTouche:0, garde:false };
+    combo:0, recu:0, blocAccroupi:false, invul:0, hist:[], gagnes:0, aTouche:0, garde:false, serie:0, arme:null };
 }
 
 /* nouvelle partie : a et b sont des ids de PERSOS ; opts.graine, opts.rounds (2 par défaut), opts.vieInf (entraînement) */
 export function nouvellePartie(a, b, opts = {}){
   const e = { tick:0, graine:(opts.graine | 0) || 12345, round:1, rounds:opts.rounds || 2, timer:ROUND_TICKS, phase:'pret', phaseT:90,
-    f:[combattant(a, -300, 1), combattant(b, 300, -1)], proj:[], ev:[], gel:0, fin:null, vieInf:!!opts.vieInf, inst:1 };
+    f:[combattant(a, -300, 1), combattant(b, 300, -1)], proj:[], ev:[], gel:0, fin:null, vieInf:!!opts.vieInf, inst:1,
+    armes:opts.armes || [true, true] };   // qui peut gagner une arme spéciale (dans l'aventure : seulement le joueur)
   return e;
 }
 function resetRound(e){
-  for(const [i, f] of e.f.entries()){ Object.assign(f, { x:i ? 300 : -300, y:0, vx:0, vy:0, face:i ? -1 : 1, pv:f.pvMax, st:'idle', t:0, coup:null, touche:false, combo:0, recu:0, invul:0, hist:[] }); }
+  for(const [i, f] of e.f.entries()){ Object.assign(f, { x:i ? 300 : -300, y:0, vx:0, vy:0, face:i ? -1 : 1, pv:f.pvMax, st:'idle', t:0, coup:null, touche:false, combo:0, recu:0, invul:0, hist:[], serie:0, arme:null }); }
   e.proj = []; e.timer = ROUND_TICKS; e.phase = 'pret'; e.phaseT = 90;
 }
 
@@ -101,16 +115,20 @@ const libre = f => ['idle', 'marche', 'accroupi'].includes(f.st);
 const enAir = f => f.y > 0 || f.st === 'saut';
 function hurtbox(f){ const h = PERSOS[f.id].haut; if(f.st === 'accroupi' || (f.coup && COUPS[f.coup].pose === 'bas') || f.blocAccroupi && f.st === 'bloc') return [-55, 0, 110, Math.round(h * .6)];
   if(f.st === 'sol') return [-140, 0, 280, 70]; return [-55, f.y, 110, h]; }
-function hitbox(f){ const c = COUPS[f.coup]; if(!c || !c.box) return null; const [av, bas, l, h] = c.box; const x0 = f.face > 0 ? av : -av - l; return [x0, f.y + bas, l, h]; }
+function hitbox(f, o){ const c = COUPS[f.coup]; if(!c || !c.box) return null; const [av, bas, l, h] = c.box;
+  const dir = f.coup === 'JK' && o ? (o.x >= f.x ? 1 : -1) : f.face;   // en l'air, le coup de pied part vers l'autre (même quand on vient de passer par-dessus)
+  const x0 = dir > 0 ? av : -av - l; return [x0, f.y + bas, l, h]; }
 const croise = (ax, a, bx, b) => a && b && ax + a[0] < bx + b[0] + b[2] && bx + b[0] < ax + a[0] + a[2] && a[1] < b[1] + b[3] && b[1] < a[1] + a[3];
 
 function lanceCoup(e, f, id){
   const c = COUPS[id]; if(c.cout){ if(f.jauge < c.cout) return false; f.jauge -= c.cout; }
   f.st = 'coup'; f.coup = id; f.t = 0; f.touche = false; f.inst = e.inst++; f.vx = 0;
+  if(id === 'arme'){ f.armeTir = f.arme; f.arme = null; e.ev.push({ k:'armeTir', qui:e.f.indexOf(f), arme:f.armeTir }); }
   e.ev.push({ k:'coup', qui:e.f.indexOf(f), coup:id }); return true;
 }
 function choisitCoup(e, f, m, p){
   const auSol = f.y <= 0;
+  if(presse(m, p, B.S) && f.arme && auSol) return 'arme';   // l'arme spéciale gagnée passe avant le reste
   if(presse(m, p, B.S)){   // bouton spécial simplifié (accessibilité du cahier) : même coût, mêmes fenêtres
     const o = e.f[1 - e.f.indexOf(f)], d = Math.abs(o.x - f.x);
     if(f.jauge >= 100) return 'super'; if(o.y > 60) return 'antiair'; return d > 420 ? 'proj' : 'ruee'; }
@@ -147,7 +165,7 @@ export function pas(e, entrees, precedentes = [0, 0]){
         if(f.st === 'bloc' && f.t < f.bs) break;
         const id = choisitCoup(e, f, m, p); if(id){ if(id === 'T') tentePrise(e, f, o); else if(!lanceCoup(e, f, id)) {} ; break; }
         const d = dirRel(m, f.face);
-        if(d.includes('H') && f.y <= 0){ f.st = 'saut'; f.t = 0; f.vy = SAUT * c.saut; f.vx = d.includes('A') ? 7 * f.face * c.vit : d.includes('R') ? -6 * f.face * c.vit : 0; e.ev.push({ k:'saut', qui:i }); break; }
+        if(d.includes('H') && f.y <= 0){ f.st = 'saut'; f.t = 0; f.vy = SAUT * c.saut; f.vx = d.includes('A') ? SAUT_AVANT * f.face * c.vit : d.includes('R') ? -6 * f.face * c.vit : 0; e.ev.push({ k:'saut', qui:i }); break; }
         f.garde = !!(m & B.GARDE) || (d.includes('R') && procheDanger(e, f, o));
         if(d.includes('B')){ f.st = 'accroupi'; f.vx = 0; f.blocAccroupi = f.garde; break; }
         f.blocAccroupi = false;
@@ -156,10 +174,12 @@ export function pas(e, entrees, precedentes = [0, 0]){
         else { f.st = 'idle'; f.vx = 0; }
         if(m & B.GARDE){ f.vx = 0; f.st = 'idle'; }
         break; }
-      case 'saut': { if(f.coup == null){ const id = choisitCoup(e, f, m, p); if(id === 'JK'){ f.coup = 'JK'; f.t = 0; f.touche = false; f.inst = e.inst++; e.ev.push({ k:'coup', qui:i, coup:'JK' }); } } else { const c2 = COUPS.JK; if(f.t > c2.dem + c2.act + c2.rec) f.coup = null; } break; }
+      case 'saut': { if(f.t <= 5 && f.vx === 0 && f.y > 0){ const d = dirRel(m, f.face); if(d.includes('A')) f.vx = SAUT_AVANT * f.face * c.vit; else if(d.includes('R')) f.vx = -6 * f.face * c.vit; }   // haut puis côté presque en même temps : c'est un saut en avant
+        if(f.coup == null){ const id = choisitCoup(e, f, m, p); if(id === 'JK'){ f.coup = 'JK'; f.t = 0; f.touche = false; f.inst = e.inst++; e.ev.push({ k:'coup', qui:i, coup:'JK' }); } } else { const c2 = COUPS.JK; if(f.t > c2.dem + c2.act + c2.rec) f.coup = null; } break; }
       case 'coup': { const c2 = COUPS[f.coup];
         if(c2.avance && f.t >= c2.dem && f.t < c2.dem + c2.act) f.vx = c2.avance * f.face * c.vit; else f.vx = 0;
         if(c2.proj && f.t === c2.dem) tire(e, f, i);
+        if(f.coup === 'arme' && f.t === c2.dem) tireArme(e, f, i);
         // annulation vers un spécial sur touche confirmée (P > P > F > spécial)
         if(f.touche && c2.annule && f.t >= c2.dem){ const id = choisitCoup(e, f, m, p); if(id && (c2.annule.includes(id) || (c2.annule.includes('spe') && ['proj', 'ruee', 'antiair', 'super'].includes(id)))){ lanceCoup(e, f, id); break; } }
         if(f.t >= c2.dem + c2.act + c2.rec){ f.st = 'idle'; f.coup = null; }
@@ -185,22 +205,26 @@ export function pas(e, entrees, precedentes = [0, 0]){
   // 4. bords et pushboxes (on ne se traverse pas au sol)
   e.f.forEach(f => { f.x = Math.max(-BORD, Math.min(BORD, f.x)); });
   const [a, b] = e.f, dx = b.x - a.x;
-  if(Math.abs(dx) < ECART && a.y < 200 && b.y < 200 && a.st !== 'sol' && b.st !== 'sol'){
+  if(Math.abs(dx) < ECART && a.y < PASSE && b.y < PASSE && a.st !== 'sol' && b.st !== 'sol'){
     const s = dx >= 0 ? 1 : -1, manque = ECART - Math.abs(dx); let da = manque / 2, db = manque / 2;
     if(a.x - s * da < -BORD || a.x - s * da > BORD){ db += da; da = 0; } if(b.x + s * db < -BORD || b.x + s * db > BORD){ da += db; db = 0; }
     a.x -= s * da; b.x += s * db; a.x = Math.max(-BORD, Math.min(BORD, a.x)); b.x = Math.max(-BORD, Math.min(BORD, b.x)); }
+  // passer par-dessus l'autre (saut en avant) : on change de côté
+  const cote = Math.sign(b.x - a.x) || e.cote || 1; if(e.cote && cote !== e.cote && (a.y > 0 || b.y > 0)){ const q = a.y > b.y ? 0 : 1; e.ev.push({ k:'pardessus', qui:q }); } e.cote = cote;
   // 5-7. touches : on les collecte toutes, puis on les applique ensemble (les échanges de coups sont possibles)
   const touches = [];
   e.f.forEach((f, i) => { const o = e.f[1 - i]; if(!f.coup || f.touche) return; const c2 = COUPS[f.coup];
     const actif = f.coup === 'JK' ? (f.t >= c2.dem && f.t < c2.dem + c2.act) : (f.st === 'coup' && f.t >= c2.dem && f.t < c2.dem + c2.act);
     if(!actif || !c2.box || o.invul > 0 || o.st === 'sol' || o.st === 'ko') return;
-    if(croise(f.x, hitbox(f), o.x, hurtbox(o))) touches.push({ de:i, sur:1 - i, coup:f.coup, inst:f.inst }); });
-  e.proj.forEach(pr => { const o = e.f[1 - pr.qui]; if(pr.mort || o.invul > 0 || o.st === 'sol' || o.st === 'ko') return;
+    if(croise(f.x, hitbox(f, o), o.x, hurtbox(o))) touches.push({ de:i, sur:1 - i, coup:f.coup, inst:f.inst }); });
+  e.proj.forEach(pr => { const o = e.f[1 - pr.qui]; if(pr.mort || pr.retard > 0 || o.invul > 0 || o.st === 'sol' || o.st === 'ko') return;
     if(croise(pr.x, [-pr.r, pr.y - pr.r, pr.r * 2, pr.r * 2], o.x, hurtbox(o))){ touches.push({ de:pr.qui, sur:1 - pr.qui, coup:pr.coup, proj:pr }); } });
   for(const t of touches) applique(e, t);
   // les projectiles avancent ; deux projectiles qui se croisent s'annulent
-  e.proj.forEach(pr => { pr.x += pr.vx; pr.vie--; if(pr.vie <= 0 || Math.abs(pr.x) > BORD + 300) pr.mort = true; });
-  for(const p1 of e.proj) for(const p2 of e.proj) if(p1 !== p2 && p1.qui !== p2.qui && !p1.mort && !p2.mort && Math.abs(p1.x - p2.x) < p1.r + p2.r){
+  e.proj.forEach(pr => { if(pr.retard > 0){ if(--pr.retard === 0 && pr.suit){ pr.x = e.f[1 - pr.qui].x; e.ev.push({ k:'foudre', x:pr.x }); } return; }
+    pr.x += pr.vx; if(pr.vy){ pr.y += pr.vy; if(pr.y <= 30){ pr.mort = true; e.ev.push({ k:'casse', x:pr.x }); } }
+    pr.vie--; if(pr.vie <= 0 || Math.abs(pr.x) > BORD + 300) pr.mort = true; });
+  for(const p1 of e.proj) for(const p2 of e.proj) if(p1 !== p2 && p1.qui !== p2.qui && !p1.mort && !p2.mort && !p1.arme && !p2.arme && !(p1.retard > 0) && !(p2.retard > 0) && Math.abs(p1.x - p2.x) < p1.r + p2.r){
     if(p1.grand && !p2.grand) { p2.mort = true; } else if(p2.grand && !p1.grand) { p1.mort = true; } else { p1.mort = p2.mort = true; } e.ev.push({ k:'annule', x:(p1.x + p2.x) / 2, y:p1.y }); }
   e.proj = e.proj.filter(p => !p.mort);
   // 8. le temps et le résultat
@@ -215,6 +239,14 @@ function tire(e, f, i){
   const c = PERSOS[f.id], co = COUPS[f.coup];
   e.proj.push({ qui:i, coup:f.coup, x:f.x + f.face * 110, y:f.y + (co.grand ? 170 : 190), vx:f.face * (co.grand ? c.proj * 1.3 : c.proj), r:co.grand ? 90 : 42, vie:140, el:c.el, grand:!!co.grand });
   e.ev.push({ k:'tir', qui:i, grand:!!co.grand, el:c.el });
+}
+function tireArme(e, f, i){   // l'arme spéciale : des projectiles « arme » (ils passent à travers les boules d'énergie)
+  const a = f.armeTir, o = e.f[1 - i], dir = o.x >= f.x ? 1 : -1, x0 = f.x + dir * 120, P = (q) => e.proj.push(Object.assign({ qui:i, arme:true, vie:140, vx:0, y:190 }, q));
+  if(a === 'mitraillette') for(let k = 0; k < 8; k++) P({ coup:'datte', el:'datte', x:x0, y:f.y + 185 + (k % 2) * 14, vx:dir * 24, r:20, retard:1 + k * 5, vie:90 });
+  else if(a === 'bazouka') P({ coup:'roquette', el:'roquette', x:x0, y:f.y + 180, vx:dir * 15, r:55, grand:true, retard:1 });
+  else if(a === 'jarres') [0, -150, 150, -75, 75].forEach((d, k) => P({ coup:'jarre', el:'jarre', x:o.x + d, y:900, vy:-17, r:50, retard:1 + k * 9, vie:200 }));
+  else for(let k = 0; k < 3; k++) P({ coup:'orage', el:'orage', x:o.x, y:170, r:85, retard:24 + k * 26, suit:true, vie:9 });
+  f.armeTir = null; e.ev.push({ k:'tirArme', qui:i, arme:a });
 }
 function tentePrise(e, f, o){
   if(f.y > 0) return; const i = e.f.indexOf(f);
@@ -237,7 +269,7 @@ function applique(e, t){
   // la garde : debout bloque haut et mid ; accroupi bloque bas et mid ; il faut regarder l'attaquant et pouvoir agir
   const peutBloquer = (libre(o) || o.st === 'bloc' || o.st === 'blocstun') && o.y <= 0 && o.garde;
   const accroupi = o.st === 'accroupi' || o.blocAccroupi;
-  const bloque = peutBloquer && (c.g === 'mid' || (c.g === 'haut' && !accroupi) || (c.g === 'bas' && accroupi));
+  const bloque = peutBloquer && !c.arme && (c.g === 'mid' || (c.g === 'haut' && !accroupi) || (c.g === 'bas' && accroupi));
   const x = t.proj ? t.proj.x : (o.x + f.x) / 2, y = t.proj ? t.proj.y : 200;
   if(bloque){
     const chip = (t.proj || ['ruee', 'antiair', 'super'].includes(t.coup)) ? Math.round(c.deg * perso.force * 0.15) : 0;
@@ -251,7 +283,9 @@ function applique(e, t){
   const deg = Math.round(c.deg * perso.force * Math.max(0.25, Math.pow(0.85, n - 1)));
   o.pv = Math.max(0, o.pv - deg);
   if(['touche', 'chute'].includes(o.st) || o.combo) o.combo++; else o.combo = 1;
-  f.aTouche++;
+  f.aTouche++; o.serie = 0;
+  if(!c.arme){ f.serie = (f.serie || 0) + 1;   // 3 coups d'affilée sans en recevoir : une arme spéciale
+    if(f.serie >= SERIE_ARME && !f.arme && (!e.armes || e.armes[t.de])){ f.arme = ARMES_IDS[Math.floor(hasard(e) * ARMES_IDS.length)]; f.serie = 0; e.ev.push({ k:'arme', qui:t.de, arme:f.arme }); } }
   f.jauge = Math.min(100, f.jauge + (f.st === 'super' ? 0 : 5)); o.jauge = Math.min(100, o.jauge + 3);
   const dir = t.proj ? Math.sign(t.proj.vx) : f.face;
   if(o.pv <= 0 || c.tombe || o.y > 0 || o.combo >= 12 || c.grand){ o.st = 'chute'; o.t = 0; o.vy = c.grand ? 16 : 11; o.y = Math.max(o.y, 1); o.vx = dir * (c.grand ? 10 : 7); }
@@ -311,6 +345,7 @@ export function ia(e, qui, cerveau){
   ajoute(d > 420 && !e.proj.some(p => p.qui === qui) ? n.special + 0.2 : 0, () => { cerveau.plan = [B.BAS, B.BAS | devant, devant | B.P, 0]; cerveau.action = 0; });
   ajoute(v.y > 60 && d < 300 ? 0.5 + n.special : 0, () => { cerveau.plan = [B.BAS, B.BAS | B.H, B.H | B.F, 0]; cerveau.action = 0; });
   ajoute(moi.jauge >= 100 && d < 900 ? 0.6 + n.special : 0, () => { cerveau.plan = [B.S, 0]; cerveau.action = 0; });
+  ajoute(moi.arme && moi.y <= 0 && !['sol', 'chute', 'releve'].includes(v.st) ? 0.55 + n.special : 0, () => { cerveau.plan = [B.S, 0]; cerveau.action = 0; });
   ajoute(d < 140 && v.st !== 'touche' ? 0.25 + n.combo * 0.3 : 0, () => { cerveau.plan = [B.T, 0]; cerveau.action = 0; });
   ajoute(d > 250 && d < 600 ? 0.18 : 0, () => { cerveau.action = B.H | devant; cerveau.reste = 4; cerveau.plan = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, B.K]; });
   ajoute(d >= 200 && d < 380 ? 0.35 : 0, () => { cerveau.plan = [B.BAS, B.BAS | derriere, derriere | B.K, 0]; cerveau.action = 0; });

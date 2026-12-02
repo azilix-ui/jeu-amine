@@ -1,5 +1,5 @@
 // Tests du moteur de 3arka : node docs/3arka/test-regles.mjs
-import { nouvellePartie, pas, B, COUPS, nouvelleIA, ia, empreinte, etoiles, MONDES, HEROS, PERSOS } from '../../jeux/3arka/regles.js';
+import { nouvellePartie, pas, B, COUPS, nouvelleIA, ia, empreinte, etoiles, MONDES, HEROS, PERSOS, ARMES_IDS } from '../../jeux/3arka/regles.js';
 let ok = 0, ko = 0; const t = (nom, c) => { if(c) ok++; else { ko++; console.log('ÉCHEC :', nom); } };
 const avance = (e, n, f = () => [0, 0]) => { let p = [0, 0]; for(let i = 0; i < n; i++){ const m = f(i); pas(e, m, p); p = m; } };
 const enCombat = e => { while(e.phase !== 'combat') pas(e, [0, 0]); };
@@ -45,8 +45,31 @@ for(const [nom, coup, garde, attendu] of [['garde debout / P', B.P, B.GARDE, 'bl
       for(; i < 40000 && e.phase !== 'fin'; i++){ const m = [ia(e, 0, a), ia(e, 1, b)]; pas(e, m, p); p = m; } if(e.phase === 'fin') fins++; ticks += i; } catch(err){ plantes++; console.log(err); } }
   t('300 matchs IA sans plantage (' + plantes + ')', plantes === 0); t('300 matchs terminés (' + fins + ')', fins === 300); console.log('durée moyenne d\'un match :', Math.round(ticks / 300 / 60), 's'); }
 // 10. chaque monde est faisable : un bon joueur (IA « expert » avec le héros) gagne la majorité de 20 matchs contre le méchant du monde
-for(const m of MONDES){ let v = 0; for(let k = 0; k < 30; k++){ const e = nouvellePartie(HEROS[k % 5], m.mechant, { graine:1000 + k }), a = nouvelleIA('expert'), b = nouvelleIA(m.ia); let p = [0, 0];
+for(const m of MONDES){ let v = 0; for(let k = 0; k < 30; k++){ const e = nouvellePartie(HEROS[k % 5], m.mechant, { graine:1000 + k, armes:[true, false] }), a = nouvelleIA('expert'), b = nouvelleIA(m.ia); let p = [0, 0];
     for(let i = 0; i < 40000 && e.phase !== 'fin'; i++){ const mm = [ia(e, 0, a), ia(e, 1, b)]; pas(e, mm, p); p = mm; } if(e.fin && e.fin.gagnant === 0) v++; }
-  t(`monde ${m.id} (${m.mechant}, ${m.ia}) faisable : ${v}/30`, v >= (m.id === 10 ? 14 : 16)); }   // le boss final peut être un peu plus dur
+  if(process.env.DETAIL) console.log(m.id, v); t(`monde ${m.id} (${m.mechant}, ${m.ia}) faisable : ${v}/30`, v >= (m.id === 10 ? 14 : 16)); }   // le boss final peut être un peu plus dur
+// 11. (03/12) le saut en avant passe par-dessus l'autre, et le coup de pied sauté touche de l'autre côté
+{ const e = nouvellePartie('salma', 'golem'); enCombat(e); e.f[0].x = -150; e.f[1].x = 100; let ev = [], p = [0, 0];
+  for(let i = 0; i < 60; i++){ const m = [i < 2 ? B.H | B.D : 0, 0]; ev = ev.concat(pas(e, m, p)); p = m; }
+  t('saut en avant : passe derrière (' + Math.round(e.f[0].x) + ' > ' + Math.round(e.f[1].x) + ')', e.f[0].x > e.f[1].x && ev.some(x => x.k === 'pardessus'));
+  t('après le saut, on se retourne', e.f[0].face === -1 && e.f[1].face === 1); }
+{ const e = nouvellePartie('salma', 'golem'); enCombat(e); e.f[0].x = -150; e.f[1].x = 100; let ev = [], p = [0, 0];
+  for(let i = 0; i < 60; i++){ const m = [i < 2 ? B.H | B.D : (i === 22 ? B.K : 0), 0]; ev = ev.concat(pas(e, m, p)); p = m; }
+  t('coup de pied sauté en passant par-dessus : il touche', ev.some(x => x.k === 'touche' && x.de === 0 && x.coup === 'JK')); }
+// 12. (03/12) trois coups d'affilée donnent une arme ; ★ la tire ; elle ne se garde pas ; dans l'aventure, le méchant n'en gagne pas
+{ const e = nouvellePartie('anis', 'golem', { graine:7 }); enCombat(e); let ev = [], p = [0, 0];
+  const frappe = () => { for(let i = 0; i < 40; i++){ const o = e.f[1]; if(o.st === 'sol' || o.st === 'releve' || o.st === 'chute'){ Object.assign(o, { st:'idle', y:0, vy:0, invul:0, t:0 }); } e.f[0].x = -100; o.x = 60; const m = [i === 0 ? B.P : 0, 0]; ev = ev.concat(pas(e, m, p)); p = m; } };
+  frappe(); frappe(); t('pas d\'arme après 2 coups', !e.f[0].arme); frappe();
+  t('une arme après 3 coups (' + e.f[0].arme + ')', ARMES_IDS.includes(e.f[0].arme) && ev.some(x => x.k === 'arme' && x.qui === 0));
+  const pv = e.f[1].pv; e.f[1].garde = true; ev = []; e.f[0].x = -500; e.f[1].x = 100; e.f[1].st = 'idle';
+  for(let i = 0; i < 260; i++){ const m = [i === 0 ? B.S : 0, B.GARDE]; ev = ev.concat(pas(e, m, p)); p = m; if(e.f[1].st === 'sol' || e.f[1].st === 'releve'){ e.f[1].st = 'idle'; e.f[1].invul = 0; e.f[1].y = 0; } }
+  t('★ tire l\'arme', ev.some(x => x.k === 'tirArme') && !e.f[0].arme);
+  t('l\'arme touche à travers la garde (' + (pv - e.f[1].pv) + ' points)', pv - e.f[1].pv > 80 && ev.some(x => x.k === 'touche' && COUPS[x.coup].arme)); }
+for(const a of ARMES_IDS){ const e = nouvellePartie('anis', 'golem'); enCombat(e); e.f[0].arme = a; e.f[0].x = -400; e.f[1].x = 200; let ev = [], p = [0, 0];
+  for(let i = 0; i < 260; i++){ const m = [i === 0 ? B.S : 0, 0]; ev = ev.concat(pas(e, m, p)); p = m; if(['sol', 'releve'].includes(e.f[1].st)){ e.f[1].st = 'idle'; e.f[1].invul = 0; e.f[1].y = 0; } }
+  t('l\'arme « ' + a + ' » touche', ev.some(x => x.k === 'touche' && x.de === 0 && COUPS[x.coup].arme)); }
+{ const e = nouvellePartie('anis', 'golem', { armes:[true, false] }); enCombat(e); const o = e.f[1]; o.serie = 2; e.f[0].x = 60; o.x = -100; o.face = 1; e.f[0].face = -1; let p = [0, 0], ev = [];
+  for(let i = 0; i < 20; i++){ const m = [0, i === 0 ? B.P : 0]; ev = ev.concat(pas(e, m, p)); p = m; }
+  t('dans l\'aventure, le méchant ne gagne pas d\'arme', ev.some(x => x.k === 'touche' && x.de === 1) && !o.arme); }
 t('étoiles', etoiles({ gagnant:0, rounds:[2, 0], vie:0.6 }) === 3 && etoiles({ gagnant:0, rounds:[2, 1], vie:0.9 }) === 1 && etoiles({ gagnant:1, rounds:[0, 2], vie:1 }) === 0);
 console.log(ok + ' réussis, ' + ko + ' échecs'); process.exit(ko ? 1 : 0);
