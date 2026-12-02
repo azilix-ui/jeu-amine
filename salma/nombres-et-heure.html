@@ -29,8 +29,8 @@ body{ margin:0; font-family:Nunito, system-ui, sans-serif; color:var(--encre); b
 .esp{ flex:1; }
 h1{ font-family:'Baloo 2', sans-serif; font-size:clamp(30px, 6vw, 48px); line-height:1; margin:14px 0 4px; color:var(--bleu); }
 .sous{ margin:0 0 14px; color:#46566e; font-size:17px; }
-.onglets{ display:flex; gap:10px; margin:6px 0 16px; }
-.onglets button{ flex:1; min-height:64px; border-radius:20px; border:3px solid transparent; background:#fff; box-shadow:0 5px 0 #0002; font:800 20px 'Baloo 2', sans-serif; color:var(--bleu); cursor:pointer; }
+.onglets{ display:flex; gap:10px; margin:6px 0 16px; flex-wrap:wrap; }
+.onglets button{ flex:1 1 180px; min-height:64px; border-radius:20px; border:3px solid transparent; background:#fff; box-shadow:0 5px 0 #0002; font:800 20px 'Baloo 2', sans-serif; color:var(--bleu); cursor:pointer; }
 .onglets button.on{ border-color:var(--or); background:#fffbea; }
 .carte{ background:#fff; border-radius:26px; box-shadow:0 8px 0 #1d4f7a22; padding:18px; position:relative; overflow:hidden; }
 .carte::before{ content:''; position:absolute; inset:0 0 auto 0; height:10px; background:repeating-linear-gradient(90deg, #1d4f7a 0 18px, #f2c230 18px 36px, #d7263d 36px 54px, #fff 54px 60px); opacity:.9; }
@@ -79,6 +79,36 @@ h1{ font-family:'Baloo 2', sans-serif; font-size:clamp(30px, 6vw, 48px); line-he
 .voirnum{ display:block; margin:0 auto 10px; }
 .digital[hidden]{ display:none; }
 .momo{ text-align:center; font-weight:800; color:#56667e; margin-top:8px; }
+
+/* 02/12 (demande du papa, pour Amine) : « Je dis un nombre » (la tablette l'écrit) et « La machine à nombres » (10 à 70, Amine le lit) */
+.micro{ display:flex; flex-direction:column; align-items:center; gap:12px; padding:8px 0; }
+.micro .gros{ min-height:84px; font-size:24px; padding:0 30px; }
+.micro .gros.ecoute{ background:#d7263d; animation:pulse 1s infinite; }
+@keyframes pulse{ 50%{ transform:scale(1.06); } }
+.entendu{ min-height:1.4em; color:#56667e; font-weight:800; text-align:center; }
+.grand{ font:800 clamp(90px, 22vw, 180px) 'Baloo 2', sans-serif; line-height:1; display:flex; gap:10px; justify-content:center; }
+.grand span{ min-width:.75em; padding:6px 14px; border-radius:24px; text-align:center; color:#fff; box-shadow:0 8px 0 #0002; }
+.grand .gd{ background:#2a7fb4; } .grand .gu{ background:#e0a100; } .grand .gc{ background:#7a4fe0; } .grand .gx{ background:#1d4f7a; }
+.legende{ display:flex; gap:10px; justify-content:center; font-weight:800; color:#56667e; }
+.mac-leg{ gap:12px; } .mac-leg i{ width:clamp(110px, 30vw, 170px); min-width:0 !important; }
+.legende i{ font-style:normal; min-width:clamp(80px, 18vw, 150px); text-align:center; }
+/* la machine */
+.machine{ position:relative; margin:6px auto 0; width:min(100%, 520px); padding:22px 22px 26px; border-radius:34px;
+  background:linear-gradient(#d7263d, #9b1428); box-shadow:0 10px 0 #6b0d1b, inset 0 0 0 6px #f2c230; }
+.machine .titre-m{ text-align:center; font:800 26px 'Baloo 2', sans-serif; color:#fff7d6; text-shadow:0 3px 0 #0004; margin-bottom:10px; }
+.lampes{ display:flex; justify-content:space-between; margin:0 6px 10px; }
+.lampes i{ width:16px; height:16px; border-radius:50%; background:#fff3b0; box-shadow:0 0 10px #ffd84a; }
+.machine.tourne .lampes i{ animation:clign .25s infinite alternate; }
+.lampes i:nth-child(2n){ animation-delay:.12s !important; }
+@keyframes clign{ to{ background:#ff8a3d; box-shadow:0 0 14px #ff8a3d; } }
+.fenetres{ display:flex; gap:12px; justify-content:center; background:#2a1f05; border-radius:22px; padding:12px; }
+.rouleau{ width:clamp(110px, 30vw, 170px); height:clamp(130px, 34vw, 190px); overflow:hidden; border-radius:16px; background:linear-gradient(#ddd, #fff 30%, #fff 70%, #ddd); position:relative; }
+.rouleau .bande{ position:absolute; left:0; right:0; top:0; }
+.rouleau .bande div{ height:clamp(130px, 34vw, 190px); display:grid; place-items:center; font:800 clamp(90px, 24vw, 150px) 'Baloo 2', sans-serif; line-height:1; }
+.rouleau.d .bande div{ color:#2a7fb4; } .rouleau.u .bande div{ color:#e0a100; }
+.manette{ display:block; margin:16px auto 0; }
+.essais{ text-align:center; font-weight:800; color:#56667e; margin-top:8px; }
+@media (prefers-reduced-motion:reduce){ .micro .gros.ecoute, .machine.tourne .lampes i{ animation:none; } }
 .toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--vert); color:#fff; padding:14px 20px; border-radius:16px; font-weight:800; font-size:18px; box-shadow:0 8px 24px #0004; z-index:50; }
 .toast.non{ background:var(--rouge); }
 .score{ font-weight:800; color:#7a5a00; }
@@ -89,8 +119,8 @@ h1{ font-family:'Baloo 2', sans-serif; font-size:clamp(30px, 6vw, 48px); line-he
 <div class="wrap">
   <div class="haut"><a class="pill" href="./" id="retour">← Mon espace</a><span class="esp"></span><span class="pill score" id="score">⭐ 0</span><button class="pill" id="qui">👤</button></div>
   <h1>Je lis les nombres et l'heure</h1>
-  <p class="sous">Écris un nombre ou règle l'horloge : la tablette le lit à voix haute, et elle t'explique comment elle a fait.</p>
-  <div class="onglets"><button id="o-nb" class="on">🔢 Les nombres</button><button id="o-h">🕓 L'heure</button></div>
+  <p class="sous">Écris un nombre, dis-le au micro, tire la machine à nombres, ou règle l'horloge : la tablette lit, écrit et t'explique comment elle a fait.</p>
+  <div class="onglets"><button id="o-nb" class="on">🔢 Les nombres</button><button id="o-dis">🎤 Je dis un nombre</button><button id="o-mac">🎰 La machine à nombres</button><button id="o-h">🕓 L'heure</button></div>
 
   <!-- les nombres -->
   <section class="zone carte" id="z-nb">
@@ -136,6 +166,29 @@ h1{ font-family:'Baloo 2', sans-serif; font-size:clamp(30px, 6vw, 48px); line-he
       <button class="gros vert" id="oui-h">Oui !</button><button class="gros blanc" id="non-h">Non merci</button></div>
     <div class="expl" id="ex-h" hidden></div>
   </section>
+
+  <!-- 02/12 : je dis un nombre, la tablette l'écrit -->
+  <section class="zone carte" id="z-dis" hidden>
+    <p class="sous" style="margin-top:8px">Touche le micro et dis un nombre, bien fort. La tablette l'écrit avec les chiffres !</p>
+    <div class="micro"><button class="gros or" id="mic-dis">🎤 Dis un nombre !</button><div class="entendu" id="ent-dis"></div></div>
+    <div class="grand" id="ecrit-dis"></div><div class="legende" id="leg-dis"></div>
+    <div class="ecrit" id="lettres-dis" style="text-align:center"></div>
+    <div class="actions" id="act-dis" style="justify-content:center" hidden><button class="gros vert" id="re-dis">🔊 Réécouter</button><button class="gros blanc" id="encore-dis">🎤 Un autre nombre</button></div>
+  </section>
+
+  <!-- 02/12 : la machine à nombres (10 à 70), l'enfant lit le nombre -->
+  <section class="zone carte" id="z-mac" hidden>
+    <div class="machine" id="machine">
+      <div class="titre-m">🎰 La machine à nombres</div>
+      <div class="lampes"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="fenetres"><div class="rouleau d" id="r-d"><div class="bande"></div></div><div class="rouleau u" id="r-u"><div class="bande"></div></div></div>
+    </div>
+    <div class="legende mac-leg" style="margin-top:6px"><i>dizaines</i><i>unités</i></div>
+    <button class="gros or manette" id="tire">🎰 Tire la manette !</button>
+    <div class="micro" id="mac-lis" hidden><button class="gros rouge" id="mic-mac">🎤 Je lis le nombre</button><div class="entendu" id="ent-mac"></div></div>
+    <div class="actions" id="mac-aide" style="justify-content:center" hidden><button class="gros blanc" id="aide-mac">🤫 Un petit indice</button><button class="gros blanc" id="ecoute-mac">🔊 Écouter le nombre</button></div>
+    <div class="ecrit" id="lettres-mac" style="text-align:center"></div>
+  </section>
 </div>
 <script src="../famille.js"></script>
 <script>
@@ -154,7 +207,7 @@ function charge(){ try{ sv = Object.assign({ nb:0, h:0, t:0 }, JSON.parse(localS
     Famille.load('nombres-heure', joueur).then(r => { const d = r && r[cle()]; if(d && (d.t || 0) > (sv.t || 0)){ sv = Object.assign(sv, d); sauve(false); } montreScore(); }).catch(() => {}); }
   montreScore(); $('qui').textContent = '👤 ' + joueur; $('retour').href = petit() ? '/amine/' : './'; }
 function sauve(t = true){ if(t) sv.t = Date.now(); try{ localStorage.setItem(cle(), JSON.stringify(sv)); }catch(e){} }
-function montreScore(){ $('score').textContent = '⭐ ' + (sv.nb + sv.h); }
+function montreScore(){ $('score').textContent = '⭐ ' + (sv.nb + sv.h + (sv.mac || 0)); }
 $('qui').onclick = async () => { if(!window.Famille || !Famille.choosePlayer) return; const n = await Famille.choosePlayer({ title:'Qui joue ?', cancel:true }); if(n){ joueur = n; charge(); } };
 
 /* ---------- la voix (la couche commune du site envoie la voix de la tablette vers ElevenLabs : Céline, ou Lulu pour Amine) ---------- */
@@ -406,10 +459,112 @@ async function verifieH(){ const [h, m] = defiH; defiH = null; boutonsDefi();
 /* 21/11 (demande du papa) : l'heure numérique est cachée au départ (on lit l'heure sur les aiguilles) ; un bouton l'affiche ou la cache */
 $('voir-num').onclick = () => { const d = $('digital'), voir = d.hidden; d.hidden = !voir; $('voir-num').setAttribute('aria-pressed', String(voir));
   $('voir-num').textContent = voir ? '🙈 Cacher l\'heure numérique' : '👁️ Afficher l\'heure numérique'; };
+
+/* ---------- 02/12 (demande du papa) : la reconnaissance vocale de la tablette, et les nombres dits en français ---------- */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+const MOTS = { zero:0, un:1, une:1, deux:2, trois:3, quatre:4, cinq:5, six:6, sept:7, huit:8, neuf:9, dix:10, onze:11, douze:12, treize:13, quatorze:14, quinze:15, seize:16,
+  vingt:20, vingts:20, trente:30, quarante:40, cinquante:50, soixante:60, septante:70, huitante:80, octante:80, nonante:90 };
+function versNombre(t){   // « 42 », « quarante-deux », « soixante et onze », « quatre-vingt-dix-sept », « trois cent douze », « deux mille » → nombre (ou null)
+  t = String(t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  const ch = t.replace(/(\d)[ .  ](?=\d{3}\b)/g, '$1').match(/\d+/); if(ch) return +ch[0];
+  const m = t.replace(/-/g, ' ').split(/\s+/).filter(x => x && x !== 'et');
+  let total = 0, cour = 0, vu = false;
+  for(let i = 0; i < m.length; i++){ const w = m[i];
+    if(w === 'quatre' && /^vingts?$/.test(m[i + 1] || '')){ cour += 80; i++; vu = true; continue; }
+    if(w in MOTS){ cour += MOTS[w]; vu = true; }
+    else if(w === 'cent' || w === 'cents'){ cour = (cour || 1) * 100; vu = true; }
+    else if(w === 'mille'){ total += (cour || 1) * 1000; cour = 0; vu = true; }
+    else if(/^millions?$/.test(w)){ total += (cour || 1) * 1e6; cour = 0; vu = true; }
+    else if(vu) break; }
+  return vu ? total + cour : null;
+}
+function ecoute(btn, ent, texte){   // → Promise de la liste de ce que la tablette a entendu (null : pas de micro)
+  return new Promise(async res => {
+    if(!SR){ res(null); return; }
+    tais(); btn.disabled = true; btn.classList.add('ecoute'); const avant = btn.textContent; btn.textContent = '👂 J\'écoute…'; ent.textContent = '';
+    try{ if(window.FamilleSon) FamilleSon.avantMicro(); }catch(e){}
+    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = false; r.maxAlternatives = 5; let eu = false;
+    const fin = async alts => { if(eu) return; eu = true; btn.classList.remove('ecoute'); btn.textContent = texte || avant; btn.disabled = false; try{ if(window.FamilleSon) await FamilleSon.apresMicro(); }catch(e){} res(alts); };
+    r.onresult = e => { const a = []; for(const x of e.results) for(let i = 0; i < x.length; i++) a.push(x[i].transcript); fin(a); };
+    r.onerror = e => fin(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? null : []);
+    r.onend = () => fin([]);
+    try{ r.start(); }catch(e){ fin(null); }
+    setTimeout(() => { try{ r.stop(); }catch(e){} }, 6000); setTimeout(() => fin([]), 8500);
+  });
+}
+function chiffresColores(n){   // les chiffres en couleur : centaines, dizaines, unités
+  const s = String(n), cl = s.length <= 3 ? ['gc', 'gd', 'gu'].slice(3 - s.length) : null;
+  return s.split('').map((c, i) => `<span class="${cl ? cl[i] : 'gx'}">${c}</span>`).join('');
+}
+function legendeDe(n){ const s = String(n); if(s.length > 3) return ''; return ['centaines', 'dizaines', 'unités'].slice(3 - s.length).map(x => `<i>${x}</i>`).join(''); }
+
+/* ---------- « Je dis un nombre » : la tablette l'écrit ---------- */
+let dernierDit = null;
+$('mic-dis').onclick = async () => {
+  const alts = await ecoute($('mic-dis'), $('ent-dis'), '🎤 Dis un nombre !');
+  if(alts === null){ $('ent-dis').textContent = 'Le micro ne marche pas ici : demande à papa ou maman de l\'autoriser.'; dis('Je n\'arrive pas à utiliser le micro. Demande à papa ou maman de l\'autoriser.'); return; }
+  let n = null; for(const a of alts){ n = versNombre(a); if(n !== null) break; }
+  if(alts.length) $('ent-dis').textContent = '👂 J\'ai entendu : « ' + alts[0] + ' »';
+  if(n === null || n > MAX){ $('ecrit-dis').innerHTML = ''; $('leg-dis').innerHTML = ''; $('lettres-dis').textContent = ''; $('act-dis').hidden = true;
+    dis(alts.length ? 'Je n\'ai pas reconnu de nombre. Recommence, en disant un seul nombre, bien fort !' : 'Je ne t\'ai pas entendu. Touche le micro et dis un nombre, bien fort !'); return; }
+  dernierDit = n; montreDit(n);
+};
+async function montreDit(n){
+  $('ecrit-dis').innerHTML = chiffresColores(n); $('leg-dis').innerHTML = legendeDe(n); $('lettres-dis').textContent = enLettres(n); $('act-dis').hidden = false;
+  const s = String(n);
+  await dis('Tu as dit : ' + enLettres(n) + '. ' + (s.length === 1 ? 'Ça s\'écrit avec un seul chiffre : ' + U[n] + '.' : 'Ça s\'écrit avec ' + U[s.length] + ' chiffres : ' + s.split('').map(c => U[+c]).join(', ') + '.'));
+}
+$('re-dis').onclick = () => { if(dernierDit !== null) montreDit(dernierDit); };
+$('encore-dis').onclick = () => $('mic-dis').click();
+
+/* ---------- « La machine à nombres » : un nombre de 10 à 70, l'enfant le lit ---------- */
+const rd = $('r-d').querySelector('.bande'), ru = $('r-u').querySelector('.bande');
+const TOURS = 4;   // les rouleaux font quelques tours avant de s'arrêter
+function remplis(b, chiffres){ b.innerHTML = Array.from({ length:TOURS }, () => chiffres).flat().map(c => `<div>${c}</div>`).join(''); }
+remplis(rd, [1, 2, 3, 4, 5, 6, 7]); remplis(ru, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+let tirage = null, essaisMac = 0, indiceMac = 0, tourne = false;
+let acM = null; function tic(f = 900, d = .04){ try{ acM = acM || new (window.AudioContext || window.webkitAudioContext)(); const o = acM.createOscillator(), g = acM.createGain(); o.frequency.value = f; g.gain.value = .08; g.gain.exponentialRampToValueAtTime(.001, acM.currentTime + d); o.connect(g).connect(acM.destination); o.start(); o.stop(acM.currentTime + d); }catch(e){} }
+function arrete(b, liste, val, ms){
+  const h = b.firstElementChild.getBoundingClientRect().height, k = liste.indexOf(val) + liste.length * (TOURS - 1);
+  b.style.transition = 'none'; b.style.transform = 'translateY(0)'; void b.offsetWidth;
+  const doux = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  b.style.transition = doux ? 'none' : `transform ${ms}ms cubic-bezier(.12,.75,.2,1)`; b.style.transform = `translateY(${-k * h}px)`;
+}
+$('tire').onclick = async () => {
+  if(tourne) return; tourne = true; tais(); $('mac-lis').hidden = true; $('mac-aide').hidden = true; $('lettres-mac').textContent = ''; $('ent-mac').textContent = '';
+  let n; do{ n = 10 + Math.floor(Math.random() * 61); }while(n === tirage);
+  tirage = n; essaisMac = 0; indiceMac = 0;
+  $('machine').classList.add('tourne'); const tt = setInterval(() => tic(600 + Math.random() * 600), 90);
+  arrete(rd, [1, 2, 3, 4, 5, 6, 7], Math.floor(n / 10), 1800); arrete(ru, [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], n % 10, 2600);
+  await pause(matchMedia('(prefers-reduced-motion: reduce)').matches ? 200 : 2700); clearInterval(tt); tic(1400, .2); $('machine').classList.remove('tourne'); tourne = false;
+  $('mac-lis').hidden = false; $('mac-aide').hidden = false; $('tire').textContent = '🎰 Un autre nombre';
+  await dis('À toi ! Lis le nombre de la machine. Touche le micro, puis dis-le bien fort.');
+};
+$('mic-mac').onclick = async () => {
+  if(tirage === null) return;
+  const alts = await ecoute($('mic-mac'), $('ent-mac'), '🎤 Je lis le nombre');
+  if(alts === null){   // sans micro : l'enfant le lit, puis la tablette le dit pour vérifier
+    $('lettres-mac').textContent = enLettres(tirage); await dis('Tu l\'as lu ? Écoute, la machine dit : ' + enLettres(tirage) + '. C\'est ce que tu as dit ?'); return; }
+  let entendu = null; for(const a of alts){ const v = versNombre(a); if(v !== null){ entendu = v; if(v === tirage) break; } }
+  if(alts.length) $('ent-mac').textContent = '👂 J\'ai entendu : « ' + alts[0] + ' »';
+  if(entendu === tirage){
+    sv.mac = (sv.mac || 0) + 1; sauve(); montreScore(); $('lettres-mac').textContent = enLettres(tirage); toast('⭐ Bravo ! C\'est ' + tirage + ' !');
+    await dis('Bravo ! C\'est bien ' + enLettres(tirage) + ' ! Tu gagnes une étoile. Tire encore la manette !'); $('mac-lis').hidden = true; $('mac-aide').hidden = true; return; }
+  essaisMac++;
+  if(!alts.length){ await dis('Je ne t\'ai pas entendu. Touche le micro et dis le nombre bien fort !'); return; }
+  if(essaisMac >= 3){ $('lettres-mac').textContent = enLettres(tirage); await dis('Ce nombre, c\'est : ' + enLettres(tirage) + '. Répète après moi : ' + enLettres(tirage) + '. Puis touche le micro !'); return; }
+  await dis((entendu !== null ? 'J\'ai entendu ' + enLettres(entendu) + '. ' : '') + 'Ce n\'est pas tout à fait ça. Regarde bien : ' + Math.floor(tirage / 10) + ' dizaines et ' + (tirage % 10) + ' unités. Essaie encore !');
+};
+$('aide-mac').onclick = async () => {   // l'indice en 2 temps : les dizaines, puis le début du mot
+  if(tirage === null) return; const d = Math.floor(tirage / 10), u = tirage % 10; indiceMac++;
+  if(indiceMac === 1) await dis('Le chiffre bleu, à gauche, c\'est les dizaines : ' + U[d] + ' dizaines, ça fait ' + deux(d * 10) + '. Le nombre commence par ' + deux(d * 10) + (u ? '…' : '.'));
+  else await dis('Le nombre commence par ' + deux(d * 10) + (u ? ', et le chiffre jaune, c\'est ' + U[u] + '. À toi de le dire en entier !' : '. Et il n\'y a rien après : c\'est juste ' + deux(d * 10) + '.'));
+};
+$('ecoute-mac').onclick = () => { if(tirage !== null){ $('lettres-mac').textContent = enLettres(tirage); dis(enLettres(tirage) + '. À toi de le dire maintenant !'); } };
 /* les onglets */
-function onglet(n){ $('o-nb').classList.toggle('on', n === 'nb'); $('o-h').classList.toggle('on', n === 'h'); $('z-nb').hidden = n !== 'nb'; $('z-h').hidden = n !== 'h'; tais(); }
-$('o-nb').onclick = () => onglet('nb'); $('o-h').onclick = () => onglet('h');
+function onglet(n){ ['nb', 'dis', 'mac', 'h'].forEach(k => { $('o-' + k).classList.toggle('on', n === k); $('z-' + k).hidden = n !== k; }); tais(); }
+['nb', 'dis', 'mac', 'h'].forEach(k => $('o-' + k).onclick = () => onglet(k));
 dessineCadran(); montreHeure(); charge();
-window.__nh = { enLettres, heureEnLettres, heureFamiliere };
+window.__nh = { enLettres, heureEnLettres, heureFamiliere, versNombre, get tirage(){ return tirage; } };
 </script>
 </body></html>
