@@ -479,17 +479,31 @@ function versNombre(t){   // « 42 », « quarante-deux », « soixante et onze 
   return vu ? total + cour : null;
 }
 function ecoute(btn, ent, texte){   // → Promise de la liste de ce que la tablette a entendu (null : pas de micro)
-  return new Promise(async res => {
+  /* 02/12 : sur iPad (Safari), avec interimResults=false, la reconnaissance s'arrête souvent sans rendre de résultat final :
+     on écoute donc avec les résultats provisoires, on garde le meilleur, on l'affiche en direct, et on s'arrête
+     1,2 s après avoir reconnu un nombre (ou au bout de 10 s). Le start() reste dans le toucher (rien d'attendu avant). */
+  return new Promise(res => {
     if(!SR){ res(null); return; }
-    tais(); btn.disabled = true; btn.classList.add('ecoute'); const avant = btn.textContent; btn.textContent = '👂 J\'écoute…'; ent.textContent = '';
+    tais(); btn.disabled = true; btn.classList.add('ecoute'); const avant = btn.textContent; btn.textContent = '👂 J\'écoute…'; ent.textContent = '👂 …';
+    let r; try{ r = new SR(); }catch(e){ btn.disabled = false; btn.classList.remove('ecoute'); btn.textContent = texte || avant; ent.textContent = ''; res(null); return; }
+    r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 5;
+    let eu = false, vus = [], tNb = 0, tFin = 0;
+    const garde = liste => { for(const t of liste){ const x = String(t || '').trim(); if(x && !vus.includes(x)) vus.unshift(x); } };
+    const fin = async alts => { if(eu) return; eu = true; clearTimeout(tNb); clearTimeout(tFin); try{ r.abort(); }catch(e){}
+      btn.classList.remove('ecoute'); btn.textContent = texte || avant; btn.disabled = false; if(ent.textContent === '👂 …') ent.textContent = '';
+      try{ if(window.FamilleSon) await FamilleSon.apresMicro(); }catch(e){} res(alts); };
+    r.onresult = e => {
+      const fins = [], prov = [];
+      for(let k = e.resultIndex; k < e.results.length; k++){ const x = e.results[k]; for(let i = 0; i < x.length; i++) (x.isFinal ? fins : prov).push(x[i].transcript); }
+      garde(prov); garde(fins); if(vus.length) ent.textContent = '👂 ' + vus[0];
+      if(fins.length){ vus = [...new Set([...fins.map(t => t.trim()).filter(Boolean), ...vus])]; fin(vus); return; }
+      if(vus.some(t => versNombre(t) !== null)){ clearTimeout(tNb); tNb = setTimeout(() => fin(vus), 1200); }   // un nombre est entendu : on attend encore un peu la fin du mot
+    };
+    r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') fin(vus.length ? vus : null); else if(e.error !== 'no-speech' && e.error !== 'aborted') fin(vus); };
+    r.onend = () => fin(vus);
     try{ if(window.FamilleSon) FamilleSon.avantMicro(); }catch(e){}
-    const r = new SR(); r.lang = 'fr-FR'; r.interimResults = false; r.maxAlternatives = 5; let eu = false;
-    const fin = async alts => { if(eu) return; eu = true; btn.classList.remove('ecoute'); btn.textContent = texte || avant; btn.disabled = false; try{ if(window.FamilleSon) await FamilleSon.apresMicro(); }catch(e){} res(alts); };
-    r.onresult = e => { const a = []; for(const x of e.results) for(let i = 0; i < x.length; i++) a.push(x[i].transcript); fin(a); };
-    r.onerror = e => fin(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? null : []);
-    r.onend = () => fin([]);
-    try{ r.start(); }catch(e){ fin(null); }
-    setTimeout(() => { try{ r.stop(); }catch(e){} }, 6000); setTimeout(() => fin([]), 8500);
+    try{ r.start(); }catch(e){ fin(null); return; }
+    tFin = setTimeout(() => { try{ r.stop(); }catch(e){} setTimeout(() => fin(vus), 1500); }, 10000);
   });
 }
 function chiffresColores(n){   // les chiffres en couleur : centaines, dizaines, unités
