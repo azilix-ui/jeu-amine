@@ -478,32 +478,50 @@ function versNombre(t){   // « 42 », « quarante-deux », « soixante et onze 
     else if(vu) break; }
   return vu ? total + cour : null;
 }
+/* L'écoute au micro (02/12, refaite le 03/12).
+   Souci vu sur iPad : la 1re écoute marchait, les suivantes non. Cause la plus probable : après la 1re écoute, le son repasse en
+   « lecture seule » (FamilleSon.apresMicro → audioSession 'playback') ; à l'écoute suivante on remettait « lecture + micro » et on
+   lançait la reconnaissance dans la même milliseconde, avant que l'iPad ait rebranché le micro : elle s'arrêtait aussitôt, sans rien.
+   Maintenant : on rebranche le micro, on attend 350 ms (« Prépare-toi… ») puis on écoute ; une seule reconnaissance à la fois
+   (l'ancienne est arrêtée proprement par stop(), plus par abort()) ; si elle s'arrête tout de suite sans rien entendre, on relance
+   une fois toute seule. ?debug=1 dans l'adresse affiche ce qui se passe. */
+const DEBUG = /[?&]debug=1/.test(location.search); let recEnCours = null, nEcoute = 0;
+function trace(m){ if(!DEBUG) return; let d = document.getElementById('dbgMic'); if(!d){ d = document.createElement('pre'); d.id = 'dbgMic'; d.style.cssText = 'position:fixed;left:6px;bottom:6px;max-width:94vw;max-height:30vh;overflow:auto;background:#000c;color:#9f9;font:12px monospace;padding:6px;border-radius:8px;z-index:99;white-space:pre-wrap'; document.body.appendChild(d); }
+  d.textContent = (new Date().toLocaleTimeString() + ' ' + m + '\n' + d.textContent).slice(0, 3000); }
 function ecoute(btn, ent, texte){   // → Promise de la liste de ce que la tablette a entendu (null : pas de micro)
-  /* 02/12 : sur iPad (Safari), avec interimResults=false, la reconnaissance s'arrête souvent sans rendre de résultat final :
-     on écoute donc avec les résultats provisoires, on garde le meilleur, on l'affiche en direct, et on s'arrête
-     1,2 s après avoir reconnu un nombre (ou au bout de 10 s). Le start() reste dans le toucher (rien d'attendu avant). */
   return new Promise(res => {
     if(!SR){ res(null); return; }
-    tais(); btn.disabled = true; btn.classList.add('ecoute'); const avant = btn.textContent; btn.textContent = '👂 J\'écoute…'; ent.textContent = '👂 …';
-    let r; try{ r = new SR(); }catch(e){ btn.disabled = false; btn.classList.remove('ecoute'); btn.textContent = texte || avant; ent.textContent = ''; res(null); return; }
-    r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 5;
-    let eu = false, vus = [], tNb = 0, tFin = 0;
+    const num = ++nEcoute; tais(); btn.disabled = true; btn.classList.add('ecoute'); const avant = btn.textContent; btn.textContent = '⏳ Prépare-toi…'; ent.textContent = '👂 …';
+    if(recEnCours){ try{ recEnCours.onend = null; recEnCours.onresult = null; recEnCours.onerror = null; recEnCours.stop(); }catch(e){} recEnCours = null; }
+    let eu = false, vus = [], tNb = 0, tFin = 0, r = null, essai = 0, t0 = 0, erreur = '';
     const garde = liste => { for(const t of liste){ const x = String(t || '').trim(); if(x && !vus.includes(x)) vus.unshift(x); } };
-    const fin = async alts => { if(eu) return; eu = true; clearTimeout(tNb); clearTimeout(tFin); try{ r.abort(); }catch(e){}
+    const fin = async alts => { if(eu) return; eu = true; clearTimeout(tNb); clearTimeout(tFin); trace('#' + num + ' fin : ' + JSON.stringify(alts));
+      if(r){ try{ r.onend = null; r.onresult = null; r.onerror = null; r.stop(); }catch(e){} } if(recEnCours === r) recEnCours = null;
       btn.classList.remove('ecoute'); btn.textContent = texte || avant; btn.disabled = false; if(ent.textContent === '👂 …') ent.textContent = '';
       try{ if(window.FamilleSon) await FamilleSon.apresMicro(); }catch(e){} res(alts); };
-    r.onresult = e => {
-      const fins = [], prov = [];
-      for(let k = e.resultIndex; k < e.results.length; k++){ const x = e.results[k]; for(let i = 0; i < x.length; i++) (x.isFinal ? fins : prov).push(x[i].transcript); }
-      garde(prov); garde(fins); if(vus.length) ent.textContent = '👂 ' + vus[0];
-      if(fins.length){ vus = [...new Set([...fins.map(t => t.trim()).filter(Boolean), ...vus])]; fin(vus); return; }
-      if(vus.some(t => versNombre(t) !== null)){ clearTimeout(tNb); tNb = setTimeout(() => fin(vus), 1200); }   // un nombre est entendu : on attend encore un peu la fin du mot
+    const lance = () => {
+      essai++; erreur = ''; try{ r = new SR(); }catch(e){ trace('new SR : ' + e); fin(null); return; }
+      recEnCours = r; r.lang = 'fr-FR'; r.interimResults = true; r.continuous = false; r.maxAlternatives = 5;
+      r.onstart = () => { trace('#' + num + ' start (essai ' + essai + ')'); btn.textContent = '👂 J\'écoute…'; };
+      r.onaudiostart = () => trace('#' + num + ' micro ouvert');
+      r.onresult = e => {
+        const fins = [], prov = [];
+        for(let k = e.resultIndex; k < e.results.length; k++){ const x = e.results[k]; for(let i = 0; i < x.length; i++) (x.isFinal ? fins : prov).push(x[i].transcript); }
+        garde(prov); garde(fins); if(vus.length) ent.textContent = '👂 ' + vus[0]; trace('#' + num + ' entendu : ' + vus[0]);
+        if(fins.length){ vus = [...new Set([...fins.map(t => t.trim()).filter(Boolean), ...vus])]; fin(vus); return; }
+        if(vus.some(t => versNombre(t) !== null)){ clearTimeout(tNb); tNb = setTimeout(() => fin(vus), 1200); }   // un nombre est entendu : on attend encore un peu la fin du mot
+      };
+      r.onerror = e => { erreur = e.error || '?'; trace('#' + num + ' erreur : ' + erreur);
+        if(erreur === 'not-allowed' || erreur === 'service-not-allowed') fin(vus.length ? vus : null); };
+      r.onend = () => { const duree = Date.now() - t0; trace('#' + num + ' end après ' + duree + ' ms');
+        // arrêtée presque tout de suite sans rien entendre (le micro n'était pas prêt) : on relance une fois
+        if(!vus.length && essai < 2 && duree < 1500 && erreur !== 'no-speech'){ btn.textContent = '⏳ Encore un instant…'; setTimeout(lance, 400); return; }
+        fin(erreur === 'audio-capture' && !vus.length ? null : vus); };
+      t0 = Date.now(); try{ r.start(); }catch(e){ trace('#' + num + ' start refusé : ' + e); if(essai < 2) setTimeout(lance, 400); else fin(null); }
     };
-    r.onerror = e => { if(e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') fin(vus.length ? vus : null); else if(e.error !== 'no-speech' && e.error !== 'aborted') fin(vus); };
-    r.onend = () => fin(vus);
     try{ if(window.FamilleSon) FamilleSon.avantMicro(); }catch(e){}
-    try{ r.start(); }catch(e){ fin(null); return; }
-    tFin = setTimeout(() => { try{ r.stop(); }catch(e){} setTimeout(() => fin(vus), 1500); }, 10000);
+    setTimeout(lance, 350);   // laisser l'iPad rebrancher le micro (il est encore « en lecture » après la réponse d'avant)
+    tFin = setTimeout(() => { try{ r && r.stop(); }catch(e){} setTimeout(() => fin(vus), 1500); }, 11000);
   });
 }
 function chiffresColores(n){   // les chiffres en couleur : centaines, dizaines, unités

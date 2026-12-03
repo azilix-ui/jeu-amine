@@ -79,3 +79,7 @@
   s.innerHTML = '<h2>🎮 Tous les jeux de la famille</h2><div class="g">' + J.map(function(j){ return '<a href="' + j[0] + '" data-dit="' + j[2] + '"><span>' + j[1] + '</span>' + j[2] + '</a>'; }).join('') + '</div>';
   if(main) main.appendChild(s); else if(pied) pied.parentNode.insertBefore(s, pied); else document.body.appendChild(s);
 })();
+
+/* 03/12 : Noël, du 1er décembre au 6 janvier (espaces/noel.js) ; ?noel=1 pour l'essayer hors saison */
+(function(){ var d = new Date(), m = d.getMonth(), j = d.getDate();
+  if(m === 11 || (m === 0 && j <= 6) || /[?&]noel=1/.test(location.search)){ var s = document.createElement('script'); s.src = '/espaces/noel.js?v=1'; s.defer = true; document.head.appendChild(s); } })();

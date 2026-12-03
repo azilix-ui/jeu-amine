@@ -91,7 +91,7 @@ export function pas(M, dt = DT){
   for(const p of J){ if(!p || !p.vivant || p.local === false) continue;
     for(const c of p.nouv){ const f = M.fil[c];
       if(!f) continue;
-      if(f !== p.id){ const q = J[f]; if(q && q.vivant && !morts.some(m => m.id === q.id)) morts.push({ id:q.id, par:p.id, c }); }
+      if(f !== p.id){ const q = J[f]; if(q && q.vivant && !(q.bouclier > M.t) && !morts.some(m => m.id === q.id)) morts.push({ id:q.id, par:p.id, c }); }   // (03/12) bouclier : le ballon du stage rigolo protège le fil
       else if(!M.tranquille && M.owner[c] !== p.id){ const k = p.trace.lastIndexOf(c); if(k >= 0 && k < p.trace.length - 6 && !morts.some(m => m.id === p.id)) morts.push({ id:p.id, par:p.id, c }); }
     } }
   // 3. les éliminations (avant les captures : un joueur éliminé à ce pas ne capture rien)
@@ -132,6 +132,14 @@ export function capture(M, p){
   const gain = M.count[id] - avant;
   M.events.push({ k:'capture', id, gain, chez:[...prises], cells:changees });
   return gain;
+}
+
+/* (03/12, stage rigolo) la pastèque : un disque de rayon r autour de la tête devient à soi (sauf les fils, le sien et ceux des autres) */
+export function prendDisque(M, p, r){
+  const cx = Math.floor(p.x), cy = Math.floor(p.y), avant = M.count[p.id], cells = [];
+  for(let j = -r; j <= r; j++) for(let i = -r; i <= r; i++){ const X = cx + i, Y = cy + j; if(X < 0 || Y < 0 || X >= N || Y >= N || i * i + j * j > r * r) continue;
+    const c = idx(X, Y); if(M.fil[c]) continue; if(M.owner[c] !== p.id){ setOwner(M, c, p.id); cells.push(c); } }
+  const gain = M.count[p.id] - avant; M.events.push({ k:'capture', id:p.id, gain, chez:[], cells, disque:true }); return gain;
 }
 
 /* éliminer un joueur : son fil et sa zarbia disparaissent */
