@@ -112,6 +112,15 @@ body.jeu #hud{ display:block; }
 #boost.vide{ filter:grayscale(.8); opacity:.6; }
 body.souris #joy, body.souris #boost{ display:none; }
 #aide{ position:absolute; left:50%; bottom:calc(140px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(8,12,40,.8); color:#fff; padding:8px 16px; border-radius:16px; font-size:16px; transition:opacity .6s; text-align:center; max-width:70vw; }
+/* le salon en ligne */
+.gens{ display:grid; grid-template-columns:repeat(auto-fill, minmax(190px, 1fr)); gap:8px; }
+.gens button{ display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.08); border-radius:16px; padding:8px; text-align:left; min-height:56px; }
+.gens button img{ width:44px; height:44px; border-radius:50%; object-fit:cover; background:#223; }
+.gens button span{ font-weight:800; } .gens small{ display:block; font-weight:700; color:#c6d4ff; font-size:13px; }
+.code{ font-family:'Baloo 2', sans-serif; font-size:56px; letter-spacing:10px; color:var(--or); text-shadow:0 0 16px rgba(255,210,63,.5); line-height:1.1; }
+.pill.go{ background:linear-gradient(135deg, #ff4d6d, #ff9f1c); border-color:transparent; }
+#invit{ position:fixed; left:50%; top:calc(10px + env(safe-area-inset-top)); transform:translate(-50%, -150%); transition:transform .4s; z-index:6; width:min(560px, 94vw); }
+#invit.on{ transform:translate(-50%, 0); }
 /* fenêtres */
 #modal{ position:fixed; inset:0; background:rgba(3,5,18,.6); display:none; align-items:center; justify-content:center; padding:16px; z-index:5; }
 #modal.on{ display:flex; }
@@ -142,6 +151,7 @@ body.souris #joy, body.souris #boost{ display:none; }
       <button class="mode" data-m="equipes"><b>👫 Équipes</b><span>Les bleus contre les rouges. Tes amis ne te font pas tomber. 4 minutes.</span></button>
     </div>
     <button class="grand" id="jouer">▶ Jouer</button>
+    <button class="grand" id="enligne" style="background:linear-gradient(135deg, #3fa7ff, #b15cff);font-size:26px">🌐 Jouer en ligne avec la famille</button>
   </div>
   <div class="carte"><h2>🎨 Mon serpent</h2>
     <div class="apercu"><canvas id="apercu" width="520" height="160"></canvas></div>
@@ -162,6 +172,12 @@ body.souris #joy, body.souris #boost{ display:none; }
   </ul></div>
   <div class="carte"><h2>🏅 Records de la famille</h2><div class="records"><div><h3>🌙 Classique</h3><ol id="recC"><p class="none">…</p></ol></div><div><h3>🎪 Rigolo</h3><ol id="recR"><p class="none">…</p></ol></div><div><h3>🌪️ Tempête</h3><ol id="recT"><p class="none">…</p></ol></div></div></div>
 </div></section>
+
+<section class="ecran" id="salon" style="background:#0b1230 url(hnach/img/menu.webp) center/cover"><div class="boite">
+  <div class="haut"><button class="pill" id="salonRetour" aria-label="Retour">←</button><h2 style="font-family:'Baloo 2',sans-serif;margin:0;font-size:28px">🌐 Hnach en ligne</h2></div>
+  <div class="carte" id="salonCorps" style="margin-top:12px"></div>
+</div></section>
+<div id="invit"></div>
 
 <div id="hud">
   <div class="coin hg"><button id="pause" aria-label="Pause">⏸</button><button id="son" aria-label="Couper ou remettre le son">🔊</button>
@@ -185,6 +201,6 @@ body.souris #joy, body.souris #boost{ display:none; }
   window.__hnachNote = note; setTimeout(function(){ if(!window.__hnach) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
 </script>
 <script src="../famille.js"></script>
-<script type="module" src="hnach/jeu.js?v=3"></script>
+<script type="module" src="hnach/jeu.js?v=4"></script>
 </body>
 </html>

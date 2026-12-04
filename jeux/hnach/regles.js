@@ -54,6 +54,11 @@ export function ajoutePerle(W, x, y, v, c, sorte){
   const p = { id:++W.idP, x, y, v, c:c ?? Math.floor(W.rnd() * 8), ph:W.rnd() * 6.28, s:sorte || 0, ne:W.t }, k = cle(x, y);
   let l = W.gP.get(k); if(!l) W.gP.set(k, l = new Set()); l.add(p); p.k = k; W.perles.set(p.id, p); return p;
 }
+// en ligne : une perle reçue de la tablette qui fait le monde (même identifiant partout)
+export function posePerle(W, id, x, y, v, c, sorte){
+  if(W.perles.has(id)) return W.perles.get(id); const p = { id, x, y, v, c, ph:(id * 1.7) % 6.28, s:sorte || 0, ne:W.t }, k = cle(x, y);
+  let l = W.gP.get(k); if(!l) W.gP.set(k, l = new Set()); l.add(p); p.k = k; W.perles.set(id, p); if(id > W.idP) W.idP = id; return p;
+}
 export function retirePerle(W, p){ W.perles.delete(p.id); const l = W.gP.get(p.k); if(l){ l.delete(p); if(!l.size) W.gP.delete(p.k); } }
 function bougePerle(W, p, x, y){ const k = cle(x, y); p.x = x; p.y = y; if(k !== p.k){ const l = W.gP.get(p.k); if(l){ l.delete(p); if(!l.size) W.gP.delete(p.k); } let m = W.gP.get(k); if(!m) W.gP.set(k, m = new Set()); m.add(p); p.k = k; } }
 function perleAuHasard(W){ const a = W.rnd() * 6.2832, r = Math.sqrt(W.rnd()) * (W.R - 40); return ajoutePerle(W, Math.cos(a) * r, Math.sin(a) * r, 1); }
@@ -71,7 +76,7 @@ export function ajouteSerpent(W, o = {}){
   departDroit(s); W.serpents.push(s); return s;
 }
 // une trajectoire de départ droite, de la longueur voulue
-function departDroit(s){
+export function departDroit(s){
   const L = longueurCible(s.masse); s.chemin = [];
   for(let d = 0; d <= L + 32; d += 4) s.chemin.push({ x:s.x - Math.cos(s.a) * d, y:s.y - Math.sin(s.a) * d });
   s.L = L; echantillonne(s);
@@ -111,14 +116,19 @@ export function vitesse(W, s){
   if(W.escargot && W.escargot.par !== s && W.t < W.escargot.fin && !(W.escargot.eq >= 0 && s.eq === W.escargot.eq)) v *= .5;
   return v;
 }
-function avance(W, s, dt){
+export function avance(W, s, dt){
   s.px = s.x; s.py = s.y;
-  const d = angleDiff(s.vise, s.a), tr = rotation(s.masse) * dt; s.a += Math.max(-tr, Math.min(tr, d));
+  // en ligne : un serpent conduit par une autre tablette va vers là où elle l'a vu (s.cible, un peu en avance) ; son corps suit
+  if(s.cible){ const c = s.cible, d0 = Math.hypot(c.x - s.x, c.y - s.y); s.veutBoost = !!c.boost;
+    if(d0 > 180){ s.x = c.x; s.y = c.y; s.a = c.a; s.vise = c.a; s.chemin = [{ x:s.x, y:s.y }]; }
+    else { const v0 = s.boost ? CFG.boost : CFG.vitesse, pm = (s.effet === 'harissa' ? 340 : v0) * dt * (d0 > 20 ? 1.6 : 1.05), k = Math.min(1, pm / (d0 || 1));
+      const ox = s.x, oy = s.y; s.x += (c.x - s.x) * k; s.y += (c.y - s.y) * k; if(d0 > 1) s.a = Math.atan2(s.y - oy, s.x - ox); s.vise = s.a; } }
+  else { const d = angleDiff(s.vise, s.a), tr = rotation(s.masse) * dt; s.a += Math.max(-tr, Math.min(tr, d)); }
   const gratuit = s.effet === 'the';
   s.boost = s.veutBoost && (gratuit || s.masse > CFG.masseMin);
   if(s.boost && !gratuit){ const c = CFG.coutBoost * dt; s.masse = Math.max(CFG.masseMin, s.masse - c); s.frac += c;
-    if(s.frac >= 1){ s.frac -= 1; const n = s.corps.length; const qx = s.corps[n - 2] ?? s.x, qy = s.corps[n - 1] ?? s.y; ajoutePerle(W, qx + (W.rnd() - .5) * 10, qy + (W.rnd() - .5) * 10, 1, 7, 2); } }
-  const v = vitesse(W, s); s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt;
+    if(s.frac >= 1 && !W.client){ s.frac -= 1; const n = s.corps.length; const qx = s.corps[n - 2] ?? s.x, qy = s.corps[n - 1] ?? s.y; ajoutePerle(W, qx + (W.rnd() - .5) * 10, qy + (W.rnd() - .5) * 10, 1, 7, 2); } }
+  if(!s.cible){ const v = vitesse(W, s); s.x += Math.cos(s.a) * v * dt; s.y += Math.sin(s.a) * v * dt; }
   // le chemin : un point quand la tête s'est éloignée de 4 du dernier
   const ch = s.chemin; if(!ch.length || Math.hypot(s.x - ch[0].x, s.y - ch[0].y) >= 4) ch.unshift({ x:s.x, y:s.y });
   // la longueur visible rejoint doucement la cible (la queue attend quand on grandit)

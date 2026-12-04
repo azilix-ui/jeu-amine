@@ -1,6 +1,7 @@
 /* Hnach (حنش) : le dessin, les commandes, les menus, la personnalisation, les missions, les trophées, la partie contre la machine.
    Règles : regles.js (testées en Node : docs/hnach/test-regles.mjs) ; machine : ia.js. */
-import { CFG, MODES, BONUS, nouveauMonde, ajouteSerpent, renait, pas, rayon, classement, score, scoreEquipe } from './regles.js';
+import { CFG, MODES, BONUS, nouveauMonde, ajouteSerpent, renait, pas, rayon, classement, score, scoreEquipe, avance, departDroit, posePerle, retirePerle } from './regles.js';
+import { Reseau } from './reseau.js';
 import { pensent } from './ia.js';
 
 const $ = id => document.getElementById(id);
@@ -240,6 +241,46 @@ function nouvellePartie(){
   if(!raf) raf = requestAnimationFrame(boucle);
 }
 
+/* ---------- la partie en ligne (04/12) : même monde sur toutes les tablettes (même graine), voir reseau.js ---------- */
+function partieEnLigne(c){
+  ac(); sons(); mode = c.mode; const M = MODES[c.mode], doux = c.mode === 'rigolo' || c.joueurs.some(j => /^amine$/i.test(j.nom));
+  const W_ = nouveauMonde({ mode:c.mode, graine:c.graine, doux, duree:c.duree || undefined }); W_.client = !c.hote;
+  if(c.duree) W_.duree = c.duree;
+  G = { W:W_, mode:c.mode, net:c.net, moi:null, acc:0, fini:false, pause:false, cam:{ x:0, y:0, S:1 }, fx:[], debut:performance.now(), vieT:0, bulles:[],
+    st:{ perles:0, kills:0, bonus:0, masseMax:0, survie:0, boostT:0 }, premier:false };
+  // les places de départ : sur un grand cercle, en tournant (pareil sur toutes les tablettes)
+  const n = c.joueurs.length + c.bots, place = i => { const a = i / n * 2 * Math.PI, R = W_.R * .55; return { x:Math.cos(a) * R, y:Math.sin(a) * R, a:a + Math.PI / 2 }; };
+  c.joueurs.forEach((j, i) => { const eq = M.equipes ? i % 2 : -1, sk = JSON.parse(JSON.stringify(j.skin || neuf().skin));
+    if(M.equipes) sk.c = [eq ? '#ff4d6d' : '#3fa7ff', ...sk.c.slice(0, 3)];
+    const sn = ajouteSerpent(W_, Object.assign(place(i), { id:i, nom:j.nom, skin:sk, eq, invinc:2.5 })); sn.client = j.client; sn.n = 0;
+    if(j.visage){ sn.visage = j.visage; charge(sn.visage); }
+    if(j.client === c.moi) G.moi = sn; });
+  const ordre = BOTS.map((b, i) => BOTS[(i * 7 + c.graine) % BOTS.length]);
+  for(let i = 0; i < c.bots; i++){ const eq = M.equipes ? ((c.joueurs.length + i) % 2) : -1; let sk = skinBot(i + c.graine % 30);
+    if(M.equipes) sk = { c:eq ? ['#ff4d6d', '#ffd23f'] : ['#3fa7ff', '#ffffff'], motif:'anneaux', yeux:'ronds', acc:'aucun' };
+    const sb = ajouteSerpent(W_, Object.assign(place(c.joueurs.length + i), { id:100 + i, nom:ordre[i % ordre.length], skin:sk, bot:true, niveau:i % 3 === 2 ? 'normal' : 'facile', eq, invinc:2.5 }));
+    if(c.mode === 'rigolo'){ const L = noelSaison() && i % 2 ? CHAPEAUX_NOEL : CHAPEAUX; sb.chapeau = L[(c.graine + i * 3) % L.length]; } }
+  W_.events.length = 0;
+  montre('-'); document.body.classList.add('jeu'); document.body.dataset.mode = c.mode; $('modal').classList.remove('on');
+  G.cam.x = G.moi.x; G.cam.y = G.moi.y; last = performance.now();
+  const th = sv ? sv.theme : 'medina'; G.sol = charge(IMG + 'sol_' + th + '.webp'); G.bord = THEMES[th].bord; G.motifSol = null;
+  message('3… 2… 1…', 2000); setTimeout(() => { if(G && G.net){ message('C\'est parti ! 🐍', 1600); SON.nait(); dit('go', '', true); } }, 2200);
+  if(sv){ sv.parties++; sauve(); }
+  if(!raf) raf = requestAnimationFrame(boucle);
+  return G;
+}
+const NET = new Reseau({
+  joueur:() => joueur, montre, message, modal, SON, posePerle, retirePerle,
+  moiInfo:() => ({ client:NET.client, nom:joueur || 'Moi', tete:joueur ? AV + joueur.toLowerCase() + '.webp' : '', skin:sv ? sv.skin : neuf().skin,
+    visage:sv && sv.skin.visage && joueur ? AV + 'reel/' + joueur.toLowerCase().replace('è', 'e') + '.webp' : null }),
+  menu:() => { document.body.classList.remove('jeu'); menu(); },
+  partie:c => partieEnLigne(c),
+  teleporte:(s, x, y, a) => { Object.assign(s, { x, y, px:x, py:y, a, vise:a, vivant:true, invinc:1.5, cible:null, net:{ x, y, a, t:performance.now() } }); departDroit(s); },
+  renaitMoi:() => { G.vieT = G.W.t; SON.nait(); message('C\'est reparti ! 🐍'); },
+  fin:pq => fin(pq),
+  quitter:(versSalon) => { G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu'); if(!versSalon) menu(); },
+});
+
 /* ---------- la boucle : pas fixe de 1/60 s, dessin à la fréquence de l'écran ---------- */
 let raf = 0, last = 0, hudT = 0;
 function boucle(t){
@@ -249,7 +290,10 @@ function boucle(t){
   const dt = Math.min(.1, (t - last) / 1000); last = t;
   if(!G.pause && !G.fini){
     commandes(); G.acc += dt;
-    while(G.acc >= CFG.pas){ G.acc -= CFG.pas; pensent(G.W, CFG.pas); pas(G.W, CFG.pas); evenements(); renaissances(); if(!G || G.fini) break; }
+    if(G.net && !G.net.pret()){ G.acc = 0; }   // en ligne : « 3, 2, 1 » le temps que toutes les tablettes soient là
+    else if(G.net && !G.net.hote){   // en ligne, chez un invité : on conduit son serpent, les autres suivent ce que dit l'hôte
+      while(G.acc >= CFG.pas){ G.acc -= CFG.pas; G.W.t += CFG.pas; G.net.avant(); for(const s of G.W.serpents) if(s.vivant && (s === G.moi || s.cible)) avance(G.W, s, CFG.pas); evenements(); if(!G || G.fini) break; } }
+    else while(G.acc >= CFG.pas){ G.acc -= CFG.pas; if(G.net) G.net.avant(); pensent(G.W, CFG.pas); pas(G.W, CFG.pas); if(G.net) G.net.capture(G.W.events); evenements(); renaissances(); if(!G || G.fini) break; }
   }
   try{ if(G) dessine(dt); if(G && t - hudT > 250){ hudT = t; hud(); } }
   catch(e){ if(!G.errDessin){ G.errDessin = 1; window.__hnachNote && __hnachNote('dessin : ' + e.message, e.stack); } }
@@ -257,11 +301,13 @@ function boucle(t){
 function renaissances(){
   const W_ = G.W, M = MODES[G.mode];
   for(const s of W_.serpents){ if(s.vivant) continue;
-    if(s === G.moi){ if((M.renait || petit()) && W_.t - s.mortT > 1.8 && !W_.fini){ renait(W_, s); G.vieT = W_.t; SON.nait(); message('C\'est reparti ! 🐍'); } continue; }
+    if(s === G.moi){ if((M.renait || (petit() && !G.net)) && W_.t - s.mortT > 1.8 && !W_.fini){ renait(W_, s); s.n = (s.n || 0) + 1; G.vieT = W_.t; SON.nait(); message('C\'est reparti ! 🐍'); } continue; }
+    if(G.net && s.client && !s.bot){ if(M.renait && W_.t - s.mortT > 1.8 && !W_.fini){ renait(W_, s); G.net.renait(s); } continue; }
     if(s.bot && !W_.zone && W_.t - s.mortT > 2 + Math.random() * 3){ renait(W_, s); s.ia = null; if(G.mode === 'classique') s.masse = 20 + Math.random() * 140; } }
 }
 function evenements(){
   const W_ = G.W, moi = G.moi;
+  if(G.net && G.net.hote && !W_.fini && !MODES[G.mode].renait && W_.mode !== 'tempete' && W_.t > 3 && !W_.serpents.some(s => s.vivant && !s.bot)){ W_.fini = true; W_.gagnant = classement(W_)[0] || null; W_.events.push({ k:'fin', gagnant:W_.gagnant }); G.net.capture([W_.events[W_.events.length - 1]]); }
   for(const e of W_.events){
     if(e.k === 'tombe'){ const s = e.s;
       G.fx.push({ k:'pouf', x:s.x, y:s.y, t:0, r:rayon(s.masse), c:s.skin.c });
@@ -269,7 +315,8 @@ function evenements(){
       if(e.par === moi && s !== moi){ G.st.kills++; SON.tombe(); if(e.pourquoi === 'encercle'){ G.st.encercle = (G.st.encercle || 0) + 1; message('🌀 Encerclé ! ' + s.nom + ' est tombé !'); dit('encercle', s.nom, true); } else { message('💥 ' + s.nom + ' est tombé !'); dit('tombe', s.nom); } }
       if(s === moi){ SON.perdu(); G.st.survie = Math.max(G.st.survie, W_.t - G.vieT);
         const pq = e.pourquoi === 'bord' ? 'Tu as touché le bord de l\'arène.' : e.pourquoi === 'tempete' ? 'La tempête de sable t\'a attrapé.' : e.pourquoi === 'encercle' ? e.par.nom + ' t\'a encerclé !' : e.par ? (e.pourquoi === 'tete' ? 'Ta tête a cogné celle de ' + e.par.nom + '.' : 'Tu as touché le corps de ' + e.par.nom + '.') : 'Oups !';
-        if(MODES[G.mode].renait || petit()){ message(pq + ' On repart !', 2400); dit('perdu'); }
+        if(G.net && !MODES[G.mode].renait){ message(pq + ' Tu regardes la fin de la partie 👀', 3200); dit('perdu', '', true); }
+        else if(MODES[G.mode].renait || petit()){ message(pq + (G.net ? ' On repart dans 2 secondes !' : ' On repart !'), 2400); dit('perdu'); }
         else { dit('perdu', '', true); setTimeout(() => fin(pq), 1300); } } }
     else if(e.k === 'mange' && e.s === moi){ G.st.perles++; SON.miam(e.v >= 3); }
     else if(e.k === 'bonus'){ const B = BONUS[e.b];
@@ -293,10 +340,12 @@ function bulle(s, txt, x, y){ G.bulles.push({ s, txt, x, y, t:0 }); if(G.bulles.
 /* ---------- la fin ---------- */
 async function fin(pourquoi){
   if(!G || G.fini) return; G.fini = true; G.W.fini = true; const g = G, W_ = g.W, moi = g.moi, st = g.st, M = MODES[g.mode];
-  const rang = classement(W_).indexOf(moi) + 1;
+  const rang = g.net ? [...W_.serpents].sort((a, b) => b.meilleur - a.meilleur).indexOf(moi) + 1 : classement(W_).indexOf(moi) + 1;
   let titre = 'Fin de la partie', gagne = false, ligne = pourquoi || '';
   if(g.mode === 'tempete'){ gagne = W_.gagnant === moi; titre = gagne ? '🏆 Tu as gagné la tempête !' : 'La tempête est finie'; if(!pourquoi) ligne = W_.gagnant ? (gagne ? 'Tu es le dernier serpent debout !' : W_.gagnant.nom + ' est le dernier debout.') : 'Personne n\'a résisté à la tempête !'; }
   else if(g.mode === 'equipes'){ const a = scoreEquipe(W_, 0), b = scoreEquipe(W_, 1); gagne = a > b; titre = a === b ? 'Égalité !' : gagne ? '🏆 L\'équipe bleue gagne !' : 'L\'équipe rouge gagne'; ligne = `Bleus ${a} — Rouges ${b}`; }
+  else if(g.net && g.mode !== 'tempete'){ titre = rang === 1 ? '🏆 Tu as gagné !' : 'Fin de la partie'; gagne = rang === 1;
+    ligne = [...W_.serpents].sort((a, b) => b.meilleur - a.meilleur).slice(0, 6).map((s, i) => (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + ' ' + s.nom + ' ' + score(s.meilleur)).join(' · '); }
   else if(g.mode === 'rigolo'){ titre = 'C\'est fini !'; ligne = 'Tu étais ' + (rang === 1 ? 'le plus grand serpent ! 👑' : rang ? rang + 'ᵉ sur ' + classement(W_).length : 'en route vers la victoire'); gagne = rang === 1; }
   const scoreFin = score(st.masseMax);
   // l'expérience (cahier : 1 par 10 s, 5 par serpent tombé, 10 par victoire ; 200 au plus ; rien sous 15 s)
@@ -322,6 +371,8 @@ async function fin(pourquoi){
     ${record ? '<p class="ok">⭐ Nouveau record !</p>' : ''}<p class="ok">+${xp} XP${monte ? ` · ⭐ Niveau ${sv.niveau} !` : ''}</p>
     ${faits.map(m => `<div class="nouveau">${m[1]} Mission réussie : ${esc(m[2])}</div>`).join('')}${nouveaux.map(t => `<div class="nouveau">${t[1]} Nouveau trophée : ${esc(t[2])}</div>`).join('')}
     <div class="rang"><button class="pill go" id="mRe">🔁 Rejouer</button><button class="pill" id="mMenu">🏠 Menu</button></div>`);
+  if(g.net){ const net = g.net; $('mRe').textContent = '🌐 Revenir au salon'; $('mRe').onclick = () => { $('modal').classList.remove('on'); net.retourSalon(); };
+    $('mMenu').onclick = () => { net.quitte(); net.code = null; net.room = null; G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu'); menu(); }; return; }
   $('mRe').onclick = () => { $('modal').classList.remove('on'); nouvellePartie(); };
   $('mMenu').onclick = () => { G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu'); menu(); };
 }
@@ -333,7 +384,7 @@ function message(t, ms = 1800){ const m = $('msg'); m.textContent = t; m.classLi
 const ecranDe = (x, y) => [(x - G.cam.x) * G.cam.S + W / 2, (y - G.cam.y) * G.cam.S + H / 2];
 function dessine(dt){
   const W_ = G.W, moi = G.moi, al = G.acc / CFG.pas;
-  let cible = moi; if(!moi.vivant && W_.mode === 'tempete'){ cible = classement(W_)[0] || moi; }
+  let cible = moi; if(!moi.vivant && (W_.mode === 'tempete' || (G.net && !MODES[G.mode].renait))){ cible = classement(W_)[0] || moi; }
   const hx = cible.px + (cible.x - cible.px) * al, hy = cible.py + (cible.y - cible.py) * al;
   const k = 1 - Math.exp(-dt * 8); G.cam.x += (hx - G.cam.x) * k; G.cam.y += (hy - G.cam.y) * k;
   // le zoom du cahier des charges, à la taille de l'écran
@@ -496,8 +547,8 @@ function commandes(){
   const avant = p.veutBoost; p.veutBoost = boostDoigt != null || keys.has(' ') || keys.has('shift') || (mode_ === 'souris' && sourisBoost);
   if(p.veutBoost && !avant && mode_ !== 'doigt' && p.masse > CFG.masseMin) SON.boost();
 }
-document.addEventListener('visibilitychange', () => { if(document.hidden && G && !G.fini){ G.pause = true; pauseFenetre(); } });
-function togglePause(){ if(!G || G.fini) return; G.pause = !G.pause; if(G.pause) pauseFenetre(); else { $('modal').classList.remove('on'); last = performance.now(); } }
+document.addEventListener('visibilitychange', () => { if(document.hidden && G && !G.fini && !G.net){ G.pause = true; pauseFenetre(); } });
+function togglePause(){ if(!G || G.fini) return; if(G.net){ G.net.demandeQuitter(); return; } G.pause = !G.pause; if(G.pause) pauseFenetre(); else { $('modal').classList.remove('on'); last = performance.now(); } }
 function pauseFenetre(){ modal(`<div style="font-size:56px">⏸️</div><h2>Pause</h2><div class="rang"><button class="pill go" id="mRep">▶ Reprendre</button><button class="pill" id="mQuit">🏠 Quitter</button></div>`);
   $('mRep').onclick = () => togglePause(); $('mQuit').onclick = () => { G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu'); menu(); }; }
 $('pause').onclick = () => togglePause();
@@ -507,10 +558,11 @@ $('son').onclick = () => { sonOn = !sonOn; store.set('hnach-son', sonOn); bouton
 /* ---------- les boutons du menu ---------- */
 $('who').onclick = () => choisir();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { mode = b.dataset.m; store.set('hnach-mode', mode); SON.tap(); menu(); });
+$('enligne').onclick = async () => { if(!joueur && !(await choisir())) return; SON.tap(); NET.ouvreSalon(); };
 $('jouer').onclick = async () => { if(!joueur && !(await choisir())) return; try{ nouvellePartie(); }catch(e){ window.__hnachNote && __hnachNote('départ : ' + e.message, e.stack); } };
 $('langue').onclick = () => { langue = langue === 'ar' ? 'fr' : langue === 'fr' ? 'off' : 'ar'; store.set('hnach-langue', langue); boutonLangue(); dit('go', '', true); };
 
 // pour les tests
-window.__hnach = { get G(){ return G; }, get sv(){ return sv; }, nouvellePartie, fin, setJoueur, prendBonus:(k) => import('./regles.js').then(m => m.prendBonus(G.W, G.moi, k)) };
+window.__hnach = { NET, get G(){ return G; }, get sv(){ return sv; }, nouvellePartie, fin, setJoueur, prendBonus:(k) => import('./regles.js').then(m => m.prendBonus(G.W, G.moi, k)) };
 
 (async () => { const n = window.Famille ? Famille.player() : null; if(n) await setJoueur(n); else menu(); })();
