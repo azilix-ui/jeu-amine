@@ -1,5 +1,5 @@
 // Hnach : les tests des règles (node docs/hnach/test-regles.mjs)
-import { renait, CFG, MODES, nouveauMonde, ajouteSerpent, pas, rayon, longueurCible, rotation, angleDiff, echantillonne, tombe, prendBonus, classement, score, scoreEquipe, ajoutePerle } from '../../jeux/hnach/regles.js';
+import { encercle, boucle, renait, CFG, MODES, nouveauMonde, ajouteSerpent, pas, rayon, longueurCible, rotation, angleDiff, echantillonne, tombe, prendBonus, classement, score, scoreEquipe, ajoutePerle } from '../../jeux/hnach/regles.js';
 import { pensent } from '../../jeux/hnach/ia.js';
 let ok = 0, ko = 0; const t = (n, c) => { if(c) ok++; else { ko++; console.log('ÉCHEC', n); } };
 const step = (W, n = 1) => { for(let i = 0; i < n; i++){ pensent(W, CFG.pas); pas(W); } };
@@ -89,6 +89,14 @@ for(const doux of [false, true]){ const W = nouveauMonde({ graine:7, doux }); W.
       for(const s of W.serpents) if(!s.vivant && W.t - s.mortT > 2) renait(W, s); } }
   t('difficiles tombent moins (' + vie.facile.length + ' / ' + vie.difficile.length + ')', vie.difficile.length < vie.facile.length); }
 
+
+// l'encerclement : le joueur tourne en rond autour d'une machine immobile : elle tombe
+{ const W = nouveauMonde({ graine:30 }); W.perles.clear(); W.gP.clear(); const s = ajouteSerpent(W, { x:0, y:0, a:0, masse:120, invinc:0 });
+  const o = ajouteSerpent(W, { x:0, y:52, a:Math.PI / 2, masse:20, bot:true, invinc:0 }); o.vise = o.a;
+  let n = 0; while(o.vivant && n++ < 900){ s.vise = s.a + 1.2; o.x = 0; o.y = 52; o.a = Math.PI / 2; o.vise = o.a; o.L = 10; o.chemin = [{ x:0, y:50 }]; pas(W); }
+  const e = W.events.find(e => e.k === 'tombe' && e.s === o); t('encerclé (' + n + ' pas)', !o.vivant && e && e.pourquoi === 'encercle' && e.par === s && s.vivant); }
+// une ligne droite n'encercle rien
+{ const W = nouveauMonde({ graine:31 }); const s = ajouteSerpent(W, { x:0, y:0, a:0, masse:200 }); for(let i = 0; i < 200; i++){ s.vise = 0; pas(W); } t('pas de boucle en ligne droite', boucle(s) === 0); }
 // même graine = même partie
 { const run = () => { const W = nouveauMonde({ graine:42 }); for(let i = 0; i < 10; i++) ajouteSerpent(W, { bot:true }); for(let i = 0; i < 600; i++) step(W); return W.serpents.map(s => s.x.toFixed(3) + s.masse).join(); };
   t('déterministe', run() === run()); }

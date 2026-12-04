@@ -224,6 +224,8 @@ export function pas(W, dt = CFG.pas){
     tombent.add(s); s._par = c.bord ? null : c.par; s._pq = c.bord ? (W.zone && W.R < W.R0 ? 'tempete' : 'bord') : c.tete ? 'tete' : 'corps';
   }
   for(const s of tombent){ tombe(W, s, s._par || null, s._pq || 'tete'); s._par = s._pq = null; }
+  // 04/12 (demande du papa) : le serpent du joueur qui fait une boucle autour d'un autre serpent le fait tomber
+  if(W.tick % 4 === 0) for(const s of W.serpents) if(s.vivant && !s.bot) encercle(W, s);
   for(const s of W.serpents) if(s.vivant) mange(W, s, dt);
   // les perles : on garde la densité (sans dépasser le plafond) ; les vieilles perles de chute s'en vont doucement
   if(W.tick % 15 === 0){ const cible = Math.min(CFG.maxPerles, Math.round(Math.PI * W.R * W.R * CFG.densite));
@@ -232,6 +234,27 @@ export function pas(W, dt = CFG.pas){
   poseBonus(W);
   if(W.mode === 'equipes' && W.tick % 30 === 0){ /* le score d'équipe : masse des vivants (+ 50 par chute déjà comptée) */ }
   finPartie(W);
+}
+/* L'encerclement : la tête revient tout près de son propre corps (la boucle est fermée) ; la boucle = le corps de la tête
+   jusqu'à ce point. Tout serpent (pas un allié) dont la tête est dans la boucle tombe. La boucle doit être assez grande. */
+export function boucle(s){
+  const c = s.corps, r = rayon(s.masse), n = c.length / 2;
+  for(let i = 12; i < n; i++){ const dx = c[2 * i] - s.x, dy = c[2 * i + 1] - s.y;
+    if(dx * dx + dy * dy < (r * 2.6) * (r * 2.6) && i * CFG.ecart > 2 * Math.PI * r * 2.2) return i; }
+  return 0;
+}
+export function dedans(c, n, x, y){   // le point (x, y) est-il dans le polygone des n premiers points du corps ?
+  let ok = false; for(let i = 0, j = n - 1; i < n; j = i++){ const xi = c[2 * i], yi = c[2 * i + 1], xj = c[2 * j], yj = c[2 * j + 1];
+    if((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) ok = !ok; }
+  return ok;
+}
+export function encercle(W, s){
+  const n = boucle(s); if(!n) return 0;
+  let pris = 0;
+  for(const o of W.serpents){ if(o === s || !o.vivant || allies(o, s) || o.effet === 'ballon') continue;
+    if(dedans(s.corps, n + 1, o.x, o.y)){ tombe(W, o, s, 'encercle'); pris++; } }
+  if(pris) W.events.push({ k:'encercle', s, n:pris, boucle:s.corps.slice(0, 2 * n + 2) });
+  return pris;
 }
 export const scoreEquipe = (W, e) => W.score[e] + Math.round(W.serpents.filter(s => s.vivant && s.eq === e).reduce((a, s) => a + s.masse, 0));
 function finPartie(W){

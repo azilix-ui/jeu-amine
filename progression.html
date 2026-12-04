@@ -551,7 +551,7 @@ function hnachCard(S, player){
   const p = prog(S, player, 'hnach'), d = p && p.data ? p.data['hnach:' + player] || Object.values(p.data)[0] : null;
   if(!d) return '';
   const b = d.best || {};
-  return '<div class="subject"><h3>🌙 Hnach (le serpent lumineux)</h3><div class="kpis">' + kpi(d.niveau || 1, 'niveau') + kpi(b.classique || 0, 'record Classique') + kpi(b.rigolo || 0, 'record Rigolo') + kpi(d.parties || 0, 'parties') + '</div><dl class="units"><dt>Serpents tombés</dt><dd>' + (d.kills || 0) + '</dd><dt>Perles mangées</dt><dd>' + (d.perles || 0) + '</dd><dt>Bonus attrapés</dt><dd>' + (d.bonus || 0) + '</dd><dt>Trophées</dt><dd>' + ((d.trophees || []).length) + ' / 10</dd></dl></div>';
+  return '<div class="subject"><h3>🌙 Hnach (le serpent lumineux)</h3><div class="kpis">' + kpi(d.niveau || 1, 'niveau') + kpi(b.classique || 0, 'record Classique') + kpi(b.rigolo || 0, 'record Rigolo') + kpi(d.parties || 0, 'parties') + '</div><dl class="units"><dt>Serpents tombés</dt><dd>' + (d.kills || 0) + '</dd><dt>Perles mangées</dt><dd>' + (d.perles || 0) + '</dd><dt>Bonus attrapés</dt><dd>' + (d.bonus || 0) + '</dd><dt>Trophées</dt><dd>' + ((d.trophees || []).length) + ' / 11</dd><dt>Serpents encerclés</dt><dd>' + (d.encercle || 0) + '</dd></dl></div>';
 }
 function zarbiaCard(S, player){
   const p = prog(S, player, 'zarbia'), d = p && p.data ? p.data['zarbia:' + player] || Object.values(p.data)[0] : null;

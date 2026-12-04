@@ -91,7 +91,7 @@ let langue = store.get('hnach-langue', 'ar');
 const PHRASES = {
   go:['C\'est parti ! Mange les perles !', 'يَا اللهْ! كُلِ اللَّآلِئَ!'], tombe:['Bravo ! {n} est tombé !', 'بْرَافُو! سَقَطَ {n}!'],
   perdu:['Oh non ! On repart !', 'أُوه! نُعَاوِدُو مِنْ جْدِيدْ!'], fin:['C\'est fini ! Bravo !', 'اِنْتَهَتِ اللُّعْبَةُ! بْرَافُو!'], record:['Nouveau record !', 'رَقْمٌ قِيَاسِيٌّ جَدِيدٌ!'],
-  premier:['Tu es le plus grand serpent !', 'أَنْتَ أَكْبَرُ حْنَشْ!'], bonus:['{n} !', '{n}!'], tempete:['Attention ! La tempête de sable arrive !', 'اِنْتَبِهْ! الْعَاصِفَةُ قَادِمَةٌ!'],
+  encercle:['Encerclé ! {n} est tombé !', 'حَاصَرْتَ {n}!'], premier:['Tu es le plus grand serpent !', 'أَنْتَ أَكْبَرُ حْنَشْ!'], bonus:['{n} !', '{n}!'], tempete:['Attention ! La tempête de sable arrive !', 'اِنْتَبِهْ! الْعَاصِفَةُ قَادِمَةٌ!'],
   gagne:['Tu as gagné !', 'رَبِحْتَ!'], niveau:['Niveau {n} !', 'الْمُسْتَوَى {n}!'], equipe:['Ton équipe a gagné !', 'فَرِيقُكَ رَبِحَ!'] };
 const BONUS_AR = { aimant:'الْمِغْنَاطِيسُ', bouclier:'الدِّرْعُ', the:'شَايْ بِالنَّعْنَاعْ', harissa:'الْهَرِيسَة', pasteque:'الدَّلَّاعْ', ballon:'الْبَالُونْ', bonbons:'الْحَلْوَى', escargot:'الْحَلْزُونْ', feux:'الْمَفَرْقَعَاتْ', chameau:'الْجَمَلْ' };
 let parleT = 0;
@@ -123,11 +123,11 @@ const petit = () => joueur && joueur.toLowerCase() === 'amine';
 const POOL = [
   ['perles200', '🟡', 'Mange 200 perles', 200, g => g.perles], ['perles500', '🟡', 'Mange 500 perles en tout aujourd\'hui', 500, g => g.perles],
   ['masse200', '🐍', 'Atteins une masse de 200', 200, g => g.masseMax], ['masse500', '🐉', 'Atteins une masse de 500', 500, g => g.masseMax],
-  ['survie3', '⏱️', 'Reste en vie 3 minutes d\'affilée', 180, g => g.survie], ['kills3', '💥', 'Fais tomber 3 serpents', 3, g => g.kills], ['kills1', '💥', 'Fais tomber un serpent', 1, g => g.kills],
+  ['survie3', '⏱️', 'Reste en vie 3 minutes d\'affilée', 180, g => g.survie], ['kills3', '💥', 'Fais tomber 3 serpents', 3, g => g.kills], ['kills1', '💥', 'Fais tomber un serpent', 1, g => g.kills], ['encercle', '🌀', 'Encercle un serpent (fais une boucle autour de lui)', 1, g => g.encercle],
   ['bonus5', '🎁', 'Attrape 5 bonus (mode rigolo)', 5, g => g.bonus], ['ballon', '🎈', 'Envole-toi avec le ballon', 1, g => g.b_ballon], ['chameau', '🐪', 'Deviens le chameau glouton', 1, g => g.b_chameau],
   ['tempete', '🌪️', 'Joue une partie de tempête', 1, g => g.m_tempete], ['equipes', '👫', 'Joue une partie en équipe', 1, g => g.m_equipes], ['boost30', '💨', 'Fonce 30 secondes en tout', 30, g => g.boostT],
 ];
-const PETIT_OK = ['perles200', 'masse200', 'kills1', 'bonus5', 'ballon', 'chameau', 'equipes', 'boost30'];
+const PETIT_OK = ['encercle', 'perles200', 'masse200', 'kills1', 'bonus5', 'ballon', 'chameau', 'equipes', 'boost30'];
 const auj = () => { const d = new Date(); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
 function missions(){
   if(sv.mis && sv.mis.j === auj()) return;
@@ -148,7 +148,7 @@ export const TROPHEES = [
   ['premiere', '💥', 'Premier serpent tombé', s => s.kills >= 1], ['m500', '🐍', 'Masse 500', s => (s.masseMax || 0) >= 500], ['m1000', '🐉', 'Masse 1 000', s => (s.masseMax || 0) >= 1000],
   ['tempete', '🌪️', 'Gagner une tempête', s => (s.victoires.tempete || 0) >= 1], ['equipe', '🏆', 'Gagner en équipe', s => (s.victoires.equipes || 0) >= 1],
   ['bonus10', '🎁', '10 bonus dans une partie', s => (s.bonusMax || 0) >= 10], ['survie5', '⏱️', '5 minutes en vie', s => (s.survieMax || 0) >= 300], ['niveau10', '⭐', 'Niveau 10', s => s.niveau >= 10],
-  ['dix', '🔟', '10 serpents tombés en tout', s => s.kills >= 10], ['mille', '🟡', '1 000 perles en tout', s => s.perles >= 1000],
+  ['dix', '🔟', '10 serpents tombés en tout', s => s.kills >= 10], ['lasso', '🌀', 'Encercler un serpent', s => (s.encercle || 0) >= 1], ['mille', '🟡', '1 000 perles en tout', s => s.perles >= 1000],
 ];
 
 /* ---------- le menu ---------- */
@@ -266,9 +266,9 @@ function evenements(){
     if(e.k === 'tombe'){ const s = e.s;
       G.fx.push({ k:'pouf', x:s.x, y:s.y, t:0, r:rayon(s.masse), c:s.skin.c });
       if(s.bot && G.mode === 'rigolo' && Math.random() < .6) bulle(s, OUPS[(Math.random() * OUPS.length) | 0], s.x, s.y);
-      if(e.par === moi && s !== moi){ G.st.kills++; SON.tombe(); message('💥 ' + s.nom + ' est tombé !'); dit('tombe', s.nom); }
+      if(e.par === moi && s !== moi){ G.st.kills++; SON.tombe(); if(e.pourquoi === 'encercle'){ G.st.encercle = (G.st.encercle || 0) + 1; message('🌀 Encerclé ! ' + s.nom + ' est tombé !'); dit('encercle', s.nom, true); } else { message('💥 ' + s.nom + ' est tombé !'); dit('tombe', s.nom); } }
       if(s === moi){ SON.perdu(); G.st.survie = Math.max(G.st.survie, W_.t - G.vieT);
-        const pq = e.pourquoi === 'bord' ? 'Tu as touché le bord de l\'arène.' : e.pourquoi === 'tempete' ? 'La tempête de sable t\'a attrapé.' : e.par ? (e.pourquoi === 'tete' ? 'Ta tête a cogné celle de ' + e.par.nom + '.' : 'Tu as touché le corps de ' + e.par.nom + '.') : 'Oups !';
+        const pq = e.pourquoi === 'bord' ? 'Tu as touché le bord de l\'arène.' : e.pourquoi === 'tempete' ? 'La tempête de sable t\'a attrapé.' : e.pourquoi === 'encercle' ? e.par.nom + ' t\'a encerclé !' : e.par ? (e.pourquoi === 'tete' ? 'Ta tête a cogné celle de ' + e.par.nom + '.' : 'Tu as touché le corps de ' + e.par.nom + '.') : 'Oups !';
         if(MODES[G.mode].renait || petit()){ message(pq + ' On repart !', 2400); dit('perdu'); }
         else { dit('perdu', '', true); setTimeout(() => fin(pq), 1300); } } }
     else if(e.k === 'mange' && e.s === moi){ G.st.perles++; SON.miam(e.v >= 3); }
@@ -276,6 +276,7 @@ function evenements(){
       if(e.s === moi){ G.st.bonus++; G.st['b_' + e.b] = 1; SON.bonus(e.b); message(B.e + ' ' + B.n + ' ! ' + aideBonus(e.b), 2600); dit('bonus', B.n, true, BONUS_AR[e.b]); G.fx.push({ k:'eclat', x:moi.x, y:moi.y, t:0, e:B.e }); }
       else if(e.s.bot && Math.random() < .5) bulle(e.s, e.b === 'pasteque' ? 'Miam, la pastèque !' : 'Des bonbons !', e.s.x, e.s.y); }
     else if(e.k === 'bouclier' && e.s === moi){ message('🛡️ Le bouclier t\'a sauvé !', 2200); SON.bonus('bouclier'); }
+    else if(e.k === 'encercle'){ G.fx.push({ k:'lasso', pts:e.boucle, t:0, c:e.s.skin.c[0] }); if(e.s === moi) SON.bonus('chameau'); }
     else if(e.k === 'avert'){ message('🌪️ La tempête de sable arrive dans 10 secondes !', 3000); dit('tempete', '', true); SON.vent(); }
     else if(e.k === 'fin'){ setTimeout(() => fin(), 600); }
   }
@@ -305,7 +306,7 @@ async function fin(pourquoi){
     st.m_tempete = g.mode === 'tempete' ? 1 : 0; st.m_equipes = g.mode === 'equipes' ? 1 : 0;
     faits = avanceMissions(st); xp += faits.length * 40;
     sv.xp += xp; while(sv.xp >= xpNiveau(sv.niveau)){ sv.xp -= xpNiveau(sv.niveau); sv.niveau++; monte = true; }
-    sv.kills += st.kills; sv.perles += st.perles; sv.bonus += st.bonus; sv.masseMax = Math.max(sv.masseMax || 0, st.masseMax); sv.bonusMax = Math.max(sv.bonusMax || 0, st.bonus); sv.survieMax = Math.max(sv.survieMax || 0, st.survie);
+    sv.kills += st.kills; sv.encercle = (sv.encercle || 0) + (st.encercle || 0); sv.perles += st.perles; sv.bonus += st.bonus; sv.masseMax = Math.max(sv.masseMax || 0, st.masseMax); sv.bonusMax = Math.max(sv.bonusMax || 0, st.bonus); sv.survieMax = Math.max(sv.survieMax || 0, st.survie);
     if(gagne) sv.victoires[g.mode] = (sv.victoires[g.mode] || 0) + 1;
     if(scoreFin > (sv.best[g.mode] || 0)){ record = (sv.best[g.mode] || 0) > 0; sv.best[g.mode] = scoreFin; }
     for(const t of TROPHEES) if(!sv.trophees.includes(t[0]) && t[3](sv)){ sv.trophees.push(t[0]); nouveaux.push(t); }
@@ -373,6 +374,8 @@ function dessine(dt){
     if(f.k === 'pouf'){ const u = f.t / .7; if(u >= 1){ G.fx.splice(i, 1); continue; } ctx.globalAlpha = 1 - u; ctx.strokeStyle = f.c[0]; ctx.lineWidth = 6; ctx.beginPath(); ctx.arc(f.x, f.y, f.r * (1 + u * 4), 0, 6.29); ctx.stroke();
       for(let k2 = 0; k2 < 10; k2++){ const a = k2 / 10 * 6.28; ctx.drawImage(lueur(f.c[k2 % f.c.length]), f.x + Math.cos(a) * u * 90 - 14, f.y + Math.sin(a) * u * 90 - 14, 28, 28); } ctx.globalAlpha = 1; }
     else if(f.k === 'eclat'){ const u = f.t / 1; if(u >= 1){ G.fx.splice(i, 1); continue; } ctx.globalAlpha = 1 - u; ctx.font = (40 + u * 60) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(f.e, f.x, f.y - 40 - u * 60); ctx.globalAlpha = 1; }
+    else if(f.k === 'lasso'){ const u = f.t / 1.2; if(u >= 1){ G.fx.splice(i, 1); continue; } ctx.globalAlpha = 1 - u; ctx.strokeStyle = '#ffe14d'; ctx.lineWidth = 10 + u * 20; ctx.lineJoin = 'round';
+      ctx.beginPath(); for(let k2 = 0; k2 < f.pts.length; k2 += 2) k2 ? ctx.lineTo(f.pts[k2], f.pts[k2 + 1]) : ctx.moveTo(f.pts[k2], f.pts[k2 + 1]); ctx.closePath(); ctx.stroke(); ctx.globalAlpha = 1; }
     else if(f.k === 'feu'){ const u = f.t / 1.2; if(u >= 1){ G.fx.splice(i, 1); continue; } for(let k2 = 0; k2 < 14; k2++){ const a = k2 / 14 * 6.28; ctx.globalAlpha = 1 - u; ctx.drawImage(lueur(PERLES[k2 % 8]), f.x + Math.cos(a) * u * 160 - 12, f.y + Math.sin(a) * u * 160 + u * u * 40 - 12, 24, 24); } ctx.globalAlpha = 1; } }
   // le feu d'artifice du joueur : des fusées autour de lui
   if(W_.feux && W_.t < W_.feux.fin && W_.feux.par.vivant && Math.random() < dt * 3 && !reduit){ const p = W_.feux.par; G.fx.push({ k:'feu', x:p.x + (Math.random() - .5) * 400, y:p.y + (Math.random() - .5) * 300, t:0 }); }
