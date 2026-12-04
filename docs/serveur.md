@@ -240,3 +240,5 @@ En créant un lien d'invitation (ou après, bouton « ✏️ Les coins » de l'i
 - `acces/porte.php` : pour un tel invité, l'accueil et toute page hors de ses coins sont remplacés par la page « Tes coins du site » (`acces/coins.php` : « Bienvenue, Leïla ! » et un bouton par coin ; 403 pour une page fermée) ; photos de famille refusées. Si les sessions par personne sont en marche et qu'il n'est pas encore entré, l'accueil normal s'affiche pour qu'il choisisse son prénom.
 - API : `mur.php` seulement si le mur est ouvert ; les autres API comme avant (les jeux en ligne, les voix, le salon).
 
+### Temps donné depuis l'administration (04/12)
+`ecran_donne` ajoute les minutes à `ecran_jour.plus` (compté dans `limite` par `ecran_etat`, renvoyé aussi en `plus`) et ouvre les jeux pendant ces minutes (`ouvert`, même la nuit). Avant, il les retirait du temps joué (`sec`, sans descendre sous 0) : +1 h après 45 min jouées ne donnait que 45 min. « −15 » retire d'abord du temps donné, puis ajoute au temps joué.

@@ -203,7 +203,8 @@ function ecran_etat(string $p): array {
     // 27/11 : un « oui » à « Je demande plus de temps » ouvre les jeux pendant ces minutes sur TOUTES les pages et tablettes
     // (avant, seule la page ouverte au moment de la réponse le savait : la nuit, les autres jeux restaient fermés)
     $dem = demande_du_jour($p); $finDem = ($dem && $dem['statut'] === 'oui' && $dem['min'] > 0) ? $dem['maj'] + $dem['min'] * 60 : 0;
-    return ['libre' => empty($r['on']), 'jour' => $j, 'limite' => $lim * 60 + $bonus, 'limite_base' => $base * 60, 'limite_jour' => isset($x['limite']), 'bonus' => $bonus, 'utilise' => $u, 'nuit' => $nuit, 'matin' => $matin, 'weekend' => $we, 'demande' => $dem,
+    $plus = (int)($x['plus'] ?? 0);
+    return ['libre' => empty($r['on']), 'jour' => $j, 'limite' => $lim * 60 + $bonus + $plus, 'plus' => $plus, 'limite_base' => $base * 60, 'limite_jour' => isset($x['limite']), 'bonus' => $bonus, 'utilise' => $u, 'nuit' => $nuit, 'matin' => $matin, 'weekend' => $we, 'demande' => $dem,
             'coupe' => !empty($x['coupe']), 'ouvert_reste' => max(0, max((int)($x['ouvert'] ?? 0), $finDem) - $t), 'now' => $t];
 }
 /* 24/11 (demandé par le papa) : le tableau de bord de l'administration agit sur le temps de jeu d'AUJOURD'HUI.
@@ -212,9 +213,11 @@ function ecran_etat(string $p): array {
 function ecran_jour(string $p): array { $a = reglage_get('ecran_jour', []); $x = is_array($a[$p] ?? null) ? $a[$p] : []; return ($x['jour'] ?? '') === jour_paris() ? $x : []; }
 function ecran_jour_set(string $p, array $ch): void { $a = reglage_get('ecran_jour', []); if (!is_array($a)) $a = [];
     $x = ecran_jour($p); $x['jour'] = jour_paris(); foreach ($ch as $k => $v) { if ($v === null) unset($x[$k]); else $x[$k] = $v; } $a[$p] = $x; reglage_set('ecran_jour', $a); }
-function ecran_donne(string $p, int $m): void {   // du temps en plus : retiré du temps joué, et les jeux s'ouvrent pendant ces minutes (même la nuit) ; la coupure est levée
-    db()->prepare('UPDATE ecran SET sec = MAX(0, sec - ?) WHERE player = ? AND jour = ?')->execute([$m * 60, $p, jour_paris()]);
-    $x = ecran_jour($p); ecran_jour_set($p, ['coupe' => null, 'ouvert' => max(time(), (int)($x['ouvert'] ?? 0)) + $m * 60]);
+/* Du temps en plus (tableau de bord) : il s'ajoute à ce qui reste aujourd'hui, et les jeux s'ouvrent pendant ces minutes (même la nuit) ;
+   la coupure est levée. 04/12 (remarque du papa : « +1 h n'ajoute que 45 min ») : avant, on retirait ces minutes du temps déjà joué,
+   sans descendre sous zéro : un enfant qui avait joué 15 min ne gagnait que 15 min. Maintenant : « plus » s'ajoute à la limite du jour. */
+function ecran_donne(string $p, int $m): void {
+    $x = ecran_jour($p); ecran_jour_set($p, ['coupe' => null, 'plus' => (int)($x['plus'] ?? 0) + $m * 60, 'ouvert' => max(time(), (int)($x['ouvert'] ?? 0)) + $m * 60]);
 }
 
 /* ---------- « Je demande plus de temps » (14/11, demandé par le papa) ----------
@@ -371,7 +374,9 @@ try {
             if ($f === 'coupe') ecran_jour_set($p, ['coupe' => true, 'ouvert' => null]);
             elseif ($f === 'rend') ecran_jour_set($p, ['coupe' => null]);
             elseif ($f === 'plus') ecran_donne($p, max(5, min(240, $m)));
-            elseif ($f === 'moins') { db()->prepare('UPDATE ecran SET sec = sec + ? WHERE player = ? AND jour = ?')->execute([max(5, min(240, $m)) * 60, $p, $j]); ecran_jour_set($p, ['ouvert' => null]); }
+            elseif ($f === 'moins') { $sec = max(5, min(240, $m)) * 60; $x = ecran_jour($p); $pl = (int)($x['plus'] ?? 0); $de = min($pl, $sec);   // d'abord le temps donné aujourd'hui
+                if ($sec - $de > 0) db()->prepare('UPDATE ecran SET sec = sec + ? WHERE player = ? AND jour = ?')->execute([$sec - $de, $p, $j]);
+                ecran_jour_set($p, ['ouvert' => null, 'plus' => $pl - $de ?: null]); }
             elseif ($f === 'demande') { $r = demande_repond((int)($_POST['id'] ?? 0), max(0, $m)); if (empty($r['ok'])) fail(400, $r['msg'] ?? 'Demande introuvable.'); }
             elseif ($f === 'limite') ecran_jour_set($p, ['limite' => $m > 0 ? max(5, min(600, $m)) : null]);
             elseif ($f === 'regles') {   // les réglages habituels (comme Progression › Réglages)
