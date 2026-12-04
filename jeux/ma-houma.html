@@ -48,6 +48,10 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .e.drag{transition:none;transform:scale(1.14);filter:drop-shadow(0 14px 8px #0005);cursor:grabbing;z-index:9000!important}
 .e.hot{filter:drop-shadow(0 0 0 #fff) drop-shadow(0 0 10px #ffd84d) drop-shadow(0 0 4px #ffd84d)}
 .e.f{cursor:pointer}.e.f.none{pointer-events:none}
+.bgreel{position:absolute;left:0;top:0;width:1280px;height:720px;background:#cfe6f5 center/cover no-repeat}
+.reelf{width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;filter:drop-shadow(0 6px 6px #0004);display:block}
+.e.tourne .reelf{animation:tourne .9s ease-in-out 3}@keyframes tourne{25%{transform:translateX(-14px) rotate(-2deg)}75%{transform:translateX(14px) rotate(2deg)}}
+.chaud{position:absolute;inset:auto 25% 20% 25%;height:30%;border-radius:50%;background:radial-gradient(#ffb03088,#ff600000 70%);animation:chaud 1.2s ease-in-out infinite alternate;pointer-events:none}@keyframes chaud{to{opacity:.4}}
 .e.hop{animation:hop .45s ease}
 @keyframes hop{30%{transform:translateY(-26px) scale(1.04,.96)}60%{transform:translateY(0) scale(.97,1.03)}}
 .e.munch{animation:munch .5s ease 2}
@@ -163,13 +167,20 @@ body.peinture #bPeint{background:var(--sun)}
 <script src="houma/corps.js"></script>
 <script src="houma/assis.js"></script>
 <script src="houma/gestes.js"></script>
+<script src="houma/lieux/dims.js?v=1"></script>
 <script src="maison/catalogue.js"></script>
 <script src="sons/sons.js"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
 const W = 1280, H = 720;
-const store = { get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
+/* 04/12 : si la tablette est pleine, on libère les copies « déjà envoyé » de famille.js (elles ne servent qu'à ne pas renvoyer deux fois) et on réessaie ;
+   sinon on le dit une fois : le monde part quand même sur le serveur (pousse()). */
+let plein = false;
+const store = { get(k, d){ try{ const v = localStorage.getItem(k); return v === null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ const t = JSON.stringify(v); try{ localStorage.setItem(k, t); return true; }catch(e){
+    try{ Object.keys(localStorage).filter(x => x.startsWith('famille-sync:')).forEach(x => localStorage.removeItem(x)); localStorage.setItem(k, t); return true; }catch(e2){
+      if(!plein && k.startsWith('houma:')){ plein = true; setTimeout(() => toast('La tablette est presque pleine : ton quartier est gardé sur le serveur ☁️'), 300); } return false; } } } };
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const calm = () => window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
 
@@ -488,8 +499,68 @@ Object.assign(PLACES, {
       ['p-crabe', 'crabe', 1060, F0], ['p-mouette', 'mouette', 420, 190], ['p-poulpe', 'poulpe', 300, 560], ['p-poisson', 'poisson', 1120, 540], ['p-cerfvolant', 'cerfvolant', 760, 170]],
     start:{} }
 });
+
+/* =====================================================================
+   04/12 : L'ÉCOLE EN VRAI et QUATRE NOUVEAUX LIEUX (la boulangerie, le hammam, le port, la fête foraine).
+   Photos ComfyUI (FLUX.2 klein) : décor « bg_* » et objets détourés « ob_* » dans houma/lieux/ (docs/houma/build_lieux.py, tailles dans dims.js).
+   ===================================================================== */
+const LX = window.HOUMA_LIEUX || {};
+const img = n => `<img class="reelf" src="houma/lieux/${n}.webp?v=1" alt="" draggable="false">`;
+const bgR = n => () => `<div class="bgreel" style="background-image:url(houma/lieux/${n}.webp?v=1)"></div>`;
+const tailleR = (n, h) => { const d = LX[n] || [1, 1]; return { w:Math.round(h * d[0] / d[1]), h }; };
+const reelF = (n, h, props = {}) => { const t = tailleR(n, h); return Object.assign({ w:t.w, h:t.h, draw:() => img(n) }, typeof props === 'function' ? props(t.w, t.h) : props); };
+PLACES.ecole.bg = bgR('bg_ecole');
+PLACES.ecole.reel = {
+  tableau:{ draw:s => img('ob_tableau') + `<svg viewBox="0 0 290 176" style="position:absolute;inset:0">${s === 'a' ? `<text x="145" y="78" text-anchor="middle" font-size="40" fill="#fff" font-family="sans-serif">A  B  C</text><text x="145" y="128" text-anchor="middle" font-size="38" fill="#ffe27a" font-family="sans-serif">أ  ب  ت</text>`
+    : s === 'b' ? `<text x="145" y="104" text-anchor="middle" font-size="50" fill="#fff" font-family="sans-serif">2 + 3 = 5</text>`
+    : s === 'c' ? `<circle cx="96" cy="72" r="20" fill="none" stroke="#ffe27a" stroke-width="4"/><path d="M96 42v-8M96 110v-8M66 72h-8M134 72h-8" stroke="#ffe27a" stroke-width="4" stroke-linecap="round"/><path d="M160 128h80v-40l-40-28-40 28z" fill="none" stroke="#fff" stroke-width="4" stroke-linejoin="round"/>`
+    : `<text x="145" y="96" text-anchor="middle" font-size="24" fill="#ffffff88" font-family="sans-serif">touche le tableau</text>`}</svg>` },
+  bureau:{ draw:() => img('ob_bureau') }, pupitre:{ draw:() => '', front:() => img('ob_pupitre') }, cloche:{ draw:() => img('ob_cloche') },
+  drapeau:{ draw:() => img('ob_drapeau') }, banc:{ draw:() => img('ob_banc') }, fontaine:{ draw:s => img('ob_fontaine') + (s === 'on' ? '<div class="em" style="position:absolute;left:44%;top:38%;font-size:34px">💧</div>' : '') },
+  tabouret:{ draw:() => '' }, biblio:{ draw:() => img('ob_etagere') } };
+FIXED.biblio = { w:150, h:200, none:1, draw:() => img('ob_etagere') };
+PLACES.ecole.fixed = PLACES.ecole.fixed.filter(f => f[1] !== 'tabouret').concat([['biblio', 'biblio', 620, F0]]);
+
+Object.assign(ITEMS, {
+  pate:{ n:'la pâte à pain', z:52, s:st => st === 'cuit' ? `<span class="em" style="font-size:48px">🫓</span>` : svg(`<ellipse cx="50" cy="62" rx="40" ry="24" fill="#f6e7c8" stroke="#c9a66b" stroke-width="4"/><path d="M30 56q20-10 40 0" fill="none" stroke="#e2cc9d" stroke-width="4"/>`) },
+  seauC:{ n:'le seau en cuivre', e:'🪣', z:50 }, tasse:{ n:'la tasse du hammam', e:'🥣', z:40 }, sardine:{ n:'une sardine', e:'🐟', z:42 },
+  barbe:{ n:'une barbe à papa', e:'🍭', z:46, food:1 }, ballonF:{ n:'un ballon', e:'🎈', z:58, toy:1, fly:1 }, popcorn:{ n:'du pop-corn', e:'🍿', z:44, food:1 }
+});
+Object.assign(FIXED, {
+  four:reelF('ob_four', 250, { tap:['', 'on'], draw:s => img('ob_four') + (s === 'on' ? '<div class="chaud"></div>' : '') }),
+  comptoirB:reelF('ob_comptoir', 170, (w, h) => ({ surf:[[-w * .42, w * .42, -h * .62]], none:1 })),
+  petrin:reelF('ob_petrin', 120, { tap:['', ''] }),
+  bassin:reelF('ob_bassin', 210, { tap:['', 'on'], fill:1, draw:s => img('ob_bassin') + (s === 'on' ? '<div class="em" style="position:absolute;left:46%;top:30%;font-size:30px">💧</div>' : '') }),
+  banquetteM:reelF('ob_banquette', 125, (w) => ({ seats:[[-w * .25, -52], [w * .25, -52]] })),
+  barqueP:reelF('ob_barque', 150, (w) => ({ seats:[[-w * .18, -60], [w * .18, -60]], zf:2500, draw:() => '', front:() => img('ob_barque') })),
+  filets:reelF('ob_filets', 110, { tap:['', ''] }),
+  caisseP:reelF('ob_caisse', 90, { tap:['', ''] }),
+  manege:reelF('ob_manege', 330, (w) => ({ tap:['', ''], seats:[[-w * .2, -80], [w * .2, -80]] })),
+  barbeS:reelF('ob_barbe', 220, { tap:['', ''] }),
+  ballons:reelF('ob_ballons', 330, { tap:['', ''] })
+});
+Object.assign(PLACES, {
+  boulangerie:{ n:'La boulangerie', sub:'la tabouna et le pain chaud', ic:'🥖', floors:[[70, 1210, F0]], bg:bgR('bg_boulangerie'),
+    fixed:[['four', 'four', 260, F0], ['petrin', 'petrin', 560, F0], ['comptoir', 'comptoirB', 900, F0], ['lanterne', 'lanterne', 700, 250]],
+    items:[['b-pate1', 'pate', 520, F0 - 100], ['b-pate2', 'pate', 600, F0 - 100], ['b-pate3', 'pate', 450, F0], ['b-pain', 'pain', 860, F0 - 106], ['b-bamb', 'bambalouni', 950, F0 - 106], ['b-mak', 'makroud', 1010, F0 - 106], ['b-chat', 'chatR', 1150, F0]],
+    start:{} },
+  hammam:{ n:'Le hammam', sub:'la vapeur et le marbre', ic:'🛁', floors:[[70, 1210, F0]], bg:bgR('bg_hammam'),
+    fixed:[['bassin', 'bassin', 640, F0], ['banquette1', 'banquetteM', 300, F0], ['banquette2', 'banquetteM', 990, F0]],
+    items:[['h-seau', 'seauC', 520, F0], ['h-tasse', 'tasse', 770, F0], ['h-savon', 'savon', 420, F0], ['h-fouta', 'fouta', 1130, F0]],
+    start:{} },
+  port:{ n:'Le port de pêche', sub:'les barques et les filets', ic:'⚓', floors:[[70, 1210, F0]], bg:bgR('bg_port'),
+    fixed:[['barque', 'barqueP', 420, F0], ['filets', 'filets', 820, F0], ['caisse', 'caisseP', 1010, F0]],
+    items:[['po-mouette', 'mouette', 900, 260], ['po-crabe', 'crabe', 1160, F0], ['po-sardine', 'sardine', 1050, F0 - 96], ['po-bouee', 'bouee', 700, F0], ['po-chat', 'chatR', 160, F0]],
+    start:{} },
+  fete:{ n:'La fête foraine', sub:'le manège et la barbe à papa', ic:'🎠', floors:[[70, 1210, F0]], bg:bgR('bg_fete'),
+    fixed:[['manege', 'manege', 380, F0], ['barbe', 'barbeS', 800, F0], ['ballons', 'ballons', 1080, F0]],
+    items:[['fe-barbe', 'barbe', 760, F0 - 150], ['fe-pop', 'popcorn', 840, F0 - 150], ['fe-ballon', 'ballonF', 1000, 300]],
+    start:{} }
+});
+
 // la carte du quartier : [lieu, x %, y %, nom, émoji, ouvert]
-const MAP = [['dar', 31, 30, 'Dar Yasmine', '🏠', 1], ['cafe', 47, 46, 'Le café', '🫖', 1], ['ecole', 86, 60, "L'école", '🏫', 1], ['souk', 68, 90, 'Le souk', '🧺', 1], ['plage', 84, 17, 'La plage', '🏖️', 1]];   // positions sur la photo du quartier (houma/reel/carte.webp, 14/11)
+const MAP = [['dar', 31, 30, 'Dar Yasmine', '🏠', 1], ['cafe', 47, 46, 'Le café', '🫖', 1], ['ecole', 86, 60, "L'école", '🏫', 1], ['souk', 68, 90, 'Le souk', '🧺', 1], ['plage', 84, 17, 'La plage', '🏖️', 1],
+  ['boulangerie', 22, 52, 'La boulangerie', '🥖', 1], ['hammam', 56, 66, 'Le hammam', '🛁', 1], ['port', 64, 22, 'Le port', '⚓', 1], ['fete', 12, 84, 'La fête foraine', '🎠', 1]];   // 04/12   // positions sur la photo du quartier (houma/reel/carte.webp, 14/11)
 
 /* =====================================================================
    DÉCOUVERTES : la « progression » du monde libre. Rien n'est obligatoire : on les trouve en jouant.
@@ -500,7 +571,8 @@ const DISC = [['the', '🫖', 'Servir le thé'], ['boire', '🥤', 'Boire un ver
   ['trad', '✨', 'Tenue de fête'], ['chechia', '🧢', 'Porter la chéchia'], ['lampe', '💡', 'Allumer la lumière'], ['veillee', '🛋️', 'La veillée au salon'], ['super', '🦸', 'Super-héros'], ['astro', '🚀', 'Astronaute'], ['pyjama', '🌙', 'En pyjama'], ['tablier', '🧑‍🎓', "En tablier d'école"], ['plagiste', '🩴', 'En tenue de plage'],
   ['eleve', '🎒', 'En classe'], ['tableau', '🧑‍🏫', 'Écrire au tableau'], ['cloche', '🔔', 'Sonner la cloche'], ['drapeau', '🇹🇳', 'Le drapeau'], ['herisson', '🦔', 'Le hérisson en boule'], ['grenouille', '🐸', 'La grenouille'], ['cigogne', '🕊️', 'La cigogne'],
   ['chevre', '🐐', 'Caresser la chèvre'], ['scorpion', '🦂', 'Le scorpion de la jarre'], ['baignade', '🏊', 'Se baigner'], ['sieste', '⛱️', 'La sieste'], ['chateau', '🏰', 'Le château de sable'], ['glace', '🍦', 'Manger une glace'],
-  ['barque', '⛵', 'En barque'], ['crabe', '🦀', 'Le crabe'], ['mouette', '🐦', 'La mouette'], ['poulpe', '🐙', 'Les amis de la mer'], ['dattes', '🌴', 'Cueillir des dattes'], ['cerfvolant', '🪁', 'Le cerf-volant'], ['voyage', '🗺️', 'Visiter tout le quartier']];
+  ['barque', '⛵', 'En barque'], ['crabe', '🦀', 'Le crabe'], ['mouette', '🐦', 'La mouette'], ['poulpe', '🐙', 'Les amis de la mer'], ['dattes', '🌴', 'Cueillir des dattes'], ['cerfvolant', '🪁', 'Le cerf-volant'], ['voyage', '🗺️', 'Visiter tout le quartier'],
+  ['pain', '🫓', 'Cuire le pain'], ['petrin', '🥣', 'Pétrir la pâte'], ['hammam', '♨️', 'Au hammam'], ['peche', '🐟', 'La pêche du jour'], ['manege', '🎠', 'Le tour de manège'], ['barbeapapa', '🍭', 'La barbe à papa'], ['ballonfete', '🎈', 'Un ballon de la fête']];
 const SPAWN = ['citron', 'machmoum', 'scorpion', 'dattes'];   // objets qui n'existent pas au début : ils apparaissent quand on les trouve
 
 /* =====================================================================
@@ -523,16 +595,32 @@ function fill(s){
   Object.values(s.chars).forEach(c => { if(!OUTFITS[c.o]) c.o = 'ville'; if(!Array.isArray(c.acc)) c.acc = []; c.x = Math.max(0, Math.min(W, c.x)); c.y = Math.max(0, Math.min(H, c.y)); });
   Object.entries(s.items).forEach(([id, it]) => { if(it.h && !s.chars[it.h]) it.h = ''; if(!typeOf(id)) delete s.items[id]; });
   Object.keys(s.peint).forEach(k => { if(!Array.isArray(s.peint[k])) delete s.peint[k]; else s.peint[k] = s.peint[k].filter(t => Array.isArray(t) && t.length >= 5 && t.slice(2).every(Number.isFinite)); });
-  Object.entries(s.deco).forEach(([u, d]) => { if(!d || !KAT[d.t] || !PLACES[d.p] || !isFinite(d.x) || !isFinite(d.y)) delete s.deco[u]; else { d.k = Math.max(.35, Math.min(3, +d.k || 1)); d.r = +d.r || 0; d.z = +d.z || 0; if(d.on && !s.deco[d.on]) d.on = ''; } });
+  const katOk = Object.keys(KAT).length > 40;   // 04/12 : si le catalogue n'a pas chargé (réseau), on n'efface surtout pas les décorations
+  Object.entries(s.deco).forEach(([u, d]) => { if(!katOk) return; if(!d || typeof d.t !== 'string' || !PLACES[d.p] || !isFinite(d.x) || !isFinite(d.y)) delete s.deco[u]; else { d.k = Math.max(.35, Math.min(3, +d.k || 1)); d.r = +d.r || 0; d.z = +d.z || 0; if(d.on && !s.deco[d.on]) d.on = ''; } });
   return s;
 }
 const HOME = {}; Object.entries(PLACES).forEach(([pid, P]) => P.items.forEach(([id, type, x, y]) => { HOME[id] = { p:pid, type, x, y }; }));
 SPAWN.forEach(id => { HOME[id] = { type:id }; });
 function typeOf(id){ return HOME[id] ? HOME[id].type : null; }
 const IT = id => ITEMS[typeOf(id)];
-function save(){ if(window.HL && HL.visite) return; S.t = Date.now(); clearTimeout(saveT); saveT = setTimeout(() => store.set(key(), S), 350); }
+function save(){ if(window.HL && HL.visite) return; S.t = Date.now(); clearTimeout(saveT); saveT = setTimeout(() => store.set(key(), S), 350); poussePlusTard(); }
 function saveNow(){ if(S && player && !(window.HL && HL.visite)){ clearTimeout(saveT); store.set(key(), S); } }
-addEventListener('pagehide', saveNow); document.addEventListener('visibilitychange', () => { if(document.hidden) saveNow(); else if(player) sync(); });
+/* 04/12 (« les décorations des enfants doivent rester sauvegardées ») : le monde part tout de suite sur le serveur, 2,5 s après le dernier
+   changement, sans attendre les 15 s de Famille.track ; en quittant, il part aussi (sendBeacon s'il est assez petit, sinon fetch keepalive).
+   Petite pastille ☁️ : ✓ gardé, … en cours, ! pas encore (on réessaie). */
+let pousseT = 0, poussePas = '', pousseEnCours = false;
+function poussePlusTard(){ clearTimeout(pousseT); pousseT = setTimeout(pousse, 2500); nuage('…'); }
+function pousseDonnees(){ if(!S || !player || (window.HL && HL.visite)) return null; const d = JSON.stringify({ [key()]: S }); return d === poussePas ? null : d; }
+function pousseForm(data){ let rst = 0; try{ rst = +JSON.parse(localStorage.getItem('famille-rst:houma:' + player) || '0') || 0; }catch(e){}
+  const f = new FormData(); f.append('action', 'progress'); f.append('player', player); f.append('course', 'houma'); f.append('data', data); f.append('rst', String(rst)); return f; }
+async function pousse(){ const data = pousseDonnees(); if(!data){ nuage('✓'); return; } if(pousseEnCours){ poussePlusTard(); return; } pousseEnCours = true;
+  try{ const r = await fetch('../api/famille.php', { method:'POST', body:pousseForm(data) }); const j = await r.json().catch(() => null);
+    if(r.ok && j && j.ok){ poussePas = data; nuage('✓'); } else if(j && j.reset){ nuage('✓'); } else { nuage('!'); clearTimeout(pousseT); pousseT = setTimeout(pousse, 20000); } }
+  catch(e){ nuage('!'); clearTimeout(pousseT); pousseT = setTimeout(pousse, 20000); } finally{ pousseEnCours = false; } }
+function pousseEnPartant(){ const data = pousseDonnees(); if(!data) return; const f = pousseForm(data);
+  try{ if(data.length < 60000 && navigator.sendBeacon && navigator.sendBeacon('../api/famille.php', f)){ poussePas = data; return; } fetch('../api/famille.php', { method:'POST', body:f, keepalive:data.length < 60000 }).catch(() => {}); }catch(e){} }
+function nuage(t){ const b = $('nuage'); if(!b) return; b.textContent = t === '✓' ? '☁️✓' : t === '!' ? '☁️!' : '☁️…'; b.className = t === '!' ? 'ko' : ''; b.title = t === '✓' ? 'Ton quartier est gardé' : t === '!' ? 'Pas encore gardé sur le serveur : on réessaie' : 'On garde ton quartier…'; }
+addEventListener('pagehide', () => { saveNow(); pousseEnPartant(); }); document.addEventListener('visibilitychange', () => { if(document.hidden){ saveNow(); pousseEnPartant(); } else if(player) sync(); });
 
 /* ---------- joueur et serveur ---------- */
 const tracked = new Set();
@@ -580,8 +668,9 @@ function box(el, x, y, w, h, z){ el.style.left = (x - w / 2) + 'px'; el.style.to
 function mk(cls, id){ const el = document.createElement('div'); el.className = 'e ' + cls; el.dataset.id = id; stage.appendChild(el); return el; }
 
 function drawFixed(f){
-  const e = ents.get(f.id), s = fxState(f.id); e.el.innerHTML = f.T.draw(s); box(e.el, f.x, f.y, f.T.w, f.T.h, f.T.zz ? f.T.zz() : 100 + (f.T.none ? 0 : 1)); e.el.classList.toggle('sel', !!f.T.deco && sel === f.id);
-  if(e.front){ e.front.innerHTML = f.T.front(s); box(e.front, f.x, f.y, f.T.w, f.T.h, f.T.zf || 2500); }   // devant les personnages assis ou dans l'eau, derrière ceux qui sont debout
+  const e = ents.get(f.id), s = fxState(f.id), R = (PLACES[place].reel || {})[f.type];   // 04/12 : un lieu « en vrai » remplace le dessin par une photo détourée
+  e.el.innerHTML = R ? (R.draw ? R.draw(s) : '') : f.T.draw(s); box(e.el, f.x, f.y, f.T.w, f.T.h, f.T.zz ? f.T.zz() : 100 + (f.T.none ? 0 : 1)); e.el.classList.toggle('sel', !!f.T.deco && sel === f.id);
+  if(e.front){ e.front.innerHTML = R ? (R.front ? R.front(s) : '') : f.T.front(s); box(e.front, f.x, f.y, f.T.w, f.T.h, f.T.zf || 2500); }   // devant les personnages assis ou dans l'eau, derrière ceux qui sont debout
   if(e.glow){ e.glow.style.display = s === 'on' ? 'block' : 'none'; }
 }
 function drawItem(id){
@@ -687,6 +776,10 @@ const RULES = [
       if(t === 'theiere' && it.s !== 'eau' && it.s !== 'the'){ toast("Mets d'abord de l'eau dans la théière 💧"); return true; }
       S.fx[fxKey(f.id)] = 'on'; drawFixed(f); sfx.on(); const pl = place; setTimeout(() => { const o = S.items[id]; if(o.p === pl && !o.h && Math.abs(o.x - f.x) < 90 && Math.abs(o.y - f.y) < 12 && S.fx[pl + '.' + f.id] === 'on'){ S.items[id].s = t === 'theiere' ? 'the' : 'cuit'; sfx.star(); if(place === pl) drawItem(id); if(t === 'marmite'){ found('couscous'); toast('Le couscous est prêt ! 🍲'); } else toast('Le thé est prêt : verse-le dans un verre 🫖'); save(); } }, 2200); return true; } }
 ];
+RULES.push({ on:'fixed', when:(T, it, f) => f.type === 'four' && typeOf(it.id) === 'pate', apply:(id, T, f) => { const it = S.items[id];
+  it.x = f.x + (Math.random() * 40 - 20); it.y = f.y - f.T.h * .3; it.h = ''; it.p = place; drawItem(id);
+  if(fxState(f.id) !== 'on'){ toast('Allume d’abord le four : touche-le 🔥'); return true; }
+  sfx.on(); fx(f.x, f.y - f.T.h * .6, '🔥'); const pl = place; setTimeout(() => { const o = S.items[id]; if(o.p === pl && !o.h){ o.s = 'cuit'; if(place === pl){ drawItem(id); pulse(id, 'pop'); } sfx.star(); toast('Le pain est cuit ! Ça sent bon 🫓'); found('pain'); save(); } }, 3000); return true; } });
 function give(id, cid){ const prev = heldBy(cid); if(prev && prev !== id) dropHeld(cid); const it = S.items[id]; it.h = cid; it.p = S.chars[cid].p; drawItem(id); }
 function takeOff(cid, t){ const c = S.chars[cid]; c.acc = c.acc.filter(a => a !== t); const iid = Object.keys(S.items).find(i => typeOf(i) === t && !S.items[i].p && !S.items[i].h) || t; const it = S.items[iid]; if(it){ it.p = c.p; it.h = ''; const l = land(c.x + 50 * CH[cid].k, c.y - 30); it.x = l.x; it.y = l.y; drawItem(iid); pulse(iid, 'pop'); } }
 
@@ -702,6 +795,11 @@ function tapFixed(f){
   if(f.type === 'jarre'){ pulse(f.id, 'hop'); const it = S.items.scorpion; if(it.p === place && !it.h){ it.p = ''; drawItem('scorpion'); sfx.close(); toast('Le scorpion retourne se cacher dans la jarre'); } else { it.p = place; it.h = ''; it.x = f.x - 110; it.y = f.y; drawItem('scorpion'); pulse('scorpion', 'pop'); sfx.star(); found('scorpion'); toast('Oh ! Un petit scorpion dormait dans la jarre. Il est gentil 🦂'); } save(); return; }
   if(f.type === 'palmier'){ pulse(f.id, 'hop'); const it = S.items.dattes; if(it.p || it.h){ toast('Tu as déjà des dattes 🌴'); return; } it.p = place; it.x = f.x - 70; it.y = f.y; drawItem('dattes'); pulse('dattes', 'pop'); sfx.star(); found('dattes'); save(); return; }
   if(f.type === 'chateau'){ const n = T.tap[(T.tap.indexOf(s) + 1) % T.tap.length]; S.fx[k] = n; drawFixed(f); pulse(f.id, 'pop'); sfx.drop(); if(n === '2') found('chateau'); save(); return; }
+  if(f.type === 'petrin'){ pulse(f.id, 'hop'); sfx.munch(); const p = ['b-pate1', 'b-pate2', 'b-pate3'].find(i => S.items[i].p !== place || S.items[i].s === 'cuit'); if(p){ goHome(p); S.items[p].s = ''; drawItem(p); pulse(p, 'pop'); } fx(f.x, f.y - f.T.h, '🥣'); found('petrin'); save(); return; }
+  if(f.type === 'filets' || f.type === 'caisseP'){ pulse(f.id, 'hop'); sfx.water(); fx(f.x, f.y - f.T.h, '🐟'); const it = S.items['po-sardine']; if(it && it.p !== place && !it.h){ goHome('po-sardine'); } toast('Des sardines toutes fraîches ! 🐟'); found('peche'); save(); return; }
+  if(f.type === 'manege'){ const e = ents.get(f.id); if(e){ e.el.classList.remove('tourne'); void e.el.offsetWidth; e.el.classList.add('tourne'); } [523, 659, 784, 659, 523, 659, 784, 1046].forEach((q, i) => tone(q, .22, 'triangle', .09, i * .18)); fx(f.x, f.y - f.T.h, '🎠'); found('manege'); return; }
+  if(f.type === 'barbeS'){ pulse(f.id, 'hop'); sfx.star(); goHome('fe-barbe'); pulse('fe-barbe', 'pop'); found('barbeapapa'); save(); return; }
+  if(f.type === 'ballons'){ pulse(f.id, 'hop'); sfx.hop(); goHome('fe-ballon'); pulse('fe-ballon', 'pop'); found('ballonfete'); save(); return; }
   if(f.type === 'cage'){ sfx.bird(); [0, 1, 2].forEach(i => setTimeout(() => fx(f.x, f.y - 60, '🎵'), i * 200)); found('oiseau'); return; }
   if(!T.tap) return;
   const n = T.tap[(T.tap.indexOf(s) + 1) % T.tap.length]; S.fx[k] = n; drawFixed(f);
@@ -746,7 +844,7 @@ function dropItem(id, x, y){
 function dropChar(id, x, y){
   const c = S.chars[id], C = CH[id], a = anchorFor(x, y, sizeOf(id, c.o).h);
   if(a){ c.x = a.x; c.y = a.y; c.pose = a.pose; c.a = a.a; const t = a.f.type;
-    if(a.pose === 'sleep') found(t === 'transat' ? 'sieste' : 'dodo'); if(t === 'pupitre') found('eleve'); if(t === 'barque'){ found('barque'); sfx.water(); }
+    if(a.pose === 'sleep') found(t === 'transat' ? 'sieste' : 'dodo'); if(t === 'pupitre') found('eleve'); if(t === 'banquetteM') found('hammam'); if(t === 'manege'){ found('manege'); tapFixed(a.f); } if(t === 'barqueP'){ found('barque'); sfx.water(); } if(t === 'barque'){ found('barque'); sfx.water(); }
     if(t === 'baignoire'){ found('bain'); sfx.water(); if(fxState(a.f.id) !== 'm'){ S.fx[fxKey(a.f.id)] = 'm'; drawFixed(a.f); } }
     if(a.f.T.deco){ const dt = a.f.T.t; if(a.pose === 'sleep') found('dodo'); if(a.pose === 'bath'){ found('bain'); sfx.water(); } if(dt === 'trampoline') setTimeout(() => saute(id), 120); delete geste[id]; } }
   else { const f = floorFor(x, y); c.x = f.x; c.y = f.y; c.a = ''; c.pose = f.water ? 'bath' : ''; if(f.water){ found('baignade'); sfx.water(); fx(c.x, c.y - 20, '💦'); } }
@@ -819,7 +917,7 @@ function go(pid){
   if(pid === 'map'){ place = null; ambiance(null); unselect(); stage.innerHTML = `<div id="map">${mapSVG()}<img class="reel" src="houma/reel/carte.webp?v=1" alt="" draggable="false" onerror="this.remove()">${MAP.map(m => `<button class="pl${m[5] ? '' : ' soon'}" data-p="${m[0]}" style="left:${m[1]}%;top:${m[2]}%"><span style="font-size:64px;line-height:1">${m[4]}</span><span class="sign">${m[3]}${m[5] ? '' : ' 🚧'}</span></button>`).join('')}</div>`;
     $('title').innerHTML = `Ma Houma<small>le quartier du Jasmin · choisis un lieu</small>`; bar(); panX = 0; fit(); if(player) say('Le quartier du Jasmin. Choisis un lieu.'); return; }
   unselect(); closeBubble(); if(isRoom(pid)) seedRoom(pid);
-  voix('lieu-' + pid) || say(PLACES[pid].n + ', ' + PLACES[pid].sub); place = pid; ambiance(isRoom(pid) ? 'dar' : pid); S.seen[pid] = 1; if(['e', 's', 'a'].every(h => Object.keys(S.seen).some(k => k.startsWith(h + '-')))) found('maisons'); if(Object.keys(PLACES).filter(k => !isRoom(k)).every(k => S.seen[k])) setTimeout(() => found('voyage'), 800); $('title').innerHTML = `${PLACES[pid].n}<small>${PLACES[pid].sub}</small>`; render(); save(); check();
+  voix('lieu-' + pid) || say(PLACES[pid].n + ', ' + PLACES[pid].sub); place = pid; ambiance(isRoom(pid) ? 'dar' : ({ boulangerie:'cafe', hammam:'dar', port:'plage', fete:'souk' })[pid] || pid); S.seen[pid] = 1; if(['e', 's', 'a'].every(h => Object.keys(S.seen).some(k => k.startsWith(h + '-')))) found('maisons'); if(Object.keys(PLACES).filter(k => !isRoom(k)).every(k => S.seen[k])) setTimeout(() => found('voyage'), 800); $('title').innerHTML = `${PLACES[pid].n}<small>${PLACES[pid].sub}</small>`; render(); save(); check();
 }
 stage.addEventListener('click', e => { const pr = e.target.closest('.porte'); if(pr){ sfx.open(); go(pr.dataset.go); return; } const b = e.target.closest('.pl'); if(!b) return; sfx.tap(); if(PLACES[b.dataset.p]) go(b.dataset.p); else toast('Ce lieu est encore en travaux 🚧 Il arrive bientôt !'); });
 $('bMap').onclick = () => { sfx.tap(); go('map'); };
@@ -1015,6 +1113,10 @@ const KAT_L = [
  ["foin", "le foin", 'ferme', 40, 'sol'],
  ["panier_oeufs", "le panier d’œufs", 'ferme', 55, 'sol']];
 const KAT = Object.fromEntries(KAT_L.filter(k => DIMS[k[0]]).map(([id, n, cat, h, ou]) => [id, { id, n, cat, h, ou }]));
+// 04/12 : les décorations de Noël (houma/lieux/dims.js) : déclarées ici, AVANT la lecture de la sauvegarde, sinon elles disparaissaient au rechargement
+[['sapin_noel', 'le sapin de Noël', 'noel', 300, 'sol'], ['cadeau_r', 'le cadeau rouge', 'noel', 70, 'sol'], ['cadeau_b', 'le cadeau bleu', 'noel', 70, 'sol'],
+ ['bonhomme_neige', 'le bonhomme de neige', 'noel', 190, 'sol'], ['couronne_noel', 'la couronne de Noël', 'noel', 110, 'mur'], ['guirlande_noel', 'la guirlande', 'noel', 70, 'mur']]
+  .forEach(([id, n, cat, h, ou]) => { const dm = (window.HOUMA_NOEL_DIMS || {})[id]; if(dm){ DIMS[id] = dm; KAT[id] = { id, n, cat, h, ou }; } });
 /* Ce que sait faire chaque meuble. Les repères sont en fractions de l'image (x de gauche à droite, y de haut en bas) :
    seats = où s'assoient les hanches, bed = où se couche le personnage, bath = le bain, surf = [x1, x2, y] un dessus où poser des objets,
    act = ce qui se passe quand on le touche, glow = [x, y, rayon] la lumière. */
@@ -1415,5 +1517,6 @@ fit(); loadVoix();
 (async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { S = fresh(); go('map'); await choose(); } window.__houma = { get S(){ return S; }, get place(){ return place; }, go, PLACES, CHARS, DISC, save:saveNow, hit, land }; })();
 </script>
 <script src="houma/ligne.js?v=1"></script>
+<script src="houma/plus.js?v=1"></script>
 </body>
 </html>

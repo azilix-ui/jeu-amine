@@ -381,6 +381,8 @@ const STUDY = { salma:[{ course:'salma-verbes', key:'salma-verbes', name:"L'Atel
 // 22/11 (le papa : « les enfants ne retrouvent pas leurs tickets ») : tous les cours qui donnent des tickets 🎟️ depuis le 16/11
 // n'avaient pas été ajoutés ici. Chaque cours du moteur commun (salma/ollie/cours.js) garde ses tickets dans sa propre clé.
 const plus = (enf, liste) => liste.forEach(([course, name, href]) => STUDY[enf].push({ course, key:course, name, href }));
+// 04/12 : les missions du jour de Ma Houma donnent aussi des tickets (houma:<Prénom>.tickets)
+['essil', 'salma', 'amine'].forEach(e => STUDY[e].push({ course:'houma', key:'houma:' + e[0].toUpperCase() + e.slice(1), name:'Ma Houma (missions)', href:'ma-houma.html' }));
 plus('salma', [['salma-phrases2', 'La Fabrique des Phrases 2', '../salma/fabrique-des-phrases-2.html'], ['salma-doubles', "Les Doubles d'Ollie", '../salma/les-doubles.html'],
   ['salma-futur', 'La Machine du Futur', '../salma/machine-du-futur.html'], ['salma-tables', 'Les Tables du Souk', '../salma/tables-du-souk.html'],
   ...[1, 2, 3, 4, 5].map(n => ['salma-en' + n, 'My First English ' + n, '../salma/first-english-' + n + '.html']),
