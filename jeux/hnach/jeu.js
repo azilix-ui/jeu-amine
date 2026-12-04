@@ -251,8 +251,8 @@ function boucle(t){
     commandes(); G.acc += dt;
     while(G.acc >= CFG.pas){ G.acc -= CFG.pas; pensent(G.W, CFG.pas); pas(G.W, CFG.pas); evenements(); renaissances(); if(!G || G.fini) break; }
   }
-  if(G) dessine(dt);
-  if(G && t - hudT > 250){ hudT = t; hud(); }
+  try{ if(G) dessine(dt); if(G && t - hudT > 250){ hudT = t; hud(); } }
+  catch(e){ if(!G.errDessin){ G.errDessin = 1; window.__hnachNote && __hnachNote('dessin : ' + e.message, e.stack); } }
 }
 function renaissances(){
   const W_ = G.W, M = MODES[G.mode];
@@ -504,7 +504,7 @@ $('son').onclick = () => { sonOn = !sonOn; store.set('hnach-son', sonOn); bouton
 /* ---------- les boutons du menu ---------- */
 $('who').onclick = () => choisir();
 document.querySelectorAll('.mode').forEach(b => b.onclick = () => { mode = b.dataset.m; store.set('hnach-mode', mode); SON.tap(); menu(); });
-$('jouer').onclick = async () => { if(!joueur && !(await choisir())) return; nouvellePartie(); };
+$('jouer').onclick = async () => { if(!joueur && !(await choisir())) return; try{ nouvellePartie(); }catch(e){ window.__hnachNote && __hnachNote('départ : ' + e.message, e.stack); } };
 $('langue').onclick = () => { langue = langue === 'ar' ? 'fr' : langue === 'fr' ? 'off' : 'ar'; store.set('hnach-langue', langue); boutonLangue(); dit('go', '', true); };
 
 // pour les tests

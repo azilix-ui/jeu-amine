@@ -174,7 +174,16 @@ body.souris #joy, body.souris #boost{ display:none; }
 </div>
 <div id="modal"><div class="carte" id="modalC"></div></div>
 
+<script>
+/* 04/12 : si quelque chose plante (une tablette), on le montre et on le note sur le serveur (même carnet que Mechmoum : /reseau/api/erreur) */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Hnach : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'hnach : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  window.__hnachNote = note; setTimeout(function(){ if(!window.__hnach) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
 <script src="../famille.js"></script>
-<script type="module" src="hnach/jeu.js?v=1"></script>
+<script type="module" src="hnach/jeu.js?v=2"></script>
 </body>
 </html>
