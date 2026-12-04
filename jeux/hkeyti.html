@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#2a1250">
+<title>Hkeyti · حكايتي · mon histoire</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%AC%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@700;800&family=Aref+Ruqaa:wght@700&display=swap">
+<style>
+/* Hkeyti (حكايتي, « mon histoire »), 04/12 : d'après le cahier des charges du papa « Chibi Story Studio » (genre Gacha Life, rien de ses images ni de son nom).
+   On crée ses personnages (la famille en vrai, ses 14 tenues, ses poses, des accessoires ; les gens des autres jeux du site),
+   on compose des scènes (décors, objets de Ma Houma, bulles), on en fait des histoires qu'on regarde avec les voix, on exporte en image ou en planche de BD.
+   Les gemmes se gagnent dans 3 petits jeux ; la boutique et le coffre surprise ouvrent des décors, des objets, des personnages et des accessoires.
+   Code : hkeyti/regles.js (testé en Node : docs/hkeyti/test-regles.mjs), hkeyti/donnees.js (fabriqué par docs/hkeyti/donnees.py), hkeyti/jeu.js.
+   Images ComfyUI : hkeyti/img/ (docs/hkeyti/build_images.py). Les personnages de la famille viennent de Ma Houma (houma/c-, g-, s-). */
+:root{ --nuit:#2a1250; --rose:#ff5d8f; --or:#ffc94a; --menthe:#3fd6b0; --ciel:#55b8ff; --carte:rgba(255,255,255,.96); --encre:#2a1a3d; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:var(--nuit); font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; }
+.ecran{ position:fixed; inset:0; display:none; }
+.ecran.on{ display:flex; flex-direction:column; }
+.defile{ overflow:auto; -webkit-overflow-scrolling:touch; touch-action:pan-y; }
+.btn{ min-height:52px; min-width:52px; border-radius:16px; padding:8px 16px; font-weight:800; font-size:18px; background:#fff; color:var(--encre); box-shadow:0 4px 0 rgba(0,0,0,.25); display:inline-flex; align-items:center; justify-content:center; gap:8px; }
+.btn:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+.btn.rose{ background:var(--rose); color:#fff; } .btn.or{ background:var(--or); } .btn.menthe{ background:var(--menthe); } .btn.ciel{ background:var(--ciel); color:#fff; }
+.btn.petit{ min-height:48px; font-size:16px; padding:6px 12px; }
+.btn:disabled{ opacity:.4; }
+.gemmes{ background:rgba(0,0,0,.35); color:#fff; border-radius:999px; padding:6px 14px 6px 8px; font-weight:800; font-size:20px; display:inline-flex; align-items:center; gap:6px; min-height:48px; }
+.gemmes img{ width:36px; height:36px; }
+
+/* l'accueil */
+#accueil{ background:#2a1250 url(hkeyti/img/menu.webp) center/cover; }
+@media (orientation:portrait){ #accueil{ background-image:url(hkeyti/img/menu_p.webp); } }
+#accueil::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, rgba(42,18,80,.1) 30%, rgba(42,18,80,.85)); pointer-events:none; }
+.boite{ position:relative; width:100%; max-width:980px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom)); }
+.haut{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.haut .esp{ flex:1; }
+.joueur{ display:inline-flex; align-items:center; gap:8px; background:rgba(255,255,255,.9); border-radius:999px; padding:4px 14px 4px 4px; font-weight:800; min-height:48px; }
+.joueur img{ width:40px; height:40px; border-radius:50%; object-fit:cover; background:#eee; }
+.titre{ text-align:center; margin:4px 0 0; }
+.titre img{ width:min(520px, 70vw); height:auto; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+.titre .fr{ font-family:'Baloo 2', sans-serif; font-weight:800; color:#fff; font-size:clamp(22px, 3.6vw, 32px); margin-top:-6px; text-shadow:0 3px 8px rgba(0,0,0,.7); }
+.menu{ display:grid; grid-template-columns:repeat(3, 1fr); gap:14px; margin-top:16px; }
+.tuile{ background:var(--carte); border-radius:24px; padding:14px; text-align:left; box-shadow:0 6px 0 rgba(0,0,0,.25); min-height:120px; display:flex; flex-direction:column; gap:4px; }
+.tuile b{ font-family:'Baloo 2', sans-serif; font-size:24px; line-height:1.1; } .tuile span{ font-size:15px; color:#5b4b6e; } .tuile i{ font-style:normal; font-size:40px; }
+.tuile.grande{ grid-column:span 2; background:linear-gradient(135deg, #ff5d8f, #ffb347); color:#fff; } .tuile.grande span{ color:#fff3; color:rgba(255,255,255,.92); }
+@media (max-width:700px){ .menu{ grid-template-columns:1fr 1fr; } .tuile.grande{ grid-column:span 2; } }
+
+/* les écrans en carte */
+.page{ background:linear-gradient(180deg, #3b1d6e, #2a1250); }
+.page h2{ font-family:'Baloo 2', sans-serif; color:#fff; margin:0; font-size:28px; }
+.carte{ background:var(--carte); border-radius:22px; padding:14px; box-shadow:0 6px 0 rgba(0,0,0,.25); margin-top:12px; }
+.carte h3{ margin:0 0 8px; font-family:'Baloo 2', sans-serif; font-size:21px; }
+.grille{ display:grid; grid-template-columns:repeat(auto-fill, minmax(130px, 1fr)); gap:10px; }
+.case{ background:#f4eefa; border-radius:16px; padding:6px; min-height:120px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; gap:4px; font-weight:800; font-size:14px; text-align:center; position:relative; box-shadow:inset 0 0 0 2px transparent; }
+.case.on{ box-shadow:inset 0 0 0 4px var(--rose); background:#ffe6ef; }
+.case canvas, .case img{ max-width:100%; }
+.case .prix{ position:absolute; top:6px; right:6px; background:var(--nuit); color:#fff; border-radius:999px; padding:2px 8px; font-size:13px; }
+.case.ferme{ opacity:.55; }
+.case.ferme::after{ content:'🔒'; position:absolute; top:6px; left:8px; font-size:20px; }
+.choix{ display:flex; gap:8px; flex-wrap:wrap; }
+.puce{ min-height:48px; padding:6px 14px; border-radius:999px; background:#f1e9fb; font-weight:800; font-size:16px; display:inline-flex; align-items:center; gap:6px; }
+.puce.on{ background:var(--rose); color:#fff; }
+.puce.ferme{ opacity:.5; }
+input[type=text], textarea{ font:inherit; font-size:20px; border-radius:14px; border:3px solid #d9c8ef; padding:10px 12px; width:100%; color:var(--encre); user-select:text; -webkit-user-select:text; }
+textarea{ min-height:110px; resize:vertical; }
+.createur{ display:grid; grid-template-columns:minmax(220px, 34%) 1fr; gap:14px; align-items:start; }
+.createur .apercu{ background:radial-gradient(circle at 50% 30%, #fff, #efe4fb); border-radius:22px; display:flex; align-items:center; justify-content:center; position:sticky; top:0; }
+.createur .apercu canvas{ width:100%; height:auto; }
+@media (orientation:portrait){ .createur{ grid-template-columns:1fr; } .createur .apercu canvas{ max-height:38vh; width:auto; } }
+.lab{ font-weight:800; margin:12px 0 6px; color:#5b4b6e; }
+
+/* le studio */
+#studio{ background:#1d0d38; }
+.barre{ display:flex; align-items:center; gap:8px; padding:calc(6px + env(safe-area-inset-top)) 10px 6px; background:#2a1250; color:#fff; flex-wrap:wrap; }
+.barre .titreH{ font-family:'Baloo 2', sans-serif; font-weight:800; font-size:20px; flex:1; min-width:120px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.corps{ flex:1; display:grid; grid-template-columns:300px 1fr; min-height:0; }
+.tiroir{ background:#fff; display:flex; flex-direction:column; min-height:0; }
+.onglets{ display:flex; gap:4px; padding:6px; background:#f1e9fb; }
+.onglets button{ flex:1; min-height:52px; border-radius:12px; font-weight:800; font-size:14px; display:flex; flex-direction:column; align-items:center; line-height:1.05; }
+.onglets button b{ font-size:22px; } .onglets button.on{ background:var(--rose); color:#fff; }
+#tiroirC{ flex:1; overflow:auto; padding:8px; touch-action:pan-y; }
+#tiroirC .grille{ grid-template-columns:repeat(auto-fill, minmax(84px, 1fr)); gap:6px; }
+#tiroirC .case{ min-height:92px; font-size:12px; }
+.scene{ position:relative; display:flex; align-items:center; justify-content:center; min-height:0; min-width:0; padding:8px; }
+#cv{ background:#000; border-radius:10px; box-shadow:0 8px 30px rgba(0,0,0,.5); touch-action:none; max-width:100%; max-height:100%; }
+#outils{ position:absolute; left:50%; bottom:10px; transform:translateX(-50%); display:none; gap:4px; background:rgba(255,255,255,.97); border-radius:18px; padding:5px; box-shadow:0 6px 20px rgba(0,0,0,.4); flex-wrap:wrap; justify-content:center; max-width:calc(100% - 16px); }
+#outils.on{ display:flex; }
+#outils button{ min-width:50px; min-height:50px; border-radius:12px; font-size:22px; background:#f4eefa; }
+.bande{ display:flex; gap:8px; padding:8px 10px calc(8px + env(safe-area-inset-bottom)); background:#2a1250; overflow-x:auto; touch-action:pan-x; align-items:center; }
+.vign{ flex:none; position:relative; border-radius:10px; overflow:hidden; box-shadow:0 0 0 3px transparent; background:#000; }
+.vign.on{ box-shadow:0 0 0 4px var(--or); }
+.vign canvas{ display:block; height:64px; width:auto; }
+.vign span{ position:absolute; left:4px; top:2px; color:#fff; font-weight:800; text-shadow:0 1px 3px #000; font-size:14px; }
+@media (orientation:portrait){ .corps{ grid-template-columns:1fr; grid-template-rows:auto 1fr; } .tiroir{ order:2; } .scene{ order:1; } #tiroirC .grille{ grid-template-columns:repeat(auto-fill, minmax(78px, 1fr)); } }
+
+/* les fenêtres */
+#modal{ position:fixed; inset:0; background:rgba(20,8,40,.6); display:none; align-items:center; justify-content:center; z-index:20; padding:16px; }
+#modal.on{ display:flex; }
+#modalC{ max-width:640px; width:100%; max-height:92vh; overflow:auto; touch-action:pan-y; }
+#lecture{ background:#000; z-index:15; }
+#lecture canvas{ margin:auto; display:block; max-width:100vw; max-height:100vh; }
+#lecture .fermer{ position:absolute; top:calc(10px + env(safe-area-inset-top)); right:12px; }
+#lecture .suite{ position:absolute; bottom:calc(14px + env(safe-area-inset-bottom)); right:14px; }
+#toast{ position:fixed; left:50%; top:calc(14px + env(safe-area-inset-top)); transform:translateX(-50%) translateY(-120%); background:#fff; border-radius:18px; padding:10px 18px; font-weight:800; font-size:18px; box-shadow:0 6px 20px rgba(0,0,0,.35); z-index:30; transition:transform .3s; max-width:90vw; text-align:center; }
+#toast.on{ transform:translateX(-50%) translateY(0); }
+/* les petits jeux */
+#jeu{ background:linear-gradient(180deg, #ffe9c7, #ffd0e0); z-index:12; }
+#jeuC{ flex:1; position:relative; min-height:0; }
+.memo{ display:grid; gap:10px; padding:12px; max-width:900px; margin:0 auto; height:100%; align-content:center; }
+.carteM{ aspect-ratio:3/4; border-radius:16px; position:relative; perspective:600px; }
+.carteM > div{ position:absolute; inset:0; border-radius:16px; backface-visibility:hidden; -webkit-backface-visibility:hidden; transition:transform .35s; box-shadow:0 4px 0 rgba(0,0,0,.2); }
+.carteM .dos{ background:linear-gradient(135deg, #7a3cc4, #ff5d8f); display:flex; align-items:center; justify-content:center; color:#ffd; font-family:'Aref Ruqaa', serif; font-size:34px; }
+.carteM .face{ background:#fff center/contain no-repeat; transform:rotateY(180deg); }
+.carteM.vue .dos{ transform:rotateY(180deg); } .carteM.vue .face{ transform:rotateY(0); }
+.carteM.ok .face{ box-shadow:0 0 0 4px var(--menthe); }
+#jeuCv{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.coffreA{ width:200px; height:auto; animation:secoue .5s infinite; }
+@keyframes secoue{ 0%,100%{ transform:rotate(0); } 25%{ transform:rotate(-6deg); } 75%{ transform:rotate(6deg); } }
+@media (prefers-reduced-motion:reduce){ .coffreA{ animation:none; } .carteM > div{ transition:none; } }
+.rare-commun{ color:#5b4b6e; } .rare-rare{ color:#1e7bd6; } .rare-epique{ color:#9b30d9; } .rare-legendaire{ color:#d08b00; }
+</style>
+</head>
+<body>
+<section class="ecran on" id="accueil"><div class="boite defile" style="height:100%">
+  <div class="haut"><a class="btn petit" href="/" aria-label="Retour à l'accueil">🏠</a><button class="joueur" id="bJoueur"><img alt=""><span>Qui joue ?</span></button><span class="esp"></span><span class="gemmes" id="gem1"><img src="hkeyti/img/gemme.webp" alt=""><b>0</b></span><button class="btn petit" id="bReglages" aria-label="Réglages">⚙️</button></div>
+  <div class="titre"><img src="hkeyti/img/titre_or.webp" alt="حكايتي"><div class="fr">Hkeyti · mon histoire</div></div>
+  <div class="menu">
+    <button class="tuile grande" data-va="histoires"><i>🎬</i><b>Mes histoires</b><span>Choisis un décor, place tes personnages, fais-les parler !</span></button>
+    <button class="tuile" data-va="persos"><i>🎭</i><b>Mes personnages</b><span>Tenues, poses, accessoires</span></button>
+    <button class="tuile" data-va="jeux"><i>🎲</i><b>Petits jeux</b><span>Gagne des gemmes</span></button>
+    <button class="tuile" data-va="boutique"><i>🛍️</i><b>Boutique</b><span>Décors, gens, objets</span></button>
+    <button class="tuile" data-va="coffre" id="tCoffre"><i>🎁</i><b>Coffre surprise</b><span>20 gemmes</span></button>
+  </div>
+</div></section>
+
+<section class="ecran page" id="persos"><div class="boite defile" style="height:100%"><div class="haut"><button class="btn petit" data-va="accueil">⬅️</button><h2>🎭 Mes personnages</h2><span class="esp"></span><span class="gemmes"><img src="hkeyti/img/gemme.webp" alt=""><b>0</b></span></div><div id="persosC"></div></div></section>
+
+<section class="ecran page" id="histoires"><div class="boite defile" style="height:100%"><div class="haut"><button class="btn petit" data-va="accueil">⬅️</button><h2>🎬 Mes histoires</h2><span class="esp"></span></div><div id="histoiresC"></div></div></section>
+
+<section class="ecran page" id="boutique"><div class="boite defile" style="height:100%"><div class="haut"><button class="btn petit" data-va="accueil">⬅️</button><h2>🛍️ La boutique</h2><span class="esp"></span><span class="gemmes"><img src="hkeyti/img/gemme.webp" alt=""><b>0</b></span></div><div id="boutiqueC"></div></div></section>
+
+<section class="ecran page" id="jeux"><div class="boite defile" style="height:100%"><div class="haut"><button class="btn petit" data-va="accueil">⬅️</button><h2>🎲 Petits jeux</h2><span class="esp"></span><span class="gemmes"><img src="hkeyti/img/gemme.webp" alt=""><b>0</b></span></div><div id="jeuxC"></div></div></section>
+
+<section class="ecran" id="studio">
+  <div class="barre"><button class="btn petit" id="sRetour" aria-label="Retour">⬅️</button><button class="titreH" id="sTitre">Mon histoire</button>
+    <button class="btn petit" id="sAnnule" aria-label="Annuler">↩️</button><button class="btn petit" id="sRetablit" aria-label="Rétablir">↪️</button>
+    <button class="btn petit or" id="sRegarde">▶️ Regarder</button><button class="btn petit" id="sPhoto" aria-label="Exporter l'image">📷</button><button class="btn petit" id="sBD" aria-label="Planche de BD">🖼️</button></div>
+  <div class="corps">
+    <div class="tiroir"><div class="onglets"><button data-o="decors" class="on"><b>🏞️</b>Décors</button><button data-o="gens"><b>🧍</b>Gens</button><button data-o="objets"><b>🪑</b>Objets</button><button data-o="bulles"><b>💬</b>Bulles</button></div><div id="tiroirC"></div></div>
+    <div class="scene" id="sceneZ"><canvas id="cv" width="1600" height="900"></canvas><div id="outils"></div></div>
+  </div>
+  <div class="bande" id="bande"></div>
+</section>
+
+<section class="ecran" id="lecture"><canvas id="lcv"></canvas><button class="btn petit fermer" id="lFerme">✖️</button><button class="btn rose suite" id="lSuite">Suite ▶️</button></section>
+<section class="ecran" id="jeu"><div class="barre"><button class="btn petit" id="jRetour">⬅️</button><span class="titreH" id="jTitre"></span><span class="gemmes" id="jInfo"></span></div><div id="jeuC"></div></section>
+
+<div id="modal"><div class="carte" id="modalC"></div></div>
+<div id="toast"></div>
+
+<script>
+/* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur (même carnet que Mechmoum) */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Hkeyti : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'hkeyti : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__hkeyti) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script src="houma/corps.js"></script>
+<script src="houma/gestes.js"></script>
+<script src="houma/assis.js"></script>
+<script src="maison/catalogue.js"></script>
+<script src="houma/farceurs/dims.js"></script>
+<script src="../famille.js"></script>
+<script type="module" src="hkeyti/jeu.js?v=1"></script>
+</body>
+</html>
