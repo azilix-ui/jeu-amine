@@ -1,0 +1,22 @@
+# Hnach (حنش) : les images ComfyUI (FLUX.2 klein). [id, largeur, hauteur, prompt, fond] ; fond : None (décor), 'g' vert, 'b' bleu
+P = [
+ ['sol_medina', 1024, 1024, 'Seamless flat texture photo, top-down view of a dark midnight-blue Tunisian zellige mosaic floor at night, small geometric star and hexagon tiles in deep navy, teal and a little gold, softly lit, dark and low contrast, no shadows, uniform', None],
+ ['sol_tozeur', 1024, 1024, 'Seamless flat texture photo, top-down view of dark green palm fronds and grass on sandy ground in an oasis at night, deep green and dark olive, low contrast, dark, uniform', None],
+ ['sol_sahara', 1024, 1024, 'Seamless flat texture photo, top-down view of fine Sahara sand ripples at night under moonlight, deep indigo and violet tint, dark, low contrast, uniform', None],
+ ['menu', 1344, 768, 'A magical Tunisian medina courtyard at night, blue zellige floor, glowing brass lanterns, white walls with blue doors, a long friendly glowing rainbow snake made of light winding across the floor, dreamy, children illustration feeling but photorealistic, no text', None],
+ ['menu_p', 768, 1344, 'A magical Tunisian medina courtyard at night seen from above, blue zellige floor, glowing brass lanterns, a long friendly glowing rainbow snake made of light winding across the floor, dreamy, photorealistic, no text', None],
+ ['b_aimant', 640, 640, 'a big shiny red and silver horseshoe magnet', 'g'],
+ ['b_bouclier', 640, 640, 'a round shiny brass shield engraved with Tunisian star patterns', 'g'],
+ ['b_the', 640, 640, 'a small Tunisian glass of hot mint tea with fresh mint leaves and pine nuts', 'b'],
+ ['b_harissa', 640, 640, 'a big glossy red chili pepper with a tiny flame on its tip', 'g'],
+ ['b_pasteque', 640, 640, 'a juicy slice of red watermelon with black seeds and green rind', 'b'],
+ ['b_ballon', 640, 640, 'a shiny red party balloon with a curly white string', 'g'],
+ ['b_bonbons', 640, 640, 'a small pile of colourful round candies and lollipops', 'g'],
+ ['b_escargot', 640, 640, 'a cute small snail with a brown spiral shell', 'b'],
+ ['b_feux', 640, 640, 'a colourful firework rocket with golden sparkles', 'g'],
+ ['b_chameau', 640, 640, 'a cute small toy camel figurine wearing a red chechia hat', 'g'],
+ ['a_couronne', 640, 640, 'a small shiny golden crown with red jewels', 'g'],
+ ['a_bonnet', 640, 640, 'a red and white Christmas santa hat', 'g'],
+ ['a_noeud', 640, 640, 'a big blue polka dot bow tie', 'g'],
+ ['a_casquette', 640, 640, 'a small orange baseball cap', 'g'],
+]

@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1230">
+<title>Hnach · حنش · le serpent lumineux</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%8D%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Hnach (حنش, « le serpent » en tunisien), 04/12 : d'après le cahier des charges du papa « Neon Serpents » (genre Slither.io).
+   Un serpent lumineux dans l'arène ronde de la médina la nuit : il mange les perles, grandit, fonce, et fait tomber les autres.
+   4 modes : Classique (une vie), Rigolo (10 bonus drôles), Tempête (l'arène rétrécit, le dernier gagne), Équipes (bleus contre rouges).
+   Serpent à personnaliser (8 couleurs, motif, yeux, accessoires gagnés par niveau), XP et niveaux, missions du jour, trophées.
+   Code : hnach/regles.js (règles, testées en Node : docs/hnach/test-regles.mjs), ia.js (la machine), jeu.js (dessin, commandes, menus).
+   Images ComfyUI : hnach/img/ (docs/hnach/build_images.py). */
+:root{ --nuit:#0b1230; --bleu:#3fa7ff; --or:#ffd23f; --rose:#ff4d6d; --vert:#7bd84a; --ombre:0 4px 0 rgba(0,0,0,.35); }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:#05070f; font-family:Nunito, system-ui, sans-serif; color:#eef3ff; touch-action:none; user-select:none; -webkit-user-select:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; }
+#cv{ position:fixed; inset:0; width:100%; height:100%; display:block; }
+.ecran{ position:fixed; inset:0; display:none; overflow:auto; touch-action:pan-y; z-index:2; }
+.ecran.on{ display:block; }
+#menu{ background:#0b1230 url(hnach/img/menu.webp) center/cover; }
+@media (orientation:portrait){ #menu{ background-image:url(hnach/img/menu_p.webp); } }
+#menu::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(5,8,25,.15), rgba(5,8,25,.75)); pointer-events:none; }
+.boite{ position:relative; max-width:860px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 30px; }
+.haut{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.pill{ background:rgba(255,255,255,.12); border:2px solid rgba(255,255,255,.25); color:#fff; border-radius:999px; padding:8px 16px; font-weight:800; min-height:48px; display:inline-flex; align-items:center; gap:8px; text-decoration:none; backdrop-filter:blur(4px); -webkit-backdrop-filter:blur(4px); }
+.pill img{ width:32px; height:32px; border-radius:50%; object-fit:cover; }
+.pill.on{ background:var(--bleu); border-color:#bfe2ff; box-shadow:0 0 16px rgba(63,167,255,.7); }
+.pill.ferme{ opacity:.55; }
+h1{ font-family:'Lalezar', 'Baloo 2', sans-serif; font-size:clamp(64px, 15vw, 120px); line-height:.85; margin:20px 0 0; color:#fff; letter-spacing:2px;
+  text-shadow:0 0 18px #3fa7ff, 0 0 40px #b15cff, 0 4px 0 #1b1b5f; }
+h1 small{ font-family:'Baloo 2', sans-serif; display:block; margin-top:10px; font-size:.34em; color:var(--or); text-shadow:0 0 12px #ff9f1c; letter-spacing:0; }
+.sous{ color:#fff; font-size:20px; margin:8px 0 16px; text-shadow:0 2px 8px rgba(0,0,0,.8); }
+.carte{ background:rgba(12,18,52,.86); border:2px solid rgba(120,170,255,.35); border-radius:22px; padding:16px; box-shadow:0 8px 24px rgba(0,0,0,.4); margin-bottom:14px; }
+.carte h2{ font-family:'Baloo 2', sans-serif; margin:0 0 10px; font-size:24px; color:#fff; }
+#niveau{ min-width:180px; font-size:15px; }
+#niveau .barre{ width:160px; }
+.modes{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+.mode{ background:rgba(255,255,255,.06); border-radius:18px; padding:14px; text-align:left; box-shadow:inset 0 0 0 2px rgba(255,255,255,.18); min-height:104px; }
+.mode b{ display:block; font-family:'Baloo 2', sans-serif; font-size:24px; }
+.mode span{ font-size:15px; color:#c6d4ff; }
+.mode.on{ box-shadow:inset 0 0 0 3px var(--or), 0 0 22px rgba(255,210,63,.45); background:rgba(255,210,63,.12); }
+.grand{ display:block; width:100%; margin-top:12px; background:linear-gradient(135deg, #ff4d6d, #ff9f1c); color:#fff; font-family:'Baloo 2', sans-serif; font-size:32px; border-radius:20px; padding:12px; box-shadow:0 6px 0 #8a1e30, 0 0 26px rgba(255,120,80,.5); }
+.apercu{ display:flex; align-items:center; gap:12px; }
+.apercu canvas{ width:100%; max-width:520px; height:auto; aspect-ratio:520/160; flex:none; }
+.lab{ margin:12px 0 6px; font-weight:800; font-size:15px; color:#c6d4ff; }
+.bande{ display:flex; gap:6px; flex-wrap:wrap; }
+.bande button{ width:48px; height:48px; border-radius:50%; box-shadow:inset 0 0 0 3px rgba(255,255,255,.6); position:relative; }
+.bande button::after{ content:'✕'; position:absolute; right:-2px; top:-4px; font-size:13px; background:#0b1230; border-radius:50%; width:18px; height:18px; line-height:18px; }
+.palette{ display:grid; grid-template-columns:repeat(auto-fill, minmax(48px, 1fr)); gap:6px; margin-top:8px; }
+.palette button{ height:48px; border-radius:14px; box-shadow:inset 0 0 0 2px rgba(255,255,255,.3); }
+.choix{ display:flex; flex-wrap:wrap; gap:8px; }
+.missions{ list-style:none; margin:0; padding:0; display:grid; gap:6px; }
+.missions li{ display:flex; align-items:center; gap:10px; background:rgba(255,255,255,.06); border-radius:14px; padding:8px 10px; }
+.missions li .e{ font-size:26px; }
+.missions li span{ flex:1; font-size:16px; }
+.missions li b{ font-size:14px; color:var(--or); white-space:nowrap; }
+.missions li.ok b{ color:var(--vert); }
+.barre{ height:8px; border-radius:6px; background:rgba(255,255,255,.15); margin-top:4px; overflow:hidden; }
+.barre i{ display:block; height:100%; background:linear-gradient(90deg, #3fa7ff, #b15cff); }
+.trophees{ display:grid; grid-template-columns:repeat(auto-fill, minmax(118px, 1fr)); gap:8px; }
+.tr{ background:rgba(255,255,255,.05); border-radius:14px; padding:8px; text-align:center; font-size:30px; filter:grayscale(1); opacity:.45; }
+.tr small{ display:block; font-size:12px; font-weight:800; }
+.tr.ok{ filter:none; opacity:1; box-shadow:inset 0 0 0 2px var(--or); }
+.regles{ margin:0; padding-left:20px; line-height:1.55; font-size:17px; }
+.records{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; }
+.records ol{ margin:0; padding-left:22px; font-size:16px; line-height:1.6; }
+.records h3{ margin:0 0 4px; font-size:16px; }
+.none{ color:#9aa8d6; margin:0; }
+/* pendant la partie */
+#hud{ position:fixed; inset:0; pointer-events:none; display:none; z-index:1; }
+body.jeu #hud{ display:block; }
+.coin{ position:absolute; display:flex; gap:8px; align-items:flex-start; }
+.coin.hg{ left:calc(10px + env(safe-area-inset-left)); top:calc(10px + env(safe-area-inset-top)); flex-wrap:wrap; max-width:52vw; }
+.coin.hd{ right:calc(10px + env(safe-area-inset-right)); top:calc(10px + env(safe-area-inset-top)); }
+.tag{ background:rgba(8,12,40,.72); border:1px solid rgba(120,170,255,.35); color:#fff; border-radius:14px; padding:4px 12px; font-weight:800; text-align:center; }
+.tag small{ display:block; font-size:11px; opacity:.8; }
+#score{ font-family:'Baloo 2', sans-serif; font-size:28px; color:var(--or); line-height:1.1; }
+#record{ font-family:'Baloo 2', sans-serif; font-size:20px; line-height:1.2; }
+#info{ font-size:16px; padding:8px 12px; align-self:center; }
+#effet{ display:flex; align-items:center; gap:6px; font-size:16px; padding:4px 10px; }
+#effet img{ width:34px; height:34px; object-fit:contain; }
+#effet b{ color:var(--or); font-size:20px; }
+#pause, #son{ pointer-events:auto; width:52px; height:52px; border-radius:50%; background:rgba(8,12,40,.75); border:2px solid rgba(255,255,255,.3); font-size:22px; }
+#top{ background:rgba(8,12,40,.65); border:1px solid rgba(120,170,255,.3); border-radius:14px; padding:6px 10px; min-width:170px; font-size:14px; }
+#top div{ display:flex; align-items:center; gap:6px; padding:1px 0; }
+#top i{ font-style:normal; opacity:.7; width:18px; }
+#top b{ margin-left:auto; padding-left:8px; }
+#top .moi{ color:var(--or); }
+#top .eqs{ display:flex; gap:10px; justify-content:space-between; font-size:17px; font-weight:800; padding-bottom:4px; border-bottom:1px solid rgba(255,255,255,.2); margin-bottom:3px; }
+#carte{ position:absolute; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); width:120px; height:120px; border-radius:50%; }
+#msg{ position:absolute; left:50%; top:18%; transform:translate(-50%, 0) scale(.9); background:rgba(8,12,40,.88); border:2px solid rgba(255,210,63,.5); color:#fff; font-family:'Baloo 2', sans-serif; font-size:24px; padding:8px 20px; border-radius:18px; opacity:0; transition:opacity .25s, transform .25s; max-width:92vw; text-align:center; }
+#msg.on{ opacity:1; transform:translate(-50%, 0) scale(1); }
+#joy{ position:absolute; left:calc(40px + env(safe-area-inset-left)); bottom:calc(40px + env(safe-area-inset-bottom)); width:140px; height:140px; border-radius:50%; border:3px solid rgba(160,200,255,.45); background:rgba(63,167,255,.10); opacity:.6; }
+#joy.on{ opacity:1; }
+#joy i{ position:absolute; left:50%; top:50%; width:58px; height:58px; margin:-29px 0 0 -29px; border-radius:50%; background:rgba(200,225,255,.85); box-shadow:0 0 14px rgba(63,167,255,.8); }
+#boost{ pointer-events:auto; position:absolute; right:calc(30px + env(safe-area-inset-right)); bottom:calc(36px + env(safe-area-inset-bottom)); width:108px; height:108px; border-radius:50%; background:radial-gradient(circle at 35% 30%, #ffe37a, #ff9f1c 55%, #d2461c); color:#fff; font-family:'Baloo 2', sans-serif; font-size:22px; box-shadow:0 6px 0 #7a2c0c, 0 0 24px rgba(255,170,60,.6); }
+#boost.on{ transform:translateY(4px) scale(.96); box-shadow:0 2px 0 #7a2c0c, 0 0 40px #ffb347; }
+#boost.vide{ filter:grayscale(.8); opacity:.6; }
+body.souris #joy, body.souris #boost{ display:none; }
+#aide{ position:absolute; left:50%; bottom:calc(140px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(8,12,40,.8); color:#fff; padding:8px 16px; border-radius:16px; font-size:16px; transition:opacity .6s; text-align:center; max-width:70vw; }
+/* fenêtres */
+#modal{ position:fixed; inset:0; background:rgba(3,5,18,.6); display:none; align-items:center; justify-content:center; padding:16px; z-index:5; }
+#modal.on{ display:flex; }
+#modalC{ max-width:500px; width:100%; text-align:center; max-height:92vh; overflow:auto; }
+#modal h2{ font-size:30px; }
+.res{ display:grid; grid-template-columns:auto auto; gap:6px 18px; justify-content:center; font-size:18px; margin:10px 0; text-align:left; }
+.res b{ text-align:right; color:var(--or); }
+.ok{ margin:4px 0; font-weight:800; color:var(--vert); }
+.rang{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+.rang .pill.go{ background:linear-gradient(135deg, #ff4d6d, #ff9f1c); border-color:transparent; }
+.nouveau{ background:rgba(255,210,63,.15); border:1px solid rgba(255,210,63,.5); border-radius:14px; padding:8px; margin:6px 0; font-weight:800; }
+@media (max-width:600px){ .modes{ grid-template-columns:1fr; } .records{ grid-template-columns:1fr; } #top{ min-width:130px; font-size:12px; } #carte{ width:92px; height:92px; } }
+@media (prefers-reduced-motion:reduce){ #msg{ transition:none; } }
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+
+<section class="ecran on" id="menu"><div class="boite">
+  <div class="haut"><a class="pill" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button><div class="pill" id="niveau"></div><button class="pill" id="langue" aria-label="Langue du commentaire">🗣️ العربية</button><a class="pill" href="serpent-arene.html">🐍 L'Arène</a></div>
+  <h1>حنش<small>Hnach · le serpent lumineux</small></h1>
+  <p class="sous">Brille dans la médina la nuit : mange les perles, deviens le plus grand serpent… et fais rire tout le monde avec les bonus !</p>
+  <div class="carte">
+    <div class="modes">
+      <button class="mode" data-m="classique"><b>🌙 Classique</b><span>18 serpents dans la grande arène. Une seule vie : deviens le plus grand !</span></button>
+      <button class="mode" data-m="rigolo"><b>🎪 Rigolo</b><span>4 minutes de bonus drôles : ballon, chameau glouton, escargot, harissa… On repart si on tombe.</span></button>
+      <button class="mode" data-m="tempete"><b>🌪️ La tempête</b><span>La tempête de sable rétrécit l'arène. Le dernier serpent debout gagne !</span></button>
+      <button class="mode" data-m="equipes"><b>👫 Équipes</b><span>Les bleus contre les rouges. Tes amis ne te font pas tomber. 4 minutes.</span></button>
+    </div>
+    <button class="grand" id="jouer">▶ Jouer</button>
+  </div>
+  <div class="carte"><h2>🎨 Mon serpent</h2>
+    <div class="apercu"><canvas id="apercu" width="520" height="160"></canvas></div>
+    <div id="ed"></div>
+    <p class="lab">L'arène</p><div class="choix" id="themes"></div>
+  </div>
+  <div class="carte"><h2>📋 Les missions du jour</h2><ul class="missions" id="missions"><li>Choisis d'abord qui joue.</li></ul></div>
+  <div class="carte"><h2>🏆 Mes trophées</h2><div class="trophees" id="trophees"></div></div>
+  <div class="carte"><h2>Comment jouer</h2><ul class="regles">
+    <li><b>Tablette</b> : pose le doigt à gauche et glisse pour diriger, le bouton <b>BOOST</b> à droite pour foncer.</li>
+    <li><b>Ordinateur</b> : la souris (clic = boost) ou les flèches (Espace = boost) ; P ou Échap pour la pause.</li>
+    <li>Mange les <b>perles</b> pour grandir. Le boost va plus vite mais te fait maigrir un peu.</li>
+    <li>Si ta tête touche le <b>corps d'un autre serpent</b>, tu tombes et tu deviens des perles. Deux têtes qui se cognent : les deux tombent. Ton propre corps ne fait rien.</li>
+    <li>Fais passer ta tête <b>devant</b> un autre serpent : s'il te touche, c'est lui qui tombe !</li>
+    <li>Ne touche pas le <b>bord lumineux</b> de l'arène (ni la tempête de sable).</li>
+    <li>Gagne de l'<b>XP</b> à chaque partie : les niveaux ouvrent les chapeaux de ton serpent.</li>
+  </ul></div>
+  <div class="carte"><h2>🏅 Records de la famille</h2><div class="records"><div><h3>🌙 Classique</h3><ol id="recC"><p class="none">…</p></ol></div><div><h3>🎪 Rigolo</h3><ol id="recR"><p class="none">…</p></ol></div><div><h3>🌪️ Tempête</h3><ol id="recT"><p class="none">…</p></ol></div></div></div>
+</div></section>
+
+<div id="hud">
+  <div class="coin hg"><button id="pause" aria-label="Pause">⏸</button><button id="son" aria-label="Couper ou remettre le son">🔊</button>
+    <div class="tag"><span id="score">0</span><small>score</small></div><div class="tag"><span id="record">0</span><small>record</small></div><div class="tag" id="info"></div><div class="tag" id="effet" style="display:none"></div></div>
+  <div class="coin hd"><div id="top"></div></div>
+  <canvas id="carte" width="240" height="240"></canvas>
+  <div id="msg"></div>
+  <div id="joy"><i></i></div>
+  <button id="boost" aria-label="Boost">BOOST</button>
+  <div id="aide">Glisse le doigt pour diriger · BOOST pour foncer · mange les perles !</div>
+</div>
+<div id="modal"><div class="carte" id="modalC"></div></div>
+
+<script src="../famille.js"></script>
+<script type="module" src="hnach/jeu.js?v=1"></script>
+</body>
+</html>
