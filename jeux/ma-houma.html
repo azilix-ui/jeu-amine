@@ -167,7 +167,7 @@ body.peinture #bPeint{background:var(--sun)}
 <script src="houma/corps.js"></script>
 <script src="houma/assis.js"></script>
 <script src="houma/gestes.js"></script>
-<script src="houma/lieux/dims.js?v=2"></script>
+<script src="houma/lieux/dims.js?v=3"></script>
 <script src="maison/catalogue.js"></script>
 <script src="sons/sons.js?v=2"></script>
 <script>
@@ -511,8 +511,8 @@ Object.assign(PLACES, {
    Photos ComfyUI (FLUX.2 klein) : décor « bg_* » et objets détourés « ob_* » dans houma/lieux/ (docs/houma/build_lieux.py, tailles dans dims.js).
    ===================================================================== */
 const LX = window.HOUMA_LIEUX || {};
-const img = n => `<img class="reelf" src="houma/lieux/${n}.webp?v=1" alt="" draggable="false">`;
-const bgR = n => () => `<div class="bgreel" style="background-image:url(houma/lieux/${n}.webp?v=1)"></div>`;
+const img = n => `<img class="reelf" src="houma/lieux/${n}.webp?v=2" alt="" draggable="false">`;
+const bgR = n => () => `<div class="bgreel" style="background-image:url(houma/lieux/${n}.webp?v=2)"></div>`;
 const tailleR = (n, h) => { const d = LX[n] || [1, 1]; return { w:Math.round(h * d[0] / d[1]), h }; };
 const reelF = (n, h, props = {}) => { const t = tailleR(n, h); return Object.assign({ w:t.w, h:t.h, draw:() => img(n) }, typeof props === 'function' ? props(t.w, t.h) : props); };
 PLACES.ecole.bg = bgR('bg_ecole');
@@ -592,7 +592,7 @@ window.REELG = {
   bureau:{ draw:() => img('ob_bureau') }, cloche:{ draw:() => img('ob_cloche') }, drapeau:{ draw:() => img('ob_drapeau') }
 };
 // Dar Yasmine en coupe : six pièces en photo posées à la place des pièces dessinées, la terrasse sous le ciel
-PLACES.dar.bg = () => { const P = (n, x, y, w, h) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url(houma/lieux/${n}.webp?v=1) center/cover"></div>`;
+PLACES.dar.bg = () => { const P = (n, x, y, w, h) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url(houma/lieux/${n}.webp?v=2) center/cover"></div>`;
   return `<div class="bgreel" style="background:linear-gradient(#9fd3f5,#cfeaf8)"></div>${P('dar_chambre', 40, 52, 484, 300)}${P('dar_terrasse', 524, 0, 322, 352)}${P('dar_bain', 846, 52, 394, 300)}
     ${P('dar_cuisine', 40, 366, 390, 326)}${P('dar_patio', 430, 366, 420, 326)}${P('dar_salon', 850, 366, 390, 326)}
     <div style="position:absolute;left:34px;top:40px;width:496px;height:14px;background:#1d6fb8"></div><div style="position:absolute;left:840px;top:40px;width:406px;height:14px;background:#1d6fb8"></div>
@@ -1600,5 +1600,7 @@ fit(); loadVoix();
 </script>
 <script src="houma/ligne.js?v=1"></script>
 <script src="houma/plus.js?v=2"></script>
+<script src="houma/farceurs/dims.js?v=1"></script>
+<script src="houma/farceurs.js?v=1"></script>
 </body>
 </html>
