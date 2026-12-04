@@ -75,7 +75,7 @@ function tireMissions(){ let h = 0; const g = AUJ() + (player || ''); for(const 
 const misDe = id => POOL.find(m => m[0] === id) || (id === 'sapin' ? ['sapin', '🎄', 'Décore un sapin de Noël (catalogue 🛋️ › Noël)'] : [id, '⭐', id]);
 function badgeMis(){ const e = etat(), b = bM.querySelector('b'); if(!e){ b.hidden = true; return; } const reste = e.mis.l.filter(m => !e.mis.ok.includes(m)).length; b.hidden = !reste; b.textContent = reste; }
 function missionFaite(id){ if(window.HL && HL.visite) return; const e = etat(); if(!e || !e.mis.l.includes(id) || e.mis.ok.includes(id)) return;
-  e.mis.ok.push(id); e.argent += 3000; e.tickets += 1; const m = misDe(id); sfx.star(); [0, 1, 2].forEach(i => setTimeout(() => tone(784 + i * 196, .18, 'triangle', .1), i * 140));
+  e.mis.ok.push(id); e.argent += 3000; e.tickets += 1; const m = misDe(id); if(!bruit('mission', .7)){ sfx.star(); [0, 1, 2].forEach(i => setTimeout(() => tone(784 + i * 196, .18, 'triangle', .1), i * 140)); }
   toast(`📋 Mission réussie : ${m[2]} ! +3 dinars 🪙 et un ticket 🎟️`, 3600);
   if(e.mis.ok.length === e.mis.l.length){ e.argent += 5000; e.tickets += 2; setTimeout(() => { toast('🌟 Bravo ! Les 3 missions du jour sont finies : +5 dinars et 2 tickets en plus !', 4200); found('missions'); }, 3800); }
   badgeMis(); save(); }
@@ -91,7 +91,7 @@ function panneauMissions(){ const e = etat(); if(!e){ toast('Choisis d’abord q
   if($('misVend')) $('misVend').onclick = () => { if(place !== 'souk'){ toast('Va au souk 🧺 pour vendre ta récolte'); closePanel(); return; } vendre(); };
 }
 function vendre(){ const P = S.panier || {}, PX = { oeuf:500, lait:1000, laine:2000 }; let tot = 0; Object.keys(PX).forEach(k => { tot += (P[k] || 0) * PX[k]; P[k] = 0; });
-  if(!tot){ toast('Tu n’as rien à vendre : va ramasser à la ferme 🐔'); return; } S.argent += tot; closePanel(); sfx.star(); toast(`Le marchand te donne ${dtDit(tot)} 🪙 Merci !`, 3600); found('vente'); save(); }
+  if(!tot){ toast('Tu n’as rien à vendre : va ramasser à la ferme 🐔'); return; } S.argent += tot; closePanel(); if(!bruit('caisse')) sfx.star(); toast(`Le marchand te donne ${dtDit(tot)} 🪙 Merci !`, 3600); found('vente'); save(); }
 
 /* ---------- le souk : payer avec des pièces ---------- */
 const PRIX = { orange:1, pasteque:3, tomate:1, carotte:1, raisin:2, harissa:2, piment:1, pain:1, poterie:5, chechia:4, paille:3, machmoum:2, darbouka:6, fouta:4, lunettes:3, panier:2 };
@@ -109,8 +109,8 @@ function paie(id){ const t = typeOf(id), prix = prixDe(t), T = IT(id); if(!prix)
       <p style="font-size:15px;margin:0">🪙 Dans ton porte-monnaie : ${dt(e.argent - s)}</p>
       <button class="pill ghost" data-close>Plus tard</button>`);
     $('mes').onclick = ev => { const b = ev.target.closest('[data-v]'); if(!b) return; const v = +b.dataset.v; if(e.argent - somme() < v){ toast('Tu n’as plus assez de dinars : fais tes missions 📋 ou vends ta récolte 🧺'); return; }
-      pose.push(v); sfx.drop(); if(PETIT()) say(String(pose.length)); const s2 = somme();
-      if(s2 === prix){ e.argent -= prix; S.panier = S.panier || {}; S.panier[t] = (S.panier[t] || 0) + 1; closePanel(); sfx.star(); fx(S.items[id].x, S.items[id].y - 60, '🪙'); toast(`Merci ! ${T.n} est dans ton couffin 🧺`, 3200); found('achat'); save(); return; }
+      pose.push(v); if(!bruit('piece', .6)) sfx.drop(); if(PETIT()) say(String(pose.length)); const s2 = somme();
+      if(s2 === prix){ e.argent -= prix; S.panier = S.panier || {}; S.panier[t] = (S.panier[t] || 0) + 1; closePanel(); if(!bruit('caisse')) sfx.star(); fx(S.items[id].x, S.items[id].y - 60, '🪙'); toast(`Merci ! ${T.n} est dans ton couffin 🧺`, 3200); found('achat'); save(); return; }
       if(s2 > prix){ toast(`C’est trop : ${dt(s2)} au lieu de ${dt(prix)}. Touche une pièce du plateau pour la reprendre.`, 3600); }
       vue(); };
     $('plat').onclick = ev => { const b = ev.target.closest('[data-i]'); if(!b) return; pose.splice(+b.dataset.i, 1); sfx.tap(); vue(); };
@@ -138,7 +138,7 @@ tapDeco = function(uid){ const d = S.deco[uid];
   if(d && (d.t === 'cadeau_r' || d.t === 'cadeau_b') && !(window.HL && HL.visite)){
     if(!noelOuvert()){ const n = dodos(); toast(`🎁 Patience ! On ouvre les cadeaux le 25 décembre : encore ${n} dodo${n > 1 ? 's' : ''}. Tu peux l’offrir à un ami avec l’échange 🤝`, 4200); return _tapDeco(uid); }
     const choix = Object.keys(KAT).filter(k => ['enfants', 'chambre', 'jardin', 'salon'].includes(KAT[k].cat) && !NOEL_KAT.some(x => x[0] === k)), t = choix[Math.floor(Math.random() * choix.length)];
-    const x = d.x, y = d.y; delete S.deco[uid]; const nu = addDeco(t, x, y, d.p, true); render(); if(nu) pulse(nu, 'pop'); sfx.star();
+    const x = d.x, y = d.y; delete S.deco[uid]; const nu = addDeco(t, x, y, d.p, true); render(); if(nu) pulse(nu, 'pop'); if(!bruit('cadeau')) sfx.star();
     ['🎉', '✨', '🎊'].forEach((e2, i) => setTimeout(() => fx(x + i * 30 - 30, y - 120, e2), i * 160)); toast(`🎁 Surprise ! Tu as reçu ${KAT[t].n} !`, 3600); found('cadeau'); save(); return; }
   return _tapDeco(uid); };
 const _drawFixed = drawFixed;

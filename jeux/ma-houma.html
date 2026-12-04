@@ -167,9 +167,9 @@ body.peinture #bPeint{background:var(--sun)}
 <script src="houma/corps.js"></script>
 <script src="houma/assis.js"></script>
 <script src="houma/gestes.js"></script>
-<script src="houma/lieux/dims.js?v=1"></script>
+<script src="houma/lieux/dims.js?v=2"></script>
 <script src="maison/catalogue.js"></script>
-<script src="sons/sons.js"></script>
+<script src="sons/sons.js?v=2"></script>
 <script>
 'use strict';
 const $ = id => document.getElementById(id);
@@ -209,7 +209,13 @@ if(window.Sons){
   Object.keys(SONS_H).forEach(k => { const f = sfx[k]; sfx[k] = (...a) => { if(!enr(SONS_H[k])) f(...a); }; });
   const d = sfx.drum; sfx.drum = k => { if(!enr(k ? 'tek' : 'doum', .9)) d(k); };
 }
-function ambiance(pid){ if(!window.Sons) return; if(!pid || muted){ Sons.stop(); return; } const A = ac(); Sons.boucle(A, A && A.destination, 'amb-' + pid, .28); }
+/* 04/12 : ambiances et bruitages ElevenLabs des nouveaux lieux, rangés sur le serveur (jeux/houma/son.php, déposés par depot.php) */
+const AMB2 = { boulangerie:'ambboulangerie1', hammam:'ambhammam1', port:'ambport1', fete:'ambfete1', ktapis:'ambktapis1', kmakroud:'ambkmakroud1', kbassins:'ambkbassins1', kbir:'ambkbir1' };
+const BRUITS = ['four1', 'friture1', 'piece1', 'caisse1', 'manege1', 'cloche1', 'cadeau1', 'metier1', 'chameau1', 'noria1', 'mission1', 'vapeur1', 'louage1', 'pain1'];
+if(window.Sons) Sons.charger('houma', [...Object.values(AMB2), ...BRUITS], n => 'houma/son.php?n=' + n);
+function bruit(n, vol = .8){ if(muted || !window.Sons) return false; const A = ac(); return !!(A && Sons.jouer(A, A.destination, n + '1', vol)); }
+function ambiance(pid){ if(!window.Sons) return; if(!pid || muted){ Sons.stop(); return; } const A = ac(); const old = { boulangerie:'cafe', hammam:'dar', port:'plage', fete:'souk', ktapis:'souk', kmakroud:'cafe', kbassins:'plage', kbir:'souk' }[pid];
+  if(AMB2[pid] && Sons.pret(AMB2[pid])){ Sons.boucle(A, A && A.destination, AMB2[pid], .3); return; } Sons.boucle(A, A && A.destination, 'amb-' + (old || pid), .28); }
 
 
 /* ---------- la voix (12/11) : le jeu lit à voix haute ses messages, le nom des lieux et des personnages, pour Amine qui ne lit pas encore.
@@ -558,6 +564,72 @@ Object.assign(PLACES, {
     start:{} }
 });
 
+
+/* =====================================================================
+   04/12 (suite) : TOUS LES LIEUX EN VRAI (Dar Yasmine, le café, le souk, la plage) et KAIROUAN, le 2e village.
+   Les meubles gardent leur place et leurs règles : seule l'image change (REELG, par type ; une 2e image pour un état : ouvert, fleuri, plein…).
+   ===================================================================== */
+const imgS = (a, b) => s => img(s ? b : a);
+const halo = (on, html) => html + (on ? '<div class="chaud" style="inset:auto 10% 10% 10%;height:60%;background:radial-gradient(#ffd86a99,#ffd86a00 70%)"></div>' : '');
+window.REELG = {
+  frigo:{ draw:s => img(s === 'o' ? 'ob_frigo_o' : 'ob_frigo') }, placard:{ draw:s => img(s === 'o' ? 'ob_placard_o' : 'ob_placard') },
+  comptoir:{ draw:() => img('ob_comptoirC') }, evier:{ draw:s => img('ob_evier') + (s === 'on' ? '<div class="em" style="position:absolute;left:42%;top:10%;font-size:28px">💧</div>' : '') },
+  feu:{ draw:s => img('ob_feu') + (s === 'on' ? '<div class="em" style="position:absolute;left:18%;top:-40%;font-size:30px;letter-spacing:10px">🔥🔥</div>' : '') },
+  jasmin:{ draw:s => img(s === 'f' ? 'ob_jasmin_f' : 'ob_jasmin') }, citronnier:{ draw:s => img(s === 'c' ? 'ob_citronnier_c' : 'ob_citronnier') },
+  fontaine:{ draw:s => img('ob_fontaineP') + (s === 'on' ? '<div class="em" style="position:absolute;left:44%;top:0;font-size:32px">⛲</div>' : '') },
+  lanterne:{ draw:s => `<img class="reelf" src="houma/lieux/ob_lanterne.webp?v=1" alt="" draggable="false" style="${s === 'on' ? 'filter:brightness(1.35) drop-shadow(0 0 18px #ffd86a)' : ''}">` },
+  cage:{ draw:() => img('ob_cage') }, banquette:{ draw:() => img('ob_banquette2') }, meida:{ draw:() => img('ob_meida') },
+  radio:{ draw:s => img('ob_radio') + (s === 'on' ? '<div class="em" style="position:absolute;left:30%;top:-50%;font-size:26px">🎶</div>' : '') },
+  armoire:{ draw:() => img('ob_armoire') }, lit:{ draw:() => img('ob_lit') }, chevet:{ draw:() => img('ob_chevet') },
+  lampe:{ draw:s => halo(s === 'on', img('ob_lampe')) }, tabouret:{ draw:() => img('ob_tabouret') },
+  baignoire:{ draw:s => img(s === 'm' ? 'ob_baignoire_p' : 'ob_baignoire') }, lavabo:{ draw:() => img('ob_lavabo') },
+  vitrine:{ draw:() => img('ob_vitrine') }, table:{ draw:() => img('ob_table') }, banc:{ draw:() => img('ob_banc') },
+  etalR:{ draw:() => img('ob_etalR') }, etalB:{ draw:() => img('ob_etalB') }, etalG:{ draw:() => img('ob_etalG') }, etalO:{ draw:() => img('ob_etalO') },
+  jarre:{ draw:() => img('ob_jarre') }, transat:{ draw:() => img('ob_transat') }, glacier:{ draw:() => img('ob_glacier') }, palmier:{ draw:() => img('ob_palmier') },
+  chateau:{ draw:s => s ? `<img class="reelf" src="houma/lieux/ob_chateau2.webp?v=1" alt="" draggable="false" style="${s === '1' ? 'transform:scale(.6);transform-origin:50% 100%' : ''}">` : img('ob_chateau1') },
+  barque:{ draw:() => '', front:() => img('ob_barque') },
+  vague:{ draw:() => '', front:() => '<div style="position:absolute;inset:6px 0 0;background:linear-gradient(#5fc4f000,#2b86bd99 60%);border-top:3px solid #ffffff88;border-radius:40px 40px 0 0"></div>' },
+  bureau:{ draw:() => img('ob_bureau') }, cloche:{ draw:() => img('ob_cloche') }, drapeau:{ draw:() => img('ob_drapeau') }
+};
+// Dar Yasmine en coupe : six pièces en photo posées à la place des pièces dessinées, la terrasse sous le ciel
+PLACES.dar.bg = () => { const P = (n, x, y, w, h) => `<div style="position:absolute;left:${x}px;top:${y}px;width:${w}px;height:${h}px;background:url(houma/lieux/${n}.webp?v=1) center/cover"></div>`;
+  return `<div class="bgreel" style="background:linear-gradient(#9fd3f5,#cfeaf8)"></div>${P('dar_chambre', 40, 52, 484, 300)}${P('dar_terrasse', 524, 0, 322, 352)}${P('dar_bain', 846, 52, 394, 300)}
+    ${P('dar_cuisine', 40, 366, 390, 326)}${P('dar_patio', 430, 366, 420, 326)}${P('dar_salon', 850, 366, 390, 326)}
+    <div style="position:absolute;left:34px;top:40px;width:496px;height:14px;background:#1d6fb8"></div><div style="position:absolute;left:840px;top:40px;width:406px;height:14px;background:#1d6fb8"></div>
+    <div style="position:absolute;left:34px;top:${F1}px;width:1212px;height:18px;background:#c9a26a;border-top:3px solid #8a6a3a;border-bottom:3px solid #8a6a3a"></div>
+    <div style="position:absolute;left:34px;top:${F0}px;width:1212px;height:30px;background:#b9875a;border-top:3px solid #8a6a3a"></div>
+    ${[430, 850].map(x => `<div style="position:absolute;left:${x - 4}px;top:366px;width:8px;height:324px;background:#e3e9f1"></div>`).join('')}${[524, 846].map(x => `<div style="position:absolute;left:${x - 4}px;top:52px;width:8px;height:298px;background:#e3e9f1"></div>`).join('')}`; };
+PLACES.cafe.bg = bgR('bg_cafe'); PLACES.souk.bg = bgR('bg_souk'); PLACES.plage.bg = bgR('bg_plage');
+
+/* ---------- KAIROUAN : le 2e village (on y va en louage depuis la carte) ---------- */
+Object.assign(ITEMS, {
+  pelote:{ n:'une pelote de laine', e:'🧶', z:42 }, miel:{ n:'le pot de miel', e:'🍯', z:42 },
+  pateM:{ n:'la pâte à makroud', z:46, s:st => st === 'cuit' ? ITEMS.makroud.s() : svg(`<path d="M50 30 82 58 50 86 18 58Z" fill="#e8d3a0" stroke="#b8975c" stroke-width="5" stroke-linejoin="round"/><circle cx="50" cy="58" r="8" fill="#6b3a17"/>`) }
+});
+Object.assign(FIXED, {
+  metier:reelF('ob_metier', 330, { tap:['', '1', '2', '3', '4'], draw:s => { const k = +s || 0; return img('ob_metier') + (k ? `<div style="position:absolute;left:22%;right:22%;bottom:14%;height:${k * 15}%;background:url(houma/lieux/ob_tapis_k.webp?v=1) center bottom/cover;border-radius:3px;box-shadow:0 2px 6px #0004"></div>` : ''); } }),
+  bassine:reelF('ob_bassine', 150, { tap:['', 'on'], draw:s => img('ob_bassine') + (s === 'on' ? '<div class="chaud"></div>' : '') }),
+  plateau:reelF('ob_plateau', 70, (w) => ({ surf:[[-w * .4, w * .4, -40]], none:1 })),
+  noria:reelF('ob_noria', 300, { tap:['', ''] }),
+  puits:reelF('ob_puits', 190, { tap:['', 'on'], fill:1, draw:s => img('ob_puits') + (s === 'on' ? '<div class="em" style="position:absolute;left:40%;top:20%;font-size:30px">💧</div>' : '') })
+});
+Object.assign(PLACES, {
+  ktapis:{ n:'Le souk des tapis', sub:'Kairouan · on tisse un tapis', ic:'🧶', ville:'k', floors:[[70, 1210, F0]], bg:bgR('bg_ktapis'),
+    fixed:[['metier', 'metier', 420, F0], ['jarre', 'jarre', 1100, F0], ['banquette', 'banquette', 820, F0]],
+    items:[['kt-pelote1', 'pelote', 640, F0], ['kt-pelote2', 'pelote', 690, F0], ['kt-pelote3', 'pelote', 740, F0], ['kt-chat', 'chatR', 1000, F0]], start:{} },
+  kmakroud:{ n:'La pâtisserie', sub:'Kairouan · les makrouds au miel', ic:'🍯', ville:'k', floors:[[70, 1210, F0]], bg:bgR('bg_kmakroud'),
+    fixed:[['bassine', 'bassine', 360, F0], ['comptoir', 'comptoir', 760, F0], ['vitrine', 'vitrine', 1060, F0]],
+    items:[['km-pate1', 'pateM', 700, F0 - 116], ['km-pate2', 'pateM', 760, F0 - 116], ['km-pate3', 'pateM', 820, F0 - 116], ['km-miel', 'miel', 560, F0]], start:{} },
+  kbassins:{ n:'Les bassins des Aghlabides', sub:'Kairouan · l’eau de la ville', ic:'💧', ville:'k', floors:[[70, 1210, F0], [90, 1190, 520, 'w']], bg:bgR('bg_kbassins'),
+    fixed:[['vague', 'vague', 640, 606], ['palmier', 'palmier', 1150, F0]],
+    items:[['kb-cigogne', 'cigogne', 300, 200], ['kb-grenouille', 'grenouille', 980, F0], ['kb-canard', 'canard', 600, 560]], start:{} },
+  kbir:{ n:'Bir Barouta', sub:'Kairouan · le chameau et le puits', ic:'🐪', ville:'k', floors:[[70, 1210, F0]], bg:bgR('bg_kbir'),
+    fixed:[['noria', 'noria', 520, F0], ['puits', 'puits', 950, F0], ['jarre', 'jarre', 1160, F0]],
+    items:[['kr-seau', 'seauC', 800, F0], ['kr-chevre', 'chevre', 200, F0]], start:{} }
+});
+// la carte de Kairouan : [lieu, x %, y %, nom, émoji, ouvert]
+const MAPK = [['ktapis', 30, 38, 'Le souk des tapis', '🧶', 1], ['kmakroud', 62, 32, 'La pâtisserie', '🍯', 1], ['kbassins', 72, 68, 'Les bassins', '💧', 1], ['kbir', 26, 72, 'Bir Barouta', '🐪', 1]];
+
 // la carte du quartier : [lieu, x %, y %, nom, émoji, ouvert]
 const MAP = [['dar', 31, 30, 'Dar Yasmine', '🏠', 1], ['cafe', 47, 46, 'Le café', '🫖', 1], ['ecole', 86, 60, "L'école", '🏫', 1], ['souk', 68, 90, 'Le souk', '🧺', 1], ['plage', 84, 17, 'La plage', '🏖️', 1],
   ['boulangerie', 22, 52, 'La boulangerie', '🥖', 1], ['hammam', 56, 66, 'Le hammam', '🛁', 1], ['port', 64, 22, 'Le port', '⚓', 1], ['fete', 12, 84, 'La fête foraine', '🎠', 1]];   // 04/12   // positions sur la photo du quartier (houma/reel/carte.webp, 14/11)
@@ -572,6 +644,7 @@ const DISC = [['the', '🫖', 'Servir le thé'], ['boire', '🥤', 'Boire un ver
   ['eleve', '🎒', 'En classe'], ['tableau', '🧑‍🏫', 'Écrire au tableau'], ['cloche', '🔔', 'Sonner la cloche'], ['drapeau', '🇹🇳', 'Le drapeau'], ['herisson', '🦔', 'Le hérisson en boule'], ['grenouille', '🐸', 'La grenouille'], ['cigogne', '🕊️', 'La cigogne'],
   ['chevre', '🐐', 'Caresser la chèvre'], ['scorpion', '🦂', 'Le scorpion de la jarre'], ['baignade', '🏊', 'Se baigner'], ['sieste', '⛱️', 'La sieste'], ['chateau', '🏰', 'Le château de sable'], ['glace', '🍦', 'Manger une glace'],
   ['barque', '⛵', 'En barque'], ['crabe', '🦀', 'Le crabe'], ['mouette', '🐦', 'La mouette'], ['poulpe', '🐙', 'Les amis de la mer'], ['dattes', '🌴', 'Cueillir des dattes'], ['cerfvolant', '🪁', 'Le cerf-volant'], ['voyage', '🗺️', 'Visiter tout le quartier'],
+  ['tisser', '🧶', 'Tisser un tapis à Kairouan'], ['makroud', '🍯', 'Faire des makrouds'], ['birbarouta', '🐪', 'Le chameau de Bir Barouta'], ['kairouan', '🚐', 'Partir à Kairouan'],
   ['pain', '🫓', 'Cuire le pain'], ['petrin', '🥣', 'Pétrir la pâte'], ['hammam', '♨️', 'Au hammam'], ['peche', '🐟', 'La pêche du jour'], ['manege', '🎠', 'Le tour de manège'], ['barbeapapa', '🍭', 'La barbe à papa'], ['ballonfete', '🎈', 'Un ballon de la fête']];
 const SPAWN = ['citron', 'machmoum', 'scorpion', 'dattes'];   // objets qui n'existent pas au début : ils apparaissent quand on les trouve
 
@@ -668,7 +741,7 @@ function box(el, x, y, w, h, z){ el.style.left = (x - w / 2) + 'px'; el.style.to
 function mk(cls, id){ const el = document.createElement('div'); el.className = 'e ' + cls; el.dataset.id = id; stage.appendChild(el); return el; }
 
 function drawFixed(f){
-  const e = ents.get(f.id), s = fxState(f.id), R = (PLACES[place].reel || {})[f.type];   // 04/12 : un lieu « en vrai » remplace le dessin par une photo détourée
+  const e = ents.get(f.id), s = fxState(f.id), R = (PLACES[place].reel || {})[f.type] || (!isRoom(place) && window.REELG ? REELG[f.type] : null);   // 04/12 : un lieu « en vrai » remplace le dessin par une photo détourée
   e.el.innerHTML = R ? (R.draw ? R.draw(s) : '') : f.T.draw(s); box(e.el, f.x, f.y, f.T.w, f.T.h, f.T.zz ? f.T.zz() : 100 + (f.T.none ? 0 : 1)); e.el.classList.toggle('sel', !!f.T.deco && sel === f.id);
   if(e.front){ e.front.innerHTML = R ? (R.front ? R.front(s) : '') : f.T.front(s); box(e.front, f.x, f.y, f.T.w, f.T.h, f.T.zf || 2500); }   // devant les personnages assis ou dans l'eau, derrière ceux qui sont debout
   if(e.glow){ e.glow.style.display = s === 'on' ? 'block' : 'none'; }
@@ -779,7 +852,11 @@ const RULES = [
 RULES.push({ on:'fixed', when:(T, it, f) => f.type === 'four' && typeOf(it.id) === 'pate', apply:(id, T, f) => { const it = S.items[id];
   it.x = f.x + (Math.random() * 40 - 20); it.y = f.y - f.T.h * .3; it.h = ''; it.p = place; drawItem(id);
   if(fxState(f.id) !== 'on'){ toast('Allume d’abord le four : touche-le 🔥'); return true; }
-  sfx.on(); fx(f.x, f.y - f.T.h * .6, '🔥'); const pl = place; setTimeout(() => { const o = S.items[id]; if(o.p === pl && !o.h){ o.s = 'cuit'; if(place === pl){ drawItem(id); pulse(id, 'pop'); } sfx.star(); toast('Le pain est cuit ! Ça sent bon 🫓'); found('pain'); save(); } }, 3000); return true; } });
+  if(!bruit('four')) sfx.on(); fx(f.x, f.y - f.T.h * .6, '🔥'); const pl = place; setTimeout(() => { const o = S.items[id]; if(o.p === pl && !o.h){ o.s = 'cuit'; if(place === pl){ drawItem(id); pulse(id, 'pop'); } sfx.star(); bruit('pain'); toast('Le pain est cuit ! Ça sent bon 🫓'); found('pain'); save(); } }, 3000); return true; } });
+RULES.push({ on:'fixed', when:(T, it, f) => f.type === 'bassine' && typeOf(it.id) === 'pateM', apply:(id, T, f) => { const it = S.items[id];
+  it.x = f.x + (Math.random() * 40 - 20); it.y = f.y - f.T.h * .45; it.h = ''; it.p = place; drawItem(id);
+  if(fxState(f.id) !== 'on'){ toast('Allume d’abord le feu sous la bassine : touche-la 🔥'); return true; }
+  if(!bruit('friture')) sfx.on(); fx(f.x, f.y - f.T.h * .7, '✨'); const pl = place; setTimeout(() => { const o = S.items[id]; if(o.p === pl && !o.h){ o.s = 'cuit'; if(place === pl){ drawItem(id); pulse(id, 'pop'); } sfx.star(); toast('Les makrouds sont dorés ! Trempe-les dans le miel 🍯'); found('makroud'); save(); } }, 3000); return true; } });
 function give(id, cid){ const prev = heldBy(cid); if(prev && prev !== id) dropHeld(cid); const it = S.items[id]; it.h = cid; it.p = S.chars[cid].p; drawItem(id); }
 function takeOff(cid, t){ const c = S.chars[cid]; c.acc = c.acc.filter(a => a !== t); const iid = Object.keys(S.items).find(i => typeOf(i) === t && !S.items[i].p && !S.items[i].h) || t; const it = S.items[iid]; if(it){ it.p = c.p; it.h = ''; const l = land(c.x + 50 * CH[cid].k, c.y - 30); it.x = l.x; it.y = l.y; drawItem(iid); pulse(iid, 'pop'); } }
 
@@ -789,7 +866,7 @@ function tapFixed(f){
   if(f.type === 'jasmin'){ if(s === 'f'){ const it = S.items.machmoum; if(it.p || it.h || Object.values(S.chars).some(c => c.acc.includes('machmoum'))){ toast('Tu as déjà un machmoum 🌼'); return; } it.p = place; it.x = f.x + 50; it.y = f.y; drawItem('machmoum'); pulse('machmoum', 'pop'); sfx.star(); S.fx[k] = ''; drawFixed(f); save(); } else toast("Le jasmin a soif : arrose-le avec l'arrosoir 💧"); return; }
   if(f.type === 'citronnier'){ if(s === 'c'){ const it = S.items.citron; if(it.p || it.h){ toast('Tu as déjà un citron 🍋'); return; } it.p = place; it.x = f.x + 56; it.y = f.y; drawItem('citron'); pulse('citron', 'pop'); sfx.star(); S.fx[k] = ''; drawFixed(f); found('citron'); save(); } else toast("Le citronnier a soif : arrose-le avec l'arrosoir 💧"); return; }
   if(f.type === 'tableau'){ const n = T.tap[(T.tap.indexOf(s) + 1) % T.tap.length]; S.fx[k] = n; drawFixed(f); noise(.12, .05, 3000); if(n) found('tableau'); save(); return; }
-  if(f.type === 'cloche'){ pulse(f.id, 'hop'); [1320, 1320, 1320].forEach((q, i) => tone(q, .3, 'triangle', .14, i * .22)); fx(f.x, f.y - 100, '🔔'); found('cloche'); return; }
+  if(f.type === 'cloche'){ pulse(f.id, 'hop'); if(!bruit('cloche')) [1320, 1320, 1320].forEach((q, i) => tone(q, .3, 'triangle', .14, i * .22)); fx(f.x, f.y - 100, '🔔'); found('cloche'); return; }
   if(f.type === 'drapeau'){ pulse(f.id, 'hop'); sfx.star(); fx(f.x + 40, f.y - 320, '🇹🇳'); found('drapeau'); return; }
   if(f.type === 'cactus'){ pulse(f.id, 'hop'); sfx.hop(); fx(f.x, f.y - 170, '😄'); return; }
   if(f.type === 'jarre'){ pulse(f.id, 'hop'); const it = S.items.scorpion; if(it.p === place && !it.h){ it.p = ''; drawItem('scorpion'); sfx.close(); toast('Le scorpion retourne se cacher dans la jarre'); } else { it.p = place; it.h = ''; it.x = f.x - 110; it.y = f.y; drawItem('scorpion'); pulse('scorpion', 'pop'); sfx.star(); found('scorpion'); toast('Oh ! Un petit scorpion dormait dans la jarre. Il est gentil 🦂'); } save(); return; }
@@ -797,9 +874,12 @@ function tapFixed(f){
   if(f.type === 'chateau'){ const n = T.tap[(T.tap.indexOf(s) + 1) % T.tap.length]; S.fx[k] = n; drawFixed(f); pulse(f.id, 'pop'); sfx.drop(); if(n === '2') found('chateau'); save(); return; }
   if(f.type === 'petrin'){ pulse(f.id, 'hop'); sfx.munch(); const p = ['b-pate1', 'b-pate2', 'b-pate3'].find(i => S.items[i].p !== place || S.items[i].s === 'cuit'); if(p){ goHome(p); S.items[p].s = ''; drawItem(p); pulse(p, 'pop'); } fx(f.x, f.y - f.T.h, '🥣'); found('petrin'); save(); return; }
   if(f.type === 'filets' || f.type === 'caisseP'){ pulse(f.id, 'hop'); sfx.water(); fx(f.x, f.y - f.T.h, '🐟'); const it = S.items['po-sardine']; if(it && it.p !== place && !it.h){ goHome('po-sardine'); } toast('Des sardines toutes fraîches ! 🐟'); found('peche'); save(); return; }
-  if(f.type === 'manege'){ const e = ents.get(f.id); if(e){ e.el.classList.remove('tourne'); void e.el.offsetWidth; e.el.classList.add('tourne'); } [523, 659, 784, 659, 523, 659, 784, 1046].forEach((q, i) => tone(q, .22, 'triangle', .09, i * .18)); fx(f.x, f.y - f.T.h, '🎠'); found('manege'); return; }
+  if(f.type === 'manege'){ const e = ents.get(f.id); if(e){ e.el.classList.remove('tourne'); void e.el.offsetWidth; e.el.classList.add('tourne'); } if(!bruit('manege', .7)) [523, 659, 784, 659, 523, 659, 784, 1046].forEach((q, i) => tone(q, .22, 'triangle', .09, i * .18)); fx(f.x, f.y - f.T.h, '🎠'); found('manege'); return; }
   if(f.type === 'barbeS'){ pulse(f.id, 'hop'); sfx.star(); goHome('fe-barbe'); pulse('fe-barbe', 'pop'); found('barbeapapa'); save(); return; }
   if(f.type === 'ballons'){ pulse(f.id, 'hop'); sfx.hop(); goHome('fe-ballon'); pulse('fe-ballon', 'pop'); found('ballonfete'); save(); return; }
+  if(f.type === 'metier'){ const k = Math.min(4, (+s || 0) + 1); S.fx[fxKey(f.id)] = String(k); drawFixed(f); pulse(f.id, 'hop'); if(!bruit('metier')) sfx.drop(); fx(f.x, f.y - f.T.h * .5, '🧶');
+    if(k === 4){ sfx.star(); found('tisser'); const u = addDeco('tapis', 640, 700, 'm-salon', true); toast(u ? 'Ton tapis de Kairouan est fini ! Il t’attend dans le salon de Ma maison 🧶' : 'Ton tapis est fini ! 🧶', 4200); setTimeout(() => { S.fx[fxKey(f.id)] = ''; if(place === 'ktapis') drawFixed(f); save(); }, 4500); } else toast(['Le tapis commence…', 'Encore un rang !', 'Presque fini !'][k - 1]); save(); return; }
+  if(f.type === 'noria'){ pulse(f.id, 'hop'); bruit('chameau') ; setTimeout(() => { if(!bruit('noria')) sfx.water(); }, 500); [0, 1, 2].forEach(i => setTimeout(() => fx(f.x + 60, f.y - 120, '💧'), 600 + i * 250)); fx(f.x - 40, f.y - f.T.h, '🐪'); found('birbarouta'); toast('Le chameau fait tourner la roue et l’eau monte du puits !'); return; }
   if(f.type === 'cage'){ sfx.bird(); [0, 1, 2].forEach(i => setTimeout(() => fx(f.x, f.y - 60, '🎵'), i * 200)); found('oiseau'); return; }
   if(!T.tap) return;
   const n = T.tap[(T.tap.indexOf(s) + 1) % T.tap.length]; S.fx[k] = n; drawFixed(f);
@@ -844,7 +924,7 @@ function dropItem(id, x, y){
 function dropChar(id, x, y){
   const c = S.chars[id], C = CH[id], a = anchorFor(x, y, sizeOf(id, c.o).h);
   if(a){ c.x = a.x; c.y = a.y; c.pose = a.pose; c.a = a.a; const t = a.f.type;
-    if(a.pose === 'sleep') found(t === 'transat' ? 'sieste' : 'dodo'); if(t === 'pupitre') found('eleve'); if(t === 'banquetteM') found('hammam'); if(t === 'manege'){ found('manege'); tapFixed(a.f); } if(t === 'barqueP'){ found('barque'); sfx.water(); } if(t === 'barque'){ found('barque'); sfx.water(); }
+    if(a.pose === 'sleep') found(t === 'transat' ? 'sieste' : 'dodo'); if(t === 'pupitre') found('eleve'); if(t === 'banquetteM'){ found('hammam'); bruit('vapeur', .6); } if(t === 'manege'){ found('manege'); tapFixed(a.f); } if(t === 'barqueP'){ found('barque'); sfx.water(); } if(t === 'barque'){ found('barque'); sfx.water(); }
     if(t === 'baignoire'){ found('bain'); sfx.water(); if(fxState(a.f.id) !== 'm'){ S.fx[fxKey(a.f.id)] = 'm'; drawFixed(a.f); } }
     if(a.f.T.deco){ const dt = a.f.T.t; if(a.pose === 'sleep') found('dodo'); if(a.pose === 'bath'){ found('bain'); sfx.water(); } if(dt === 'trampoline') setTimeout(() => saute(id), 120); delete geste[id]; } }
   else { const f = floorFor(x, y); c.x = f.x; c.y = f.y; c.a = ''; c.pose = f.water ? 'bath' : ''; if(f.water){ found('baignade'); sfx.water(); fx(c.x, c.y - 20, '💦'); } }
@@ -914,12 +994,14 @@ function mapSVG(){ const house = (x, y, w, h, dome) => `<rect x="${x}" y="${y}" 
 function go(pid){
   saveNow();
   ['bRooms', 'bDeco', 'bMur', 'bPeint'].forEach(b => { $(b).hidden = !isRoom(pid) || (b !== 'bRooms' && !!(window.HL && HL.visite)); }); if(peinture) modePeinture(false); document.body.classList.toggle('inroom', isRoom(pid));
-  if(pid === 'map'){ place = null; ambiance(null); unselect(); stage.innerHTML = `<div id="map">${mapSVG()}<img class="reel" src="houma/reel/carte.webp?v=1" alt="" draggable="false" onerror="this.remove()">${MAP.map(m => `<button class="pl${m[5] ? '' : ' soon'}" data-p="${m[0]}" style="left:${m[1]}%;top:${m[2]}%"><span style="font-size:64px;line-height:1">${m[4]}</span><span class="sign">${m[3]}${m[5] ? '' : ' 🚧'}</span></button>`).join('')}</div>`;
-    $('title').innerHTML = `Ma Houma<small>le quartier du Jasmin · choisis un lieu</small>`; bar(); panX = 0; fit(); if(player) say('Le quartier du Jasmin. Choisis un lieu.'); return; }
+  if(pid === 'map'){ place = null; ambiance(null); unselect(); const kai = S && S.ville === 'k', LM = kai ? MAPK.concat([['ville:h', 88, 12, 'Retour à la Houma', '🚐', 1]]) : MAP.concat([['ville:k', 8, 12, 'Kairouan', '🚐', 1]]);
+    stage.innerHTML = `<div id="map">${mapSVG()}<img class="reel" src="${kai ? 'houma/lieux/carte_kairouan.webp?v=1' : 'houma/reel/carte.webp?v=1'}" alt="" draggable="false" onerror="this.remove()">${LM.map(m => `<button class="pl${m[5] ? '' : ' soon'}" data-p="${m[0]}" style="left:${m[1]}%;top:${m[2]}%"><span style="font-size:64px;line-height:1">${m[4]}</span><span class="sign">${m[3]}${m[5] ? '' : ' 🚧'}</span></button>`).join('')}</div>`;
+    $('title').innerHTML = kai ? `Kairouan<small>la ville des tapis et des makrouds · choisis un lieu</small>` : `Ma Houma<small>le quartier du Jasmin · choisis un lieu</small>`; bar(); panX = 0; fit(); if(player) say(kai ? 'Kairouan. Choisis un lieu.' : 'Le quartier du Jasmin. Choisis un lieu.'); return; }
   unselect(); closeBubble(); if(isRoom(pid)) seedRoom(pid);
-  voix('lieu-' + pid) || say(PLACES[pid].n + ', ' + PLACES[pid].sub); place = pid; ambiance(isRoom(pid) ? 'dar' : ({ boulangerie:'cafe', hammam:'dar', port:'plage', fete:'souk' })[pid] || pid); S.seen[pid] = 1; if(['e', 's', 'a'].every(h => Object.keys(S.seen).some(k => k.startsWith(h + '-')))) found('maisons'); if(Object.keys(PLACES).filter(k => !isRoom(k)).every(k => S.seen[k])) setTimeout(() => found('voyage'), 800); $('title').innerHTML = `${PLACES[pid].n}<small>${PLACES[pid].sub}</small>`; render(); save(); check();
+  voix('lieu-' + pid) || say(PLACES[pid].n + ', ' + PLACES[pid].sub); place = pid; if(!isRoom(pid)) S.ville = PLACES[pid].ville || ''; ambiance(isRoom(pid) ? 'dar' : pid); S.seen[pid] = 1; if(['e', 's', 'a'].every(h => Object.keys(S.seen).some(k => k.startsWith(h + '-')))) found('maisons'); if(Object.keys(PLACES).filter(k => !isRoom(k)).every(k => S.seen[k])) setTimeout(() => found('voyage'), 800); $('title').innerHTML = `${PLACES[pid].n}<small>${PLACES[pid].sub}</small>`; render(); save(); check();
 }
-stage.addEventListener('click', e => { const pr = e.target.closest('.porte'); if(pr){ sfx.open(); go(pr.dataset.go); return; } const b = e.target.closest('.pl'); if(!b) return; sfx.tap(); if(PLACES[b.dataset.p]) go(b.dataset.p); else toast('Ce lieu est encore en travaux 🚧 Il arrive bientôt !'); });
+stage.addEventListener('click', e => { const pr = e.target.closest('.porte'); if(pr){ sfx.open(); go(pr.dataset.go); return; } const b = e.target.closest('.pl'); if(!b) return; sfx.tap();
+  if(b.dataset.p.startsWith('ville:')){ const v = b.dataset.p.slice(6); S.ville = v === 'k' ? 'k' : ''; if(!bruit('louage', .7)) sfx.hop(); if(v === 'k') found('kairouan'); toast(v === 'k' ? '🚐 En route pour Kairouan dans le louage !' : '🚐 Retour à la Houma !'); save(); setTimeout(() => go('map'), 400); return; } if(PLACES[b.dataset.p]) go(b.dataset.p); else toast('Ce lieu est encore en travaux 🚧 Il arrive bientôt !'); });
 $('bMap').onclick = () => { sfx.tap(); go('map'); };
 $('who').onclick = () => { sfx.tap(); choose(); };
 $('bDeco').onclick = () => { sfx.tap(); catalogue(); };
@@ -1517,6 +1599,6 @@ fit(); loadVoix();
 (async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { S = fresh(); go('map'); await choose(); } window.__houma = { get S(){ return S; }, get place(){ return place; }, go, PLACES, CHARS, DISC, save:saveNow, hit, land }; })();
 </script>
 <script src="houma/ligne.js?v=1"></script>
-<script src="houma/plus.js?v=1"></script>
+<script src="houma/plus.js?v=2"></script>
 </body>
 </html>

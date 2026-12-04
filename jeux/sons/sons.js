@@ -6,8 +6,8 @@ window.Sons = (function(){
   const raw = {}, buf = {}, base = (document.currentScript && document.currentScript.src || '').replace(/sons\.js.*$/, '');
   let amb = null, ambNom = '', AClast = null, OFF = null;
   try{ OFF = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(1, 1, 44100); }catch(e){}   // décode dès le chargement, sans attendre le premier toucher
-  function charger(prefixe, noms){
-    noms.filter(n => !raw[n] && !charger.en[n]).forEach(n => (charger.en[n] = 1) && fetch(`${base}${prefixe}-${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null)
+  function charger(prefixe, noms, url){   // url(n) : une autre adresse (04/12 : sons rangés sur le serveur, jeux/houma/son.php)
+    noms.filter(n => !raw[n] && !charger.en[n]).forEach(n => (charger.en[n] = 1) && fetch(url ? url(n) : `${base}${prefixe}-${n}.mp3`).then(r => r.ok ? r.arrayBuffer() : null)
       .then(a => { if(a){ raw[n] = a; if(OFF || AClast) decode(OFF || AClast, n); } }).catch(() => {}));
   }
   charger.en = {};
