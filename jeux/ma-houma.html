@@ -1193,7 +1193,64 @@ const KAT_L = [
  ["lait", "le lait", 'ferme', 45, 'sol'],
  ["laine", "la laine", 'ferme', 38, 'sol'],
  ["foin", "le foin", 'ferme', 40, 'sol'],
- ["panier_oeufs", "le panier d’œufs", 'ferme', 55, 'sol']];
+ ["panier_oeufs", "le panier d’œufs", 'ferme', 55, 'sol'],
+ // 04/12 : les nouveaux meubles de Salma, les trésors du souk et le couffin (docs/maison/nouveaux_1204.py)
+ ['canape_rose', 'le canapé rose', 'salon', 180, 'sol'],
+ ['fauteuil_rotin', 'le fauteuil en rotin', 'salon', 190, 'sol'],
+ ['tapis_rond', 'le tapis rond', 'salon', 50, 'sol'],
+ ['miroir_soleil', 'le miroir soleil', 'mur', 130, 'mur'],
+ ['cadres_photos', 'les cadres', 'mur', 120, 'mur'],
+ ['plante_suspendue', 'la plante suspendue', 'salon', 150, 'plafond'],
+ ['vitrine', 'la vitrine', 'salon', 280, 'sol'],
+ ['lit_baldaquin', 'le lit à baldaquin', 'chambre', 260, 'sol'],
+ ['pouf_poire', 'le pouf poire', 'chambre', 100, 'sol'],
+ ['table_chevet', 'la table de nuit', 'chambre', 120, 'sol'],
+ ['bureau_salma', 'le bureau de Salma', 'chambre', 180, 'sol'],
+ ['lampe_nuage', 'la lampe nuage', 'chambre', 110, 'plafond'],
+ ['cheval_peluche', 'le cheval en peluche', 'chambre', 110, 'sol'],
+ ['hamster', 'la cage du hamster', 'chambre', 100, 'sol'],
+ ['miroir_pied', 'le grand miroir', 'chambre', 260, 'sol'],
+ ['tableau_chevaux', 'le tableau des chevaux', 'mur', 120, 'mur'],
+ ['commode_rose', 'la commode rose', 'chambre', 150, 'sol'],
+ ['micro_ondes', 'le micro-ondes', 'cuisine', 70, 'sol'],
+ ['etagere_epices', 'les épices', 'mur', 110, 'mur'],
+ ['table_ronde', 'la table ronde', 'cuisine', 140, 'sol'],
+ ['gateau_fraises', 'le gâteau aux fraises', 'cuisine', 70, 'sol'],
+ ['bocal_bonbons', 'les bonbons', 'cuisine', 60, 'sol'],
+ ['baignoire_pieds', 'la baignoire ancienne', 'bain', 150, 'sol'],
+ ['meuble_vasque', 'le meuble lavabo', 'bain', 200, 'sol'],
+ ['balancelle', 'la balancelle', 'jardin', 220, 'sol'],
+ ['bassin_poissons', 'le bassin aux poissons', 'jardin', 90, 'sol'],
+ ['rosier', 'le rosier', 'jardin', 150, 'sol'],
+ ['banc_jardin', 'le banc', 'jardin', 120, 'sol'],
+ ['ping_pong', 'la table de ping-pong', 'jardin', 120, 'sol'],
+ ['lanterne_cuivre', 'la lanterne en cuivre', 'souk', 150, 'plafond'],
+ ['table_mosaique', 'la table en mosaïque', 'souk', 110, 'sol'],
+ ['tabouret_nacre', 'le tabouret incrusté', 'souk', 80, 'sol'],
+ ['miroir_nabeul', 'le miroir de Nabeul', 'souk', 130, 'mur'],
+ ['jarre_guellala', 'la jarre de Djerba', 'souk', 150, 'sol'],
+ ['mergoum', 'le mergoum', 'souk', 60, 'sol'],
+ ['fauteuil_cuir', 'le fauteuil du souk', 'souk', 170, 'sol'],
+ ['service_the', 'le service à thé', 'souk', 70, 'sol'],
+ ['coffre_cuivre', 'le coffre doré', 'souk', 110, 'sol'],
+ ['lampe_sel', 'la lampe à motifs', 'souk', 100, 'sol'],
+ ['cage_doree', 'la cage dorée', 'souk', 140, 'sol'],
+ ['c_orange', 'les oranges', 'couffin', 40, 'sol'],
+ ['c_pasteque', 'la pastèque', 'couffin', 50, 'sol'],
+ ['c_tomate', 'les tomates', 'couffin', 35, 'sol'],
+ ['c_carotte', 'les carottes', 'couffin', 35, 'sol'],
+ ['c_raisin', 'le raisin', 'couffin', 40, 'sol'],
+ ['c_harissa', 'la harissa', 'couffin', 40, 'sol'],
+ ['c_piment', 'les piments', 'couffin', 35, 'sol'],
+ ['c_pain', 'le pain tabouna', 'couffin', 35, 'sol'],
+ ['c_poterie', 'la poterie', 'couffin', 70, 'sol'],
+ ['c_chechia', 'la chéchia', 'couffin', 35, 'sol'],
+ ['c_paille', 'le chapeau de paille', 'couffin', 35, 'sol'],
+ ['c_machmoum', 'le machmoum', 'couffin', 40, 'sol'],
+ ['c_fouta', 'la fouta', 'couffin', 40, 'sol'],
+ ['c_lunettes', 'les lunettes', 'couffin', 25, 'sol'],
+ ['c_panier', 'le couffin', 'couffin', 55, 'sol'],
+ ['c_darbouka', 'la darbouka', 'couffin', 70, 'sol']];
 const KAT = Object.fromEntries(KAT_L.filter(k => DIMS[k[0]]).map(([id, n, cat, h, ou]) => [id, { id, n, cat, h, ou }]));
 // 04/12 : les décorations de Noël (houma/lieux/dims.js) : déclarées ici, AVANT la lecture de la sauvegarde, sinon elles disparaissaient au rechargement
 [['sapin_noel', 'le sapin de Noël', 'noel', 300, 'sol'], ['cadeau_r', 'le cadeau rouge', 'noel', 70, 'sol'], ['cadeau_b', 'le cadeau bleu', 'noel', 70, 'sol'],
@@ -1229,6 +1286,13 @@ const MB = {
   abreuvoir:{ act:'eau' }, poulailler:{ act:'poule' }, etable:{ seats:[[.5, .8]] }, panier_oeufs:{ act:'recolte' }, oeuf:{ act:'recolte' }, lait:{ act:'recolte' }, laine:{ act:'recolte' },
   botte_foin:{ seats:[[.5, .4]], food:1 }, foin:{ food:1 }, seau_grain:{ food:1 }
 };
+// 04/12 : les nouveaux meubles de Salma et les trésors du souk
+Object.assign(MB, { canape_rose:{ seats:[[.3, .55], [.5, .55], [.7, .55]] }, fauteuil_rotin:{ seats:[[.5, .62]] }, lit_baldaquin:{ bed:[[.5, .62]] }, pouf_poire:{ seats:[[.5, .4]] },
+  table_chevet:{ act:'lumiere', glow:[.5, .2, .9] }, bureau_salma:{ surf:[.05, .7, .42] }, lampe_nuage:{ act:'lumiere', glow:[.5, .5, 1.5] }, cheval_peluche:{ act:'calin' }, hamster:{ act:'animal' },
+  miroir_pied:{ act:'miroir2' }, commode_rose:{ surf:[.05, .95, .1], act:'habits' }, micro_ondes:{ act:'cuisine' }, table_ronde:{ surf:[.05, .95, .1] }, gateau_fraises:{ act:'gateau' },
+  baignoire_pieds:{ bath:[[.5, .4]], act:'eau' }, meuble_vasque:{ act:'eau' }, balancelle:{ seats:[[.4, .55], [.6, .55]], act:'balance' }, bassin_poissons:{ act:'bulles' }, banc_jardin:{ seats:[[.35, .5], [.65, .5]] },
+  lanterne_cuivre:{ act:'lumiere', glow:[.5, .6, 1.2] }, table_mosaique:{ surf:[.1, .9, .1] }, tabouret_nacre:{ seats:[[.5, .15]] }, fauteuil_cuir:{ seats:[[.5, .58]] }, service_the:{ act:'the' },
+  coffre_cuivre:{ act:'coffre', surf:[.08, .92, .05] }, lampe_sel:{ act:'lumiere', glow:[.5, .45, 1] }, cage_doree:{ act:'oiseau' }, c_darbouka:{ act:'darbouka' } });
 // la ferme : ce que donne chaque animal nourri (s'il n'est pas déjà dans MB)
 Object.assign(MB.poules, { ferme:'oeuf' }); Object.assign(MB.mouton, { ferme:'laine' }); Object.assign(MB.ane, { ferme:'' }); Object.assign(MB.cheval, { ferme:'' }); Object.assign(MB.chameau, { ferme:'' }); Object.assign(MB.lapin = MB.lapin || {}, { ferme:'' });
 const ROOMS = [['m-salon', 'Le salon', '🛋️'], ['m-cuisine', 'La cuisine', '🍳'], ['m-chambre', 'La chambre', '🛏️'], ['m-bain', 'La salle de bain', '🛁'], ['m-jardin', 'Le jardin', '🌳']];
@@ -1599,7 +1663,7 @@ fit(); loadVoix();
 (async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { S = fresh(); go('map'); await choose(); } window.__houma = { get S(){ return S; }, get place(){ return place; }, go, PLACES, CHARS, DISC, save:saveNow, hit, land }; })();
 </script>
 <script src="houma/ligne.js?v=1"></script>
-<script src="houma/plus.js?v=2"></script>
+<script src="houma/plus.js?v=3"></script>
 <script src="houma/farceurs/dims.js?v=1"></script>
 <script src="houma/farceurs.js?v=1"></script>
 </body>

@@ -1,0 +1,68 @@
+# 04/12 : les nouveaux meubles demandés par Salma (+ les trésors du souk, + ce qu'on achète au souk pour le couffin)
+# mêmes champs que catalogue.py : id, nom, catégorie, hauteur, où, format, prompt
+N = [
+ # salon
+ ('canape_rose', 'le canapé rose', 'salon', 180, 'sol', 'L', 'a modern three-seat sofa upholstered in soft pastel pink velvet with round cushions and golden metal legs'),
+ ('fauteuil_rotin', 'le fauteuil en rotin', 'salon', 190, 'sol', 'T', 'a round bohemian rattan peacock armchair with a white cushion'),
+ ('tapis_rond', 'le tapis rond', 'salon', 50, 'sol', 'L', 'a round fluffy cream and pink rug lying flat on the floor, seen from a low angle'),
+ ('miroir_soleil', 'le miroir soleil', 'mur', 130, 'mur', 'C', 'a round golden sunburst wall mirror with long golden rays'),
+ ('cadres_photos', 'les cadres', 'mur', 120, 'mur', 'L', 'a group of five wooden picture frames of different sizes showing landscapes of the sea, flowers and horses, arranged together'),
+ ('plante_suspendue', 'la plante suspendue', 'salon', 150, 'plafond', 'T', 'a green trailing pothos plant in a white pot hanging from a cream macrame hanger'),
+ ('vitrine', 'la vitrine', 'salon', 280, 'sol', 'T', 'a tall white wooden display cabinet with glass doors showing pretty teacups, plates and small vases'),
+ # chambre
+ ('lit_baldaquin', 'le lit à baldaquin', 'chambre', 260, 'sol', 'L', 'a white wooden children canopy bed with light pink voile curtains, a pink duvet and many pillows'),
+ ('pouf_poire', 'le pouf poire', 'chambre', 100, 'sol', 'C', 'a big soft lilac bean bag chair'),
+ ('table_chevet', 'la table de nuit', 'chambre', 120, 'sol', 'C', 'a small white bedside table with one drawer and a little pink lamp on top'),
+ ('bureau_salma', 'le bureau de Salma', 'chambre', 180, 'sol', 'L', 'a white children desk with a pastel pink chair, a desk lamp, coloured pencils in a pot and notebooks'),
+ ('lampe_nuage', 'la lampe nuage', 'chambre', 110, 'plafond', 'L', 'a white cloud shaped ceiling lamp glowing softly with small hanging golden stars'),
+ ('cheval_peluche', 'le cheval en peluche', 'chambre', 110, 'sol', 'C', 'a big soft brown plush horse toy with a white mane, sitting'),
+ ('hamster', 'la cage du hamster', 'chambre', 100, 'sol', 'L', 'a modern pet cage with a little golden hamster, an exercise wheel, a small house and wood shavings'),
+ ('miroir_pied', 'le grand miroir', 'chambre', 260, 'sol', 'T', 'a tall standing full-length mirror with a white wooden frame decorated with fairy lights'),
+ ('tableau_chevaux', 'le tableau des chevaux', 'mur', 120, 'mur', 'L', 'a framed painting of three horses galloping on a beach at sunset'),
+ ('commode_rose', 'la commode rose', 'chambre', 150, 'sol', 'L', 'a pastel pink chest of drawers with golden knobs, a jewellery box and a small plant on top'),
+ # cuisine
+ ('micro_ondes', 'le micro-ondes', 'cuisine', 70, 'sol', 'L', 'a modern white microwave oven'),
+ ('etagere_epices', 'les épices', 'mur', 110, 'mur', 'L', 'a wooden wall shelf with glass jars of colourful spices, red chili, yellow turmeric and green herbs'),
+ ('table_ronde', 'la table ronde', 'cuisine', 140, 'sol', 'L', 'a round wooden dining table with a blue and white ceramic tile top'),
+ ('gateau_fraises', 'le gâteau aux fraises', 'cuisine', 70, 'sol', 'C', 'a beautiful strawberry cream cake on a white cake stand'),
+ ('bocal_bonbons', 'les bonbons', 'cuisine', 60, 'sol', 'C', 'a big glass jar full of colourful round candies'),
+ # bain
+ ('baignoire_pieds', 'la baignoire ancienne', 'bain', 150, 'sol', 'L', 'a white vintage clawfoot bathtub with golden feet and golden taps, filled with bubbles'),
+ ('meuble_vasque', 'le meuble lavabo', 'bain', 200, 'sol', 'T', 'a wooden bathroom vanity cabinet with a white sink, a round mirror above and a small plant'),
+ # jardin
+ ('balancelle', 'la balancelle', 'jardin', 220, 'sol', 'L', 'a white wooden garden porch swing bench hanging from a wooden frame, with blue cushions'),
+ ('bassin_poissons', 'le bassin aux poissons', 'jardin', 90, 'sol', 'L', 'a small round stone garden pond with water lilies and orange goldfish, seen from a low angle'),
+ ('rosier', 'le rosier', 'jardin', 150, 'sol', 'C', 'a rose bush with many pink and red roses in a terracotta pot'),
+ ('banc_jardin', 'le banc', 'jardin', 120, 'sol', 'L', 'a wooden garden bench with wrought iron sides'),
+ ('ping_pong', 'la table de ping-pong', 'jardin', 120, 'sol', 'L', 'a blue outdoor ping pong table with a net and two paddles and a ball on it'),
+ # trésors du souk (à acheter avec des dinars)
+ ('lanterne_cuivre', 'la lanterne en cuivre', 'souk', 150, 'plafond', 'T', 'a hanging pierced copper and brass Tunisian lantern with coloured glass, glowing warm light'),
+ ('table_mosaique', 'la table en mosaïque', 'souk', 110, 'sol', 'C', 'a small round table with a colourful blue, yellow and green mosaic tile top and a black wrought iron base'),
+ ('tabouret_nacre', 'le tabouret incrusté', 'souk', 80, 'sol', 'C', 'a low round wooden footstool with three short legs, its seat top inlaid with white mother of pearl star patterns, seen slightly from above'),
+ ('miroir_nabeul', 'le miroir de Nabeul', 'souk', 130, 'mur', 'C', 'a wall mirror with a hand painted ceramic frame in blue, yellow and green Tunisian patterns'),
+ ('jarre_guellala', 'la jarre de Djerba', 'souk', 150, 'sol', 'T', 'a tall traditional unglazed terracotta amphora jar with simple painted patterns'),
+ ('mergoum', 'le mergoum', 'souk', 60, 'sol', 'L', 'a traditional Tunisian mergoum woven rug with red, orange and black geometric patterns, lying flat on the floor seen from a low angle'),
+ ('fauteuil_cuir', 'le fauteuil du souk', 'souk', 170, 'sol', 'C', 'a traditional carved wooden armchair with embroidered red and gold cushions'),
+ ('service_the', 'le service à thé', 'souk', 70, 'sol', 'L', 'a silver Tunisian teapot with small coloured tea glasses on an engraved brass tray'),
+ ('coffre_cuivre', 'le coffre doré', 'souk', 110, 'sol', 'L', 'a wooden treasure chest covered with engraved brass plates and studs'),
+ ('lampe_sel', 'la lampe à motifs', 'souk', 100, 'sol', 'T', 'a table lamp with a pierced metal shade casting star patterns, glowing'),
+ ('cage_doree', 'la cage dorée', 'souk', 140, 'sol', 'T', 'an ornate golden bird cage shaped like a dome with a small yellow canary inside'),
+ # ce qu'on achète au souk (le couffin)
+ ('c_orange', 'les oranges', 'couffin', 40, 'sol', 'C', 'a small pile of four fresh oranges with green leaves'),
+ ('c_pasteque', 'la pastèque', 'couffin', 50, 'sol', 'L', 'a whole watermelon with one slice cut beside it'),
+ ('c_tomate', 'les tomates', 'couffin', 35, 'sol', 'C', 'three ripe red tomatoes'),
+ ('c_carotte', 'les carottes', 'couffin', 35, 'sol', 'L', 'a bunch of fresh orange carrots with green tops'),
+ ('c_raisin', 'le raisin', 'couffin', 40, 'sol', 'C', 'a bunch of green grapes'),
+ ('c_harissa', 'la harissa', 'couffin', 40, 'sol', 'C', 'a small ceramic pot full of red harissa chili paste'),
+ ('c_piment', 'les piments', 'couffin', 35, 'sol', 'L', 'a string of dried red chili peppers'),
+ ('c_pain', 'le pain tabouna', 'couffin', 35, 'sol', 'C', 'a round golden Tunisian tabouna flat bread'),
+ ('c_poterie', 'la poterie', 'couffin', 70, 'sol', 'C', 'a painted ceramic vase from Nabeul with blue and yellow flowers'),
+ ('c_chechia', 'la chéchia', 'couffin', 35, 'sol', 'C', 'a red brimless felt skullcap shaped like a short rounded cylinder with a flat top, traditional Tunisian chechia, no brim'),
+ ('c_paille', 'le chapeau de paille', 'couffin', 35, 'sol', 'L', 'a wide straw sun hat with a colourful band'),
+ ('c_machmoum', 'le machmoum', 'couffin', 40, 'sol', 'C', 'a small white jasmine flower bouquet, Tunisian machmoum'),
+ ('c_fouta', 'la fouta', 'couffin', 40, 'sol', 'L', 'a folded striped Tunisian fouta towel in turquoise and white with fringes'),
+ ('c_lunettes', 'les lunettes', 'couffin', 25, 'sol', 'L', 'a pair of fun red sunglasses'),
+ ('c_panier', 'le couffin', 'couffin', 55, 'sol', 'L', 'a woven palm leaf Tunisian couffin basket with colourful handles'),
+ ('c_darbouka', 'la darbouka', 'couffin', 70, 'sol', 'T', 'a decorated ceramic darbouka drum'),
+]
+BLEU = {'plante_suspendue', 'rosier', 'bassin_poissons', 'c_raisin', 'c_carotte', 'c_machmoum', 'lit_baldaquin', 'miroir_pied', 'vitrine', 'lampe_nuage', 'table_chevet', 'bureau_salma', 'micro_ondes', 'baignoire_pieds', 'meuble_vasque', 'canape_rose', 'c_pasteque'}

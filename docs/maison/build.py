@@ -9,6 +9,7 @@ ICI = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(ICI, '..', 'houma')); from detoure import cut
 exec(open(os.path.join(ICI, 'catalogue.py'), encoding='utf-8').read())
 BLEU = {'monstera', 'dino', 'palmier', 'citronnier_pot', 'jasmin_pot', 'tortue', 'lapin', 'toilettes', 'couscoussier', 'darbouka_d', 'cactus_pot', 'bambou', 'olivier', 'arrosoir', 'cabane_arbre', 'ara_fleurs', 'graf_dino', 'tapis_route', 'chevalet', 'poster_cheval', 'mobile_planetes', 'tableau_dessins', 'carte_europe'}   # les 4 derniers refaits sur fond bleu (le vert mangeait le blanc)
+_n = {}; exec(open(os.path.join(ICI, 'nouveaux_1204.py'), encoding='utf-8').read(), _n); C = C + _n['N']; BLEU |= _n['BLEU']   # 04/12 : les meubles de Salma
 src = sys.argv[1]; out = os.path.join(ICI, '..', '..', 'jeux', 'maison'); os.makedirs(out + '/tex', exist_ok=True)
 dims, manque = {}, []
 old = os.path.join(out, 'catalogue.js')   # on garde les images déjà faites (on peut ne refaire qu'une partie du catalogue)
