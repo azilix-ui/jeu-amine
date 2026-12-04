@@ -384,6 +384,7 @@ html.explo .explo-note{display:flex;align-items:center;gap:12px;background:#e1f4
         </ul>
         <p class="mat">Équitation</p>
         <ul>
+  <li><a href="essil/khayl.html"><span>🐎</span>Khayl, le centre équestre<em>Nouveau</em></a></li>
   <li><a href="essil/les-ecuries.html"><span>🐴</span>Les Écuries d'Essil</a></li>
   <li><a href="essil/concours-epreuves.html"><span>🏁</span>Les épreuves en vrai<em>Nouveau</em></a></li>
   <li><a href="essil/concours-vrai.html"><span>🏇</span>Concours en vrai</a></li>
@@ -550,6 +551,7 @@ html.explo .explo-note{display:flex;align-items:center;gap:12px;background:#e1f4
 <script>
 // Le mur des nouveautés (14/11) : à compléter ici à chaque nouveauté (la plus récente en premier). « pour » : tous, explo, ou des prénoms.
 const NOUVEAUTES = [
+  { d:'04/12', e:'🐎', t:'Khayl, le centre équestre d’Essil', x:'80 chevaux, 5 écuries, des paddocks et des prés. Chaque jour l’affiche dit quel cheval monter et ce que fait le moniteur : balade, saut, dressage ou cross. Pansage, sellerie, friandises et le Souk du Cavalier !', l:'essil/khayl.html', p:'#e6f3ff', pin:'#1f3c88' },
   { d:'04/12', e:'🐪', t:'Ma Houma en vrai + Kairouan', x:'Toute la maison, le café, le souk et la plage en vrai. Prends le louage 🚐 pour Kairouan : tisse un tapis, fais des makrouds, regarde le chameau de Bir Barouta. Avec de vrais bruitages. Et attention aux 6 farceurs du quartier qui traversent l’écran : attrape-les ! 🤡', l:'jeux/ma-houma.html', p:'#fff1dc', pin:'#b4235a' },
   { d:'04/12', e:'🏘️', t:'Ma Houma s’agrandit', x:'L’école en vrai, la boulangerie, le hammam, le port et la fête foraine ; Noël (sapin à décorer, cadeaux), le jour et la nuit, 3 missions par jour et le souk où l’on paie en dinars. Et tes décorations sont bien gardées ☁️✓', l:'jeux/ma-houma.html', p:'#e3f1fb', pin:'#ff8c1a', pour:['Essil', 'Salma', 'Amine', 'explo'] },
   { d:'03/12', e:'🎄', t:'Noël dans vos espaces', x:'Guirlande qui s’allume, neige qui tombe (bouton ❄️ pour l’arrêter), ta boule de Noël, le sapin, le bonhomme de neige… et combien de dodos avant Noël.', l:'amine/', p:'#ffe3e3', pin:'#2e7d32', pour:['Essil', 'Salma', 'Amine', 'explo'] },
@@ -723,7 +725,7 @@ const NOUVEAUTES = [
   // 17/11 (demande du papa) : qui est connecté (pastilles vertes ou rouges sur les avatars) et, pour chaque enfant, la page
   // où il est et si son temps de jeu est en train de décompter (une page de jeu, pas la nuit, pas de temps fini).
   let ETATS = {}, PRES = null;
-  const JEUX_SITE = /^\/(jeux\/(serpent-legendes|ludo-legendes|grimpe-glace|legende-du-jasmin(-2|-3|-4)?|jasmin-stage[23]|medina-express|ma-houma|zarbia|koora|chkobba|bilot|3arka|kassar|khyout|yajour|kelma|tebni|serpent-arene|les-ecuries|atelier-du-jasmin)|essil\/les-ecuries|essil\/concours-(vrai|epreuves)|amine\/(serpentin|la-nuit-d-amine(-2)?))\.html$/;   // les pages qui comptent dans le temps de jeu : copie de JEUX dans famille.js (à garder pareil)
+  const JEUX_SITE = /^\/(jeux\/(serpent-legendes|ludo-legendes|grimpe-glace|legende-du-jasmin(-2|-3|-4)?|jasmin-stage[23]|medina-express|ma-houma|zarbia|koora|chkobba|bilot|3arka|kassar|khyout|yajour|kelma|tebni|serpent-arene|les-ecuries|atelier-du-jasmin)|essil\/les-ecuries|essil\/khayl|essil\/concours-(vrai|epreuves)|amine\/(serpentin|la-nuit-d-amine(-2)?))\.html$/;   // les pages qui comptent dans le temps de jeu : copie de JEUX dans famille.js (à garder pareil)
   const sansAccent = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   function decompte(e){ if(!e) return false; if(e.libre) return false; const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), nuit = hm(e.nuit), matin = hm(e.matin);
     const dort = nuit > matin ? (m >= nuit || m < matin) : (m >= nuit && m < matin), d = e.demande, t = e.now || Date.now() / 1000, grace = d && d.statut === 'oui' ? (d.maj + d.min * 60) - t : 0;

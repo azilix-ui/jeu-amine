@@ -5,7 +5,8 @@
    createPhoto(canvas, api, IMG) ; api = { sfx(nom), pick(i), spot(evt) } — même contrat que l'écurie 3D de monde.js. */
 import { ANCRES } from './ancres.js';
 
-export function createPhoto(canvas, api, IMG){
+export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : { ancres, cheval(id) → adresse de la photo, fondEcurie, fondPansage }
+  const AN = Object.assign({}, ANCRES, O.ancres || {}), HS = id => O.cheval ? O.cheval(id) : IMG + 'h-' + id + '.webp', FE = () => O.fondEcurie || IMG + 'fond-ecurie.webp', FP = () => O.fondPansage || IMG + 'fond-pansage.webp';
   const ctx = canvas.getContext('2d');
   let W = 1, H = 1, DPR = 1, raf = 0, last = 0, on = false, ST = null;
   const IM = {};
@@ -48,13 +49,13 @@ export function createPhoto(canvas, api, IMG){
     add('terne', 'encolure'); add('yeux', 'oeil'); add('noeud', 'criniere1'); add('noeud', 'queue');
     return S;
   }
-  const ancre = (id, a) => ANCRES[id] && ANCRES[id].a[a];
+  const ancre = (id, a) => AN[id] && AN[id].a[a];
 
   /* ---------- ouvrir l'écurie ---------- */
   function openStable(list, o = {}){
     ST = { list, sel:-1, camX:0, tx:0, eat:0, fx:[], tool:null, spots:[], lustre:false, ptr:null };
-    list.forEach(it => img(IMG + 'h-' + it.def.id + '.webp'));
-    img(IMG + 'fond-ecurie.webp'); img(IMG + 'fond-pansage.webp');
+    list.forEach(it => img(HS(it.def.id)));
+    img(FE()); img(FP());
     on = true; resize(); const sp = espace(); ST.camX = ST.tx = (o.at || 0) * sp; cancelAnimationFrame(raf); last = performance.now(); raf = requestAnimationFrame(loop);
   }
   const espace = () => Math.max(250, Math.min(W * .48, H * .62));
@@ -65,10 +66,10 @@ export function createPhoto(canvas, api, IMG){
     for(let i = s.fx.length - 1; i >= 0; i--){ const f = s.fx[i]; f.t += dt; f.x += f.vx * dt; f.y += f.vy * dt; if(f.t > f.vie) s.fx.splice(i, 1); } }
 
   /* ---------- où est le cheval à l'écran ---------- */
-  function placeEnsemble(i){ const s = ST, it = s.list[i], im = IM[IMG + 'h-' + it.def.id + '.webp'], A = ANCRES[it.def.id] || { w:760, h:640 };
+  function placeEnsemble(i){ const s = ST, it = s.list[i], im = IM[HS(it.def.id)], A = AN[it.def.id] || { w:760, h:640 };
     const hh = Math.min(H * .5, W * .55) * (.62 + .38 * (it.def.t || 1)), w = hh * A.w / A.h, cx = W / 2 + i * espace() - s.camX, bot = H * .9;
     return { x:cx - w / 2, y:bot - hh, w, h:hh, im }; }
-  function placeSoin(){ const s = ST, it = s.list[s.sel], im = IM[IMG + 'h-' + it.def.id + '.webp'], A = ANCRES[it.def.id] || { w:760, h:640 };
+  function placeSoin(){ const s = ST, it = s.list[s.sel], im = IM[HS(it.def.id)], A = AN[it.def.id] || { w:760, h:640 };
     const portrait = W < H, haut = portrait ? 180 : 110, bas = portrait ? 215 : 205;
     let hh = Math.min(H - haut - bas, (W * (portrait ? .96 : .74)) * A.h / A.w) * (.86 + .14 * Math.min(1.1, it.def.t || 1)); const w = hh * A.w / A.h;
     const bob = s.eat > 0 ? Math.sin(s.eat * 9) * 3 : 0;
@@ -81,7 +82,7 @@ export function createPhoto(canvas, api, IMG){
     const s = ST; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     if(s.sel < 0){
       // l'allée de l'écurie : la photo des boxes, qui défile un peu moins vite que les chevaux
-      const f = IM[IMG + 'fond-ecurie.webp'];
+      const f = IM[FE()];
       if(ok(f)){ const h = H, w = h * f.naturalWidth / f.naturalHeight, off = ((s.camX * .7) % w + w) % w; for(let x = -off; x < W; x += w) ctx.drawImage(f, x, 0, w, h); } else { ctx.fillStyle = '#c8a36e'; ctx.fillRect(0, 0, W, H); }
       const sol = ctx.createLinearGradient(0, H * .78, 0, H); sol.addColorStop(0, 'rgba(120,90,50,0)'); sol.addColorStop(1, 'rgba(90,64,36,.45)'); ctx.fillStyle = sol; ctx.fillRect(0, H * .78, W, H * .22);
       s.list.forEach((it, i) => { const P = placeEnsemble(i); if(P.x > W + 50 || P.x + P.w < -50) return;
@@ -108,7 +109,7 @@ export function createPhoto(canvas, api, IMG){
         const fl = h.flots || {}, liste = [...Array(Math.min(3, fl.or || 0)).fill('flot-or'), ...Array(Math.min(3, fl.bleu || 0)).fill('flot-bleu')].slice(0, 3);
         liste.forEach((f, j) => deco(f, nx + tw / 2 + 18 + j * 30, ny + 4, 42, Math.sin(t * 2 + j) * .06)); });
     } else {
-      cover(IM[IMG + 'fond-pansage.webp']);
+      cover(IM[FP()]);
       const P = placeSoin(), it = s.list[s.sel];
       ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h * .985, P.w * .45, P.h * .04, 0, 0, 7); ctx.fill();
       const resp = 1 + Math.sin(t * 1.6) * .005; ctx.translate(P.x + P.w / 2, P.y + P.h); ctx.scale(1, resp); if(ok(P.im)) ctx.drawImage(P.im, -P.w / 2, -P.h, P.w, P.h); ctx.restore();

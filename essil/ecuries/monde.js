@@ -200,6 +200,9 @@ export function createWorld(THREE, canvas, api){
     const [sx, sz] = P(-1.9), [sx2, sz2] = P(-1.88);
     return { obs, start:[sx, sz, Math.atan2(sx2 - sx, sz2 - sz)], bounds:[-170, 170, -140, 140], opt:(ep.id === 'cross3' ? 78 : ep.id === 'cross2' ? 88 : 100), kind:'cross' };
   }
+  // la balade (04/12, Khayl) : le chemin du cross sans obstacle, des balises à suivre et un gué ; on prend son temps
+  function courseBalade(ep){
+    const c = courseCross({ id:'balade', nb:ep.nb || 8, h:0 }); c.obs = c.obs.map(o => o.type === 'gue' ? o : Object.assign(o, { type:'balise', w:7, h:0 })); c.obs[c.obs.length - 1].type = 'fin'; c.kind = 'balade'; c.opt = 999; return c; }
   // la course : une piste ovale ; des balises à passer dans l'ordre ; des adversaires qui galopent
   const OV = { a:55, b:32, lw:12, nb:8 };
   const ovP = (t, d = 0) => [(OV.a + d) * Math.cos(t), (OV.b + d) * Math.sin(t)];
@@ -286,7 +289,7 @@ export function createWorld(THREE, canvas, api){
 
   // it : { def, eq } ; ep : l'épreuve
   function openRide(it, ep, o = {}){
-    clear(); const c = ep.k === 'cso' ? courseCSO(ep) : ep.k === 'cross' ? courseCross(ep) : ep.k === 'course' ? courseCourse(ep) : ep.k === 'hunter' ? courseHunter(ep) : ep.k === 'western' ? courseWestern(ep) : courseDressage(ep);
+    clear(); const c = ep.k === 'cso' ? courseCSO(ep) : ep.k === 'cross' ? courseCross(ep) : ep.k === 'course' ? courseCourse(ep) : ep.k === 'hunter' ? courseHunter(ep) : ep.k === 'western' ? courseWestern(ep) : ep.k === 'balade' ? courseBalade(ep) : courseDressage(ep);
     c.obs.forEach(buildObstacle);
     const h = makeHorse(THREE, it.def, COAT[it.def.robe]); h.setEquip(it.eq, { rider:true, jacket:o.jacket }); group.add(h.root);
     const s = it.def.s, form = o.form == null ? 1 : o.form;   // forme : 0.8 à 1.05 selon les soins
