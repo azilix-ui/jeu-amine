@@ -1,21 +1,23 @@
 <?php
-/* Ma Houma (04/12) : reçoit un bruitage ElevenLabs (MP3) envoyé par la page du son (elevenlabsusercontent.com), sans téléchargement.
-   Protégé par un jeton : seule son empreinte est ici (le dépôt est public). Rangé hors du site public : famille-data/houma-sons/<nom>.mp3 (servi par son.php). */
-$o = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
-if (in_array($o, ['https://elevenlabsusercontent.com', 'https://elevenlabs.io'], true)) header('Access-Control-Allow-Origin: ' . $o);
+/* Ma Houma (04/12) : range un bruitage ElevenLabs sur le serveur, sans téléchargement chez le papa.
+   On envoie l'adresse signée du son (elevenlabsusercontent.com) : c'est le serveur qui va le chercher.
+   Derrière la porte du site (session de la famille), seulement cette adresse-là, seulement du MP3.
+   Rangé hors du site public : famille-data/houma-sons/<nom>.mp3 (servi par son.php). */
+require __DIR__ . '/../../acces/garde.php';
+ga_garde_api();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
-const S3_EMPREINTE = '69400d234d3b4d8a3cf6218e7500c03eab7a50dce6491bab78b821c1b05c4d57';
-function s3_fin(int $c, array $r): void { http_response_code($c); echo json_encode($r); exit; }
-if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') s3_fin(405, ['ok' => false]);
-$d = json_decode((string)file_get_contents('php://input', false, null, 0, 1200000), true);
-if (!is_array($d) || !hash_equals(S3_EMPREINTE, hash('sha256', (string)($d['jeton'] ?? '')))) s3_fin(403, ['ok' => false]);
-$n = (string)($d['nom'] ?? '');
-if (!preg_match('/^[a-z]{2,14}[1-4]$/', $n)) s3_fin(400, ['ok' => false, 'err' => 'nom']);
-$mp3 = base64_decode((string)($d['son'] ?? ''), true);
-if ($mp3 === false || strlen($mp3) < 500 || strlen($mp3) > 800000 || !(substr($mp3, 0, 3) === 'ID3' || (ord($mp3[0]) === 0xFF && (ord($mp3[1]) & 0xE0) === 0xE0))) s3_fin(400, ['ok' => false, 'err' => 'mp3']);
+function hd_fin(int $c, array $r): void { http_response_code($c); echo json_encode($r); exit; }
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') hd_fin(405, ['ok' => false]);
+$d = json_decode((string)file_get_contents('php://input', false, null, 0, 20000), true);
+$n = (string)($d['nom'] ?? ''); $u = (string)($d['url'] ?? '');
+if (!preg_match('/^[a-z]{2,14}[1-4]$/', $n)) hd_fin(400, ['ok' => false, 'err' => 'nom']);
+if (!preg_match('~^https://elevenlabsusercontent\.com/[\w\-./%]+\.mp3\?[\w\-=&%.~]+$~', $u)) hd_fin(400, ['ok' => false, 'err' => 'adresse']);
+$ctx = stream_context_create(['http' => ['timeout' => 25, 'follow_location' => 0], 'ssl' => ['verify_peer' => true]]);
+$mp3 = @file_get_contents($u, false, $ctx, 0, 900000);
+if ($mp3 === false || strlen($mp3) < 500 || !(substr($mp3, 0, 3) === 'ID3' || (ord($mp3[0]) === 0xFF && (ord($mp3[1]) & 0xE0) === 0xE0))) hd_fin(400, ['ok' => false, 'err' => 'mp3']);
 $root = !empty($_SERVER['DOCUMENT_ROOT']) ? rtrim((string)$_SERVER['DOCUMENT_ROOT'], '/') : dirname(__DIR__, 2);
 $dir = dirname($root) . '/famille-data/houma-sons';
-if (!is_dir($dir) && !@mkdir($dir, 0750, true)) s3_fin(500, ['ok' => false, 'err' => 'dossier']);
-if (file_put_contents($dir . '/' . $n . '.mp3', $mp3, LOCK_EX) === false) s3_fin(500, ['ok' => false, 'err' => 'ecriture']);
-s3_fin(200, ['ok' => true, 'n' => count(glob($dir . '/*.mp3') ?: [])]);
+if (!is_dir($dir) && !@mkdir($dir, 0750, true)) hd_fin(500, ['ok' => false, 'err' => 'dossier']);
+if (file_put_contents($dir . '/' . $n . '.mp3', $mp3, LOCK_EX) === false) hd_fin(500, ['ok' => false, 'err' => 'ecriture']);
+hd_fin(200, ['ok' => true, 'taille' => strlen($mp3), 'n' => count(glob($dir . '/*.mp3') ?: [])]);
