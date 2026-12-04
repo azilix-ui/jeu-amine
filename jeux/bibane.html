@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1f5f9e">
+<title>Bibane · بيبان · les portes</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%9A%AA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Bibane (بيبان, « les portes »), 04/12 : d'après le cahier des charges du papa « Color Block Escape 3D » (genre Block Out), en jeu original et tunisien.
+   Des carreaux de zellige rigolos (ils ont des yeux) glissent dans une cour et rentrent chez eux par la porte de leur couleur.
+   Facile pour Amine (« Les petits » : 20 niveaux, grandes cases, l'aide montre le geste), puis 3 mondes : Sidi Bou Saïd, la médina (murs, carreaux
+   qui ne vont que dans un sens), Djerba (carreaux à 2 couleurs, carreaux dans la glace). Mode Tranquille (sans chrono) ou Champion (chrono).
+   Code : bibane/regles.js (règles et solveur, testés : docs/bibane/test-regles.mjs), bibane/niveaux.js (docs/bibane/genere.mjs), bibane/jeu.js.
+   Images ComfyUI : bibane/img/ (docs/bibane/build_images.py) ; carreaux de Kassar (kassar/img/z-*) ; sols de Ma maison (maison/tex/). */
+:root{ --bleu:#1f5f9e; --or:#ffc94a; --rose:#ff5d8f; --menthe:#3fd6b0; --encre:#1d2a3a; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:#eaf4ff; font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; }
+.ecran{ position:fixed; inset:0; display:none; }
+.ecran.on{ display:block; }
+#menu{ background:#cfe6ff url(bibane/img/menu.webp) center/cover; overflow:auto; touch-action:pan-y; }
+@media (orientation:portrait){ #menu{ background-image:url(bibane/img/menu_p.webp); } }
+#menu::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(255,255,255,.05), rgba(20,40,70,.55)); pointer-events:none; }
+.boite{ position:relative; max-width:960px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(24px + env(safe-area-inset-bottom)); }
+.haut{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.haut .esp{ flex:1; }
+.pill{ min-height:52px; min-width:52px; border-radius:999px; padding:6px 16px; background:rgba(255,255,255,.92); font-weight:800; font-size:17px; display:inline-flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 0 rgba(0,0,0,.18); }
+.pill img{ width:38px; height:38px; border-radius:50%; object-fit:cover; }
+.pill.on{ background:var(--bleu); color:#fff; }
+.pill:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.18); }
+h1{ font-family:'Lalezar', 'Baloo 2', sans-serif; font-size:clamp(84px, 18vw, 150px); line-height:.9; margin:18px 0 0; text-align:center; color:#fff;
+  -webkit-text-stroke:4px #6b3a00; text-shadow:0 6px 0 #6b3a00, 0 10px 24px rgba(0,0,0,.4); background:linear-gradient(175deg, #fff6c8, #ffd75a 35%, #d99a1c 55%, #ffe68a 75%); -webkit-background-clip:text; background-clip:text; color:transparent; }
+h1 small{ display:block; font-family:'Baloo 2', sans-serif; font-size:.25em; -webkit-text-stroke:0; color:#fff; text-shadow:0 3px 8px rgba(0,0,0,.6); background:none; margin-top:6px; }
+.carte{ background:rgba(255,255,255,.94); border-radius:24px; padding:14px; box-shadow:0 8px 0 rgba(0,0,0,.15); margin-top:14px; }
+.carte h2{ font-family:'Baloo 2', sans-serif; margin:0 0 8px; font-size:24px; }
+.mondes{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.monde{ border-radius:18px; overflow:hidden; position:relative; min-height:120px; background:#ddd center/cover; color:#fff; text-align:left; padding:10px; display:flex; flex-direction:column; justify-content:flex-end; box-shadow:inset 0 0 0 3px transparent; }
+.monde::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 30%, rgba(0,0,0,.65)); }
+.monde > *{ position:relative; }
+.monde b{ font-family:'Baloo 2', sans-serif; font-size:20px; line-height:1.1; } .monde span{ font-size:14px; font-weight:800; }
+.monde.on{ box-shadow:inset 0 0 0 5px var(--or); }
+.monde.ferme{ filter:grayscale(.8); opacity:.7; }
+@media (max-width:720px){ .mondes{ grid-template-columns:1fr 1fr; } }
+.niveaux{ display:grid; grid-template-columns:repeat(auto-fill, minmax(76px, 1fr)); gap:8px; }
+.niv{ min-height:76px; border-radius:18px; background:#f1f6ff; font-family:'Baloo 2', sans-serif; font-size:28px; font-weight:800; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 4px 0 #c9d7ea; }
+.niv small{ font-size:15px; letter-spacing:1px; color:#e0a400; }
+.niv.ferme{ opacity:.45; } .niv.fait{ background:#fff7d6; }
+.regles{ margin:0; padding-left:20px; line-height:1.55; font-size:17px; }
+/* le jeu */
+#jeu{ background:#1f3a5c; }
+#cv{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.barre{ position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); flex-wrap:wrap; pointer-events:none; }
+.barre > *{ pointer-events:auto; }
+.tag{ background:rgba(255,255,255,.92); border-radius:16px; padding:4px 12px; font-weight:800; min-height:48px; display:flex; flex-direction:column; justify-content:center; text-align:center; box-shadow:0 3px 0 rgba(0,0,0,.18); }
+.tag small{ font-size:11px; opacity:.7; } .tag b{ font-family:'Baloo 2', sans-serif; font-size:22px; line-height:1; }
+#tTemps.peu b{ color:#d7263d; }
+.titreN{ font-family:'Baloo 2', sans-serif; font-weight:800; font-size:20px; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.6); flex:1; min-width:120px; }
+.bas{ position:absolute; left:50%; transform:translateX(-50%); bottom:calc(12px + env(safe-area-inset-bottom)); display:flex; gap:10px; }
+.bas .pill{ font-size:24px; min-width:64px; min-height:60px; }
+#bulle{ position:absolute; left:50%; top:calc(76px + env(safe-area-inset-top)); transform:translate(-50%, -20px); opacity:0; transition:.3s; background:#fff; border-radius:18px; padding:10px 18px; font-weight:800; font-size:20px; box-shadow:0 6px 18px rgba(0,0,0,.3); max-width:90vw; text-align:center; pointer-events:none; }
+#bulle.on{ opacity:1; transform:translate(-50%, 0); }
+#modal{ position:fixed; inset:0; background:rgba(10,20,40,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:5; }
+#modal.on{ display:flex; }
+#modalC{ max-width:480px; width:100%; text-align:center; }
+#modalC h2{ font-family:'Baloo 2', sans-serif; font-size:32px; margin:4px 0; }
+.etoiles{ font-size:54px; letter-spacing:6px; }
+.rang{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+.pill.go{ background:linear-gradient(135deg, #ff5d8f, #ffb347); color:#fff; }
+@media (prefers-reduced-motion:reduce){ #bulle{ transition:none; } }
+</style>
+</head>
+<body>
+<section class="ecran on" id="menu"><div class="boite">
+  <div class="haut"><a class="pill" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button><span class="esp"></span>
+    <button class="pill" id="langue" aria-label="Langue des consignes">🗣️ Français</button><button class="pill" id="sonB" aria-label="Son">🔊</button></div>
+  <h1>بيبان<small>Bibane · les portes</small></h1>
+  <div class="carte"><h2>Comment on joue</h2><ul class="regles">
+    <li>Les <b>carreaux</b> veulent rentrer chez eux : fais-les <b>glisser</b> avec le doigt jusqu'à la <b>porte de leur couleur</b>.</li>
+    <li>Ils glissent tout droit (pas en diagonale) et s'arrêtent sur un obstacle. Pour sortir, tout le carreau doit passer par la porte.</li>
+    <li>Fais sortir <b>tous</b> les carreaux. Moins tu fais de gestes, plus tu gagnes d'étoiles ⭐⭐⭐.</li>
+    <li>💡 montre un bon geste, ↶ annule, ⟲ recommence. Sur ordinateur : clique-glisse, ou Tab puis les flèches.</li>
+  </ul></div>
+  <div class="carte"><h2>Le chrono</h2><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="pill" data-mode="tranquille">🐢 Tranquille (sans chrono)</button><button class="pill" data-mode="champion">⏱️ Champion (avec chrono)</button></div></div>
+  <div class="carte"><h2>Les mondes</h2><div class="mondes" id="mondes"></div></div>
+  <div class="carte"><h2 id="nivTitre">Les niveaux</h2><div class="niveaux" id="niveaux"></div></div>
+</div></section>
+
+<section class="ecran" id="jeu"><canvas id="cv"></canvas>
+  <div class="barre"><button class="pill" id="jRetour" aria-label="Les niveaux">←</button><span class="titreN" id="jTitre"></span>
+    <div class="tag"><b id="jGestes">0</b><small id="jPar">gestes</small></div><div class="tag" id="tTemps" style="display:none"><b id="jTemps">0:00</b><small>chrono</small></div></div>
+  <div class="bas"><button class="pill" id="bAnnule" aria-label="Annuler">↶</button><button class="pill" id="bRecom" aria-label="Recommencer">⟲</button><button class="pill" id="bIndice" aria-label="Indice">💡</button><button class="pill" id="bPause" aria-label="Pause">⏸</button></div>
+  <div id="bulle"></div>
+</section>
+<div id="modal"><div class="carte" id="modalC"></div></div>
+
+<script>
+/* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Bibane : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'bibane : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__bibane) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script src="../famille.js"></script>
+<script type="module" src="bibane/jeu.js?v=1"></script>
+</body>
+</html>
