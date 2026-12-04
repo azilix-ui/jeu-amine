@@ -253,7 +253,9 @@ function demande_repond(int $id, int $m): array {
     if ($d['statut'] !== 'attente') return ['ok' => false, 'msg' => 'Déjà répondu : ' . ($d['statut'] === 'oui' ? '+' . $d['min'] . ' min.' : 'non.'), 'player' => $d['player']];
     $m = max(0, min(120, $m)); $t = time();
     db()->prepare('UPDATE demandes SET statut = ?, min = ?, maj = ? WHERE id = ? AND statut = \'attente\'')->execute([$m > 0 ? 'oui' : 'non', $m, $t, $id]);
-    if ($m > 0) { db()->prepare('UPDATE ecran SET sec = MAX(0, sec - ?) WHERE player = ? AND jour = ?')->execute([$m * 60, $d['player'], $d['jour']]); if ($d['jour'] === jour_paris()) ecran_jour_set($d['player'], ['coupe' => null]); }
+    // 04/12 : même correction que « +1 h » de l'administration : le temps accordé s'ajoute à la limite du jour (« plus »),
+    // au lieu d'être retiré du temps déjà joué sans descendre sous zéro (un « oui +30 » ne donnait parfois que quelques minutes)
+    if ($m > 0 && $d['jour'] === jour_paris()) { $x = ecran_jour($d['player']); ecran_jour_set($d['player'], ['coupe' => null, 'plus' => (int)($x['plus'] ?? 0) + $m * 60]); }
     return ['ok' => true, 'msg' => $m > 0 ? $d['player'] . ' a ' . $m . ' minutes de jeu en plus.' : 'C’est noté : pas de temps en plus pour ' . $d['player'] . '.', 'player' => $d['player']];
 }
 
@@ -563,7 +565,7 @@ try {
             $e[$k]['nuit_we'] = $hh($x['nuit_we'] ?? '', $e[$k]['nuit']); $e[$k]['matin_we'] = $hh($x['matin_we'] ?? '', $e[$k]['matin']); }
         reglage_set('ecran', $e);
         if (isset($in['ecran_plus']) && is_array($in['ecran_plus'])) {   // « 15 minutes de plus aujourd'hui » : on retire du temps déjà joué
-            foreach ($in['ecran_plus'] as $k => $m) if (in_array($k, ENFANTS, true)) db()->prepare('UPDATE ecran SET sec = MAX(0, sec - ?) WHERE player = ? AND jour = ?')->execute([max(0, min(240, (int)$m)) * 60, $k, jour_paris()]);
+            foreach ($in['ecran_plus'] as $k => $m) if (in_array($k, ENFANTS, true) && (int)$m > 0) { $x = ecran_jour($k); ecran_jour_set($k, ['plus' => (int)($x['plus'] ?? 0) + max(0, min(240, (int)$m)) * 60]); }   // 04/12 : s'ajoute à la limite
         }
         out(200, ['ok' => true, 'ecran' => ecran_regles(), 'aujourdhui' => array_combine(ENFANTS, array_map('ecran_etat', ENFANTS))]);
     }
@@ -571,7 +573,7 @@ try {
     if ($action === 'ecran_plus') {
         check_pass();
         $p = clean_player($_POST['player'] ?? ''); $m = max(5, min(120, (int)($_POST['min'] ?? 15)));
-        if (in_array($p, ENFANTS, true)) { db()->prepare('UPDATE ecran SET sec = MAX(0, sec - ?) WHERE player = ? AND jour = ?')->execute([$m * 60, $p, jour_paris()]); ecran_jour_set($p, ['coupe' => null]); }
+        if (in_array($p, ENFANTS, true)) { $x = ecran_jour($p); ecran_jour_set($p, ['coupe' => null, 'plus' => (int)($x['plus'] ?? 0) + $m * 60]); }   // 04/12 : s'ajoute à la limite du jour
         $e = ecran_etat($p); $e['nuit_levee'] = true; out(200, $e);
     }
     // « 🙋 Demander plus de temps » (écran de pause) : une notification au papa

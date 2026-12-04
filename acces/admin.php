@@ -376,12 +376,12 @@ function dessineTB(){
     const ligne = en ? 'En ligne · ' + esc(p.page || '') : 'Vu ' + ilya(Math.max(TB.vu[n] || 0)) + (TB.page[n] ? ' · ' + esc(TB.page[n]) : '');
     let corps = '';
     if(e){
-      const reste = e.limite - e.utilise, pct = Math.min(100, e.limite ? e.utilise / e.limite * 100 : 0), r = R[n] || {};
+      const reste = Math.max(e.limite - e.utilise, e.ouvert_reste || 0), pct = Math.min(100, e.limite ? e.utilise / e.limite * 100 : 0), r = R[n] || {};
       const now = new Date(), hm = s => { const [h, m] = String(s || '0:0').split(':'); return +h * 60 + +m; }, m = now.getHours() * 60 + now.getMinutes(), nuit = hm(e.nuit) > hm(e.matin) ? (m >= hm(e.nuit) || m < hm(e.matin)) : (m >= hm(e.nuit) && m < hm(e.matin));
       const et = [];
       if(e.libre) et.push('<span class="et v">♾️ Sans limite</span>');
       if(e.coupe) et.push('<span class="et r">⛔ Jeux coupés</span>');
-      if(e.ouvert_reste > 0) et.push('<span class="et v">🎁 Ouvert encore ' + mn(e.ouvert_reste) + '</span>');
+      if(e.ouvert_reste > 0){ const f = new Date(Date.now() + e.ouvert_reste * 1000); et.push('<span class="et v">🎁 Jeux ouverts jusqu\'à ' + f.getHours() + ' h ' + String(f.getMinutes()).padStart(2, '0') + ' (même après la limite ou la nuit)</span>'); }
       if(nuit && !e.libre) et.push('<span class="et">🌙 Pause de nuit (' + esc(e.nuit) + ' → ' + esc(e.matin) + ')</span>');
       if(!e.libre && !e.coupe && reste <= 0 && !(e.ouvert_reste > 0)) et.push('<span class="et j">⏳ Temps fini</span>');
       if(e.plus) et.push('<span class="et v">🎁 +' + mn(e.plus) + ' donnés aujourd\'hui</span>');
@@ -389,7 +389,7 @@ function dessineTB(){
       if(e.bonus) et.push('<span class="et v">⭐ +10 min (défi réussi)</span>');
       const d = e.demande; if(d && d.statut === 'attente') et.push('<span class="et j">🙋 Demande plus de temps</span>');
       const limSel = [0, 15, 30, 45, 60, 90, 120, 180].map(v => `<option value="${v}"${(e.limite_jour ? (e.limite - e.bonus - (e.plus || 0)) / 60 : 0) === v ? ' selected' : ''}>${v ? v + ' min' : 'comme d\'habitude (' + mn(e.limite_base) + ')'}</option>`).join('');
-      corps = `<div class="reste">${e.libre ? 'Pas de limite de temps' : `Reste <b>${reste > 0 ? mn(reste) : '0 min'}</b> sur ${mn(e.limite)}`}</div>
+      corps = `<div class="reste">${e.libre ? 'Pas de limite de temps' : `Reste <b>${reste > 0 ? mn(reste) : '0 min'}</b> ${(e.ouvert_reste || 0) > e.limite - e.utilise ? '(temps donné)' : 'sur ' + mn(e.limite)}`}</div>
         ${e.libre ? '' : `<div class="jauge" title="${mn(e.utilise)} joué"><i style="width:${pct.toFixed(0)}%"></i></div><small style="color:var(--soft)">Joué aujourd'hui : ${mn(e.utilise)}</small>`}
         ${et.length ? `<div class="etats">${et.join('')}</div>` : ''}
         ${d && d.statut === 'attente' ? `<div class="btns"><b style="align-self:center">Sa demande :</b><button class="petit vert" data-tbd="${n}" data-id="${d.id}" data-m="15">+15 min</button><button class="petit vert" data-tbd="${n}" data-id="${d.id}" data-m="30">+30 min</button><button class="petit" data-tbd="${n}" data-id="${d.id}" data-m="0">Non</button></div>` : ''}

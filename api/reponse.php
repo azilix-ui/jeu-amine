@@ -41,7 +41,15 @@ if ((int)$d['ts'] < time() - 43200) page('Trop tard', '<div class="e">🌙</div>
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
     $m = max(0, min(120, (int)($_GET['m'] ?? $_POST['m'] ?? 0))); $t = time();
     $u = $db->prepare("UPDATE demandes SET statut = ?, min = ?, maj = ? WHERE id = ? AND statut = 'attente'"); $u->execute([$m > 0 ? 'oui' : 'non', $m, $t, $id]);
-    if ($u->rowCount() && $m > 0) $db->prepare('UPDATE ecran SET sec = MAX(0, sec - ?) WHERE player = ? AND jour = ?')->execute([$m * 60, $d['player'], $d['jour']]);
+    // 04/12 : le temps accordé s'ajoute à la limite du jour (« plus » de reglages.ecran_jour, comme api/famille.php ecran_donne)
+    // au lieu d'être retiré du temps joué sans descendre sous zéro (on perdait des minutes)
+    $jour = (new DateTime('now', new DateTimeZone('Europe/Paris')))->format('Y-m-d');
+    if ($u->rowCount() && $m > 0 && $d['jour'] === $jour) {
+        $r = $db->query("SELECT v FROM reglages WHERE k = 'ecran_jour'")->fetchColumn(); $a = json_decode((string)$r, true); if (!is_array($a)) $a = [];
+        $x = is_array($a[$d['player']] ?? null) && ($a[$d['player']]['jour'] ?? '') === $jour ? $a[$d['player']] : ['jour' => $jour];
+        $x['plus'] = (int)($x['plus'] ?? 0) + $m * 60; unset($x['coupe']); $a[$d['player']] = $x;
+        $db->prepare("INSERT INTO reglages (k, v) VALUES ('ecran_jour', ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v")->execute([json_encode($a, JSON_UNESCAPED_UNICODE)]);
+    }
     page('C’est fait', $m > 0 ? "<div class=\"e\">🎉</div><h1>+$m minutes pour $p</h1><p>La tablette de $p se débloque dans quelques secondes.</p>"
                               : "<div class=\"e\">💛</div><h1>C’est noté</h1><p>Pas de temps en plus pour $p cette fois. La tablette lui affiche ta réponse.</p>");
 }
