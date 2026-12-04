@@ -79,7 +79,7 @@ const POOL = [
 ];
 function tireMissions(){ let h = 0; const g = AUJ() + (player || ''); for(const c of g) h = (h * 31 + c.charCodeAt(0)) >>> 0;
   const pool = POOL.filter(m => !(PETIT() && ['vente'].includes(m[0]))).concat(noelSaison() ? [['sapin', '🎄', 'Décore un sapin de Noël (catalogue 🛋️ › Noël)']] : []);
-  const out = []; while(out.length < 3){ h = (h * 1103515245 + 12345) >>> 0; const m = pool[h % pool.length]; if(!out.includes(m[0])) out.push(m[0]); } return out; }
+  const out = []; for(let essai = 0; out.length < 3 && essai < 200; essai++){ h = (Math.imul(h, 1103515245) + 12345) >>> 0; const m = pool[(h >>> 8) % pool.length]; if(!out.includes(m[0])) out.push(m[0]); } return out; }
 const misDe = id => POOL.find(m => m[0] === id) || (id === 'sapin' ? ['sapin', '🎄', 'Décore un sapin de Noël (catalogue 🛋️ › Noël)'] : [id, '⭐', id]);
 /* ---------- 04/12 (Salma) : plus dur ! l'énigme du jour et le défi en 3 étapes ---------- */
 // [découverte qui résout, emoji, énigme, indice 1 (où), indice 2 (quoi faire)]
@@ -119,7 +119,7 @@ const DEFIS = [
 ];
 function tireEnigme(m){ let h = 7; const g = AUJ() + '#' + (player || ''); for(const c of g) h = (h * 33 + c.charCodeAt(0)) >>> 0;
   const E = ENIG.filter(x => !(PETIT() && ['veillee', 'tisser'].includes(x[0]))), D = DEFIS.filter(x => !(PETIT() && x[0] === 'ferme'));
-  m.en = E[h % E.length][0]; m.ind = 0; m.enOk = false; h = (h * 1103515245 + 12345) >>> 0; m.ch = D[h % D.length][0]; m.cs = 0; }
+  m.en = E[h % E.length][0]; m.ind = 0; m.enOk = false; h = (Math.imul(h, 1103515245) + 12345) >>> 0; m.ch = D[(h >>> 8) % D.length][0]; m.cs = 0; }
 const enDe = id => ENIG.find(x => x[0] === id), chDe = id => DEFIS.find(x => x[0] === id);
 function enigme(id){ if(window.HL && HL.visite) return; const e = etat(); if(!e || e.mis.enOk || e.mis.en !== id) return;
   e.mis.enOk = true; const gain = Math.max(3000, 6000 - e.mis.ind * 1000); e.argent += gain; e.tickets += 2;

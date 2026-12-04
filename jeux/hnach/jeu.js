@@ -133,7 +133,7 @@ function missions(){
   if(sv.mis && sv.mis.j === auj()) return;
   let h = 5381; for(const c of auj() + joueur) h = (h * 33 + c.charCodeAt(0)) >>> 0;
   const L = POOL.filter(m => !petit() || PETIT_OK.includes(m[0])), pris = [];
-  while(pris.length < 3){ h = (h * 1103515245 + 12345) >>> 0; const m = L[h % L.length][0]; if(!pris.includes(m)) pris.push(m); }
+  for(let essai = 0; pris.length < 3; essai++){ h = (Math.imul(h, 1103515245) + 12345) >>> 0; const m = L[(h >>> 8) % L.length][0]; if(!pris.includes(m)) pris.push(m); else if(essai > 50) pris.push(L.find(x => !pris.includes(x[0]))[0]); }
   sv.mis = { j:auj(), l:pris, p:{}, ok:[], cumul:{} }; sauve();
 }
 // les progrès d'une partie comptent pour les missions (certaines se cumulent dans la journée)
