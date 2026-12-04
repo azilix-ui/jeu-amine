@@ -32,6 +32,12 @@ button{ font:inherit; cursor:pointer; border:0; }
 .ecran{ position:fixed; inset:0; display:none; overflow:auto; touch-action:pan-y; }
 .ecran.on{ display:block; }
 #menu{ background:#3a2418 url(zarbia/img/menu.webp) center/cover; }
+/* 04/12 : Noël sur le menu */
+.neigeMenu{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.neigeMenu i{position:absolute;top:-10px;border-radius:50%;background:#fff;opacity:.85;animation:zneige linear infinite}
+@keyframes zneige{to{transform:translate(20px,105vh)}}
+body.noel #menu h1::after{content:' 🎄';font-size:.7em}
+body.noel .mode.rig b::after{content:' 🎅'}
 #menu::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(40,20,10,.15), rgba(40,20,10,.55)); pointer-events:none; }
 .boite{ position:relative; max-width:760px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 30px; }
 .haut{ display:flex; align-items:center; gap:10px; }
@@ -148,6 +154,6 @@ body.jeu #hud{ display:block; }
 <div id="invit"></div>
 
 <script src="../famille.js"></script>
-<script type="module" src="zarbia/jeu.js?v=3"></script>
+<script type="module" src="zarbia/jeu.js?v=4"></script>
 </body>
 </html>

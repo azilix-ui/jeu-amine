@@ -47,6 +47,15 @@ fetch(BRUIT_URL + '?liste=1').then(r => r.json()).then(async l => { const a = ac
 const MAXD = { capture:1.8, nait:1.1, perdu:2.4, invite:2.2, coupe:1, tap:.4 };   // on coupe en douceur les sons trop longs (une capture arrive souvent)
 function bruit(k, v = .8){ const a = ac(), b = BRUIT[k]; if(!a || !b) return false; const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime, m = Math.min(b.duration, MAXD[k] || 9);
   g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + Math.max(0, m - .3)); g.gain.linearRampToValueAtTime(0, t + m); s.buffer = b; s.connect(g); g.connect(a.destination); s.start(t); s.stop(t + m + .05); return true; }
+/* 04/12 : Noël (1er décembre → 6 janvier ; ?noel=1 pour essayer, ?noel=0 pour couper) : neige, sapins, guirlande, bonnets, grelots */
+export const NOEL = (() => { const q = new URLSearchParams(location.search).get('noel'); if(q === '0') return false; if(q) return true; const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); })();
+const CALME = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// les bruitages ElevenLabs du 04/12 (Noël et nouvelles surprises) sont rangés avec ceux de Ma Houma (houma/son.php)
+const HOUMA_SON = new URL('../houma/son.php', import.meta.url).href;
+['noelzar', 'grelot', 'hoho', 'feux', 'gel', 'aimant'].forEach(k => fetch(HOUMA_SON + '?n=' + k + '1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { const a = ac(); return a && new Promise((ok, ko) => a.decodeAudioData(b, ok, ko)); }).then(d => { if(d) BRUIT[k] = d; }).catch(() => {}));
+let ambN = null;
+function ambNoel(on){ if(on && !ambN && NOEL && BRUIT.noelzar){ const a = ac(); if(!a) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = BRUIT.noelzar; s.loop = true; g.gain.value = .22; s.connect(g); g.connect(a.destination); s.start(); ambN = s; }
+  else if(!on && ambN){ try{ ambN.stop(); }catch(e){} ambN = null; } }
 const SON = {
   capture(n){ if(bruit(n > 300 ? 'grande' : 'capture', n > 300 ? .8 : .6)) return; const k = Math.min(5, 1 + Math.floor(n / 80)); [523, 659, 784, 988, 1175].slice(0, k).forEach((f, i) => ton(f, .22, 'triangle', .11, 0, i * .07)); },
   coupe(){ if(bruit('coupe', .9)) return; ton(1800, .08, 'square', .06, 600); ton(900, .18, 'sawtooth', .05, 200, .05); },
@@ -163,7 +172,9 @@ function partieSolo(){
     if(mode === 'rigolo') q.chapeau = CHAPEAUX[i % CHAPEAUX.length]; }
   if(mode === 'rigolo'){ g.bonus = []; g.bonusT = 1; g.finT = cfg.duree; g.bulleT = 4; }
   demarre();
-  if(mode === 'rigolo') setTimeout(() => message('🎪 Stage rigolo ! Attrape les surprises : 🍉 🌶️ 🐌 🎈 🎁', 4200), 600);
+  if(NOEL){ g.moi.chapeau = '🎅'; if(mode !== 'rigolo') g.M.joueurs.forEach(q => { if(q && q.bot) q.chapeau = Math.random() < .5 ? '🎅' : '🧣'; }); }
+  if(mode === 'rigolo') setTimeout(() => message(NOEL ? '🎄 Stage rigolo de Noël ! Surprises : 🍉 🌶️ 🐌 🎈 🧲 ⛄ 🎆 🛷 🦌 🎁' : '🎪 Stage rigolo ! Attrape les surprises : 🍉 🌶️ 🐌 🎈 🧲 🧊 🎆 🎁', 4600), 600);
+  else if(NOEL) setTimeout(() => message('🎄 Joyeux Noël ! Tisse ta zarbia sous la neige ❄️', 3200), 600);
 }
 export function demarre(){
   montre('-'); document.body.classList.add('jeu'); $('modal').classList.remove('on'); $('aide').style.opacity = 1; setTimeout(() => { $('aide').style.opacity = 0; }, 6000);
@@ -192,6 +203,7 @@ function boucle(t){
       if(G.mode === 'rigolo') rigolo(DT);
     }
   }
+  ambNoel(!!G && !G.fini && !G.pause);
   dessine(dt);
   if(t - carteT > 400){ carteT = t; miniCarte(); hud(); }
 }
@@ -203,32 +215,44 @@ function renaissances(){
   }
 }
 /* ---------- le stage rigolo (03/12) ---------- */
-const CHAPEAUX = ['🎩', '👒', '🧢', '🎀', '👑', '🎓', '🤠', '🥳'];
+const CHAPEAUX = NOEL ? ['🎅', '🦌', '⛄', '🎄', '🧣', '👑', '⭐', '🥳'] : ['🎩', '👒', '🧢', '🎀', '👑', '🎓', '🤠', '🥳'];
 const OUPS = ['Oh là là, ma laine !', 'Yaaa ! Ma pelote !', 'Pas juste ! 😆', 'Je glisse !', 'Mon beau tapis…', 'Aïe aïe aïe !'];
-const BLAGUES = ['Je suis le roi du kilim ! 👑', 'Attention, j\'arrive ! 🏃', 'Qui a vu mon chapeau ?', 'Bsahtek ! 😄', 'Encore un tour !', 'La laine, c\'est la vie !', 'Je tisse plus vite que toi !', 'Hop hop hop !'];
+const BLAGUES = [...(NOEL ? ['Joyeux Noël ! 🎄', 'Ho ho ho ! 🎅', 'Il neige sur ma zarbia ! ❄️', 'Qui a vu mon renne ? 🦌', 'Un tapis pour le Père Noël !', 'Brrr, il fait froid ! 🧣'] : []), 'Je suis le roi du kilim ! 👑', 'Attention, j\'arrive ! 🏃', 'Qui a vu mon chapeau ?', 'Bsahtek ! 😄', 'Encore un tour !', 'La laine, c\'est la vie !', 'Je tisse plus vite que toi !', 'Hop hop hop !'];
 const BONUS = [
   { k:'pasteque', e:'🍉', txt:'🍉 Pastèque ! Ta zarbia grandit d\'un coup !', p:3 },
   { k:'harissa', e:'🌶️', txt:'🌶️ Harissa ! Tu fonces !', p:3 },
   { k:'escargot', e:'🐌', txt:'🐌 Escargot ! Tout le monde ralentit… sauf toi !', p:2 },
   { k:'ballon', e:'🎈', txt:'🎈 Ballon ! Ton fil est protégé !', p:2 },
+  { k:'aimant', e:'🧲', txt:'🧲 Aimant ! Les surprises viennent toutes seules vers toi !', p:2 },
+  { k:'gel', e:NOEL ? '⛄' : '🧊', txt:NOEL ? '⛄ Bonhomme de neige ! Les autres sont gelés : coupe leurs fils !' : '🧊 Glaçon ! Les autres sont gelés : coupe leurs fils !', p:2 },
+  { k:'feux', e:'🎆', txt:'🎆 Feu d\'artifice ! Bouclier magique pendant que ça brille !', p:2 },
+  ...(NOEL ? [{ k:'hotte', e:'🛷', txt:'🛷 La hotte du Père Noël ! Plein de cadeaux autour de toi !', p:2 }, { k:'renne', e:'🦌', txt:'🦌 Le renne ! Ta zarbia devient énorme !', p:1 }] : []),
   { k:'surprise', e:'🎁', txt:'', p:2 } ];
 function boing(){ ton(220, .25, 'sine', .14, 880); ton(330, .2, 'triangle', .08, 990, .12); }
 function bulle(p, txt, d = 2.2){ p.bulle = txt; p.bulleFin = G.M.t + d; }
 function tireBonus(){ const tot = BONUS.reduce((a, b) => a + b.p, 0); let r = Math.random() * tot; for(const b of BONUS){ r -= b.p; if(r < 0) return b; } return BONUS[0]; }
 function prend(p, b){
   const M = G.M, moi = p === G.moi;
-  if(b.k === 'surprise') b = BONUS[Math.floor(Math.random() * 4)];
+  if(b.k === 'surprise'){ const L = BONUS.filter(x => x.k !== 'surprise'); b = L[Math.floor(Math.random() * L.length)]; }
   if(b.k === 'pasteque') prendDisque(M, p, 13);
   else if(b.k === 'harissa') p.vite = M.t + 5;
   else if(b.k === 'escargot'){ for(const q of M.joueurs) if(q && q !== p) q.lent = M.t + 6; }
   else if(b.k === 'ballon') p.bouclier = M.t + 6;
+  else if(b.k === 'aimant'){ p.aimant = M.t + 7; bruit('aimant', .7); }
+  else if(b.k === 'gel'){ for(const q of M.joueurs) if(q && q !== p && q.vivant && Math.hypot(q.x - p.x, q.y - p.y) < 60){ q.gel = M.t + 4; if(q.bot && Math.random() < .7) bulle(q, ['Brrr ! Je suis gelé ! 🥶', 'Je ne peux plus bouger !', 'Au secours, un glaçon !'][Math.floor(Math.random() * 3)], 3); } bruit('gel', .8); }
+  else if(b.k === 'feux'){ p.bouclier = M.t + 4; for(let k = 0; k < 6; k++) G.fx.push({ k:'feu', x:p.x + (Math.random() - .5) * 26, y:p.y + (Math.random() - .5) * 20, t:-k * .18, c:['#ff5a5a', '#ffd84a', '#5ad1ff', '#7dff8a', '#ff9de0', '#ffffff'][k] }); bruit('feux', .8);
+    for(const q of M.joueurs) if(q && q.bot && q.vivant && Math.hypot(q.x - p.x, q.y - p.y) < 45 && Math.random() < .6) bulle(q, ['Waouh ! 🎆', 'Trop beau !', 'Encore, encore !'][Math.floor(Math.random() * 3)]); }
+  else if(b.k === 'hotte'){ bruit('hoho', .9); const L = BONUS.filter(x => !['hotte', 'renne', 'surprise'].includes(x.k)); for(let k = 0; k < 6; k++){ const a = k * 1.047 + Math.random() * .4, d = 5 + Math.random() * 6; G.bonus.push({ ...L[Math.floor(Math.random() * L.length)], x:Math.max(6, Math.min(N - 6, p.x + Math.cos(a) * d)), y:Math.max(6, Math.min(N - 6, p.y + Math.sin(a) * d)), t:0 }); } }
+  else if(b.k === 'renne'){ prendDisque(M, p, 20); bruit('grelot', .9); }
+  if(moi && NOEL) bruit('grelot', .5);
   if(moi){ boing(); message(b.txt, 2600); G.fx.push({ k:'txt', x:p.x, y:p.y - 3, t:0, txt:b.e, c:'#fff' }); }
   else if(M.joueurs.indexOf(p) >= 0 && Math.random() < .6) bulle(p, b.k === 'harissa' ? 'Ça pique !! 🔥' : b.k === 'pasteque' ? 'Miam, la pastèque !' : b.k === 'escargot' ? 'Tout le monde au ralenti !' : 'Youpi, un ballon !');
 }
 function rigolo(dt){
   const M = G.M;
   // les vitesses : harissa, escargot
-  for(const p of M.joueurs){ if(!p) continue; p.vitesse = 16 * (p.vite > M.t ? 1.55 : 1) * (p.lent > M.t ? .45 : 1); }
+  for(const p of M.joueurs){ if(!p) continue; p.vitesse = 16 * (p.vite > M.t ? 1.55 : 1) * (p.lent > M.t ? .45 : 1) * (p.gel > M.t ? 0 : 1); }
+  const mo = G.moi; if(mo && mo.vivant && mo.aimant > M.t) for(const b of G.bonus){ const dx = mo.x - b.x, dy = mo.y - b.y, d = Math.hypot(dx, dy); if(d < 70 && d > .1){ b.x += dx / d * Math.min(d, 26 * dt); b.y += dy / d * Math.min(d, 26 * dt); } }
   // les surprises posées sur le terrain (8 au plus), plutôt près du joueur pour qu'il les voie
   G.bonusT -= dt;
   if(G.bonusT <= 0 && G.bonus.length < 8){ G.bonusT = 2.5 + Math.random() * 2;
@@ -237,7 +261,7 @@ function rigolo(dt){
     G.bonus.push({ ...tireBonus(), x, y, t:0 }); }
   for(let i = G.bonus.length - 1; i >= 0; i--){ const b = G.bonus[i]; b.t += dt;
     if(b.t > 25){ G.bonus.splice(i, 1); continue; }
-    for(const p of M.joueurs){ if(!p || !p.vivant) continue; if(p.bot && (b.k === 'escargot' || b.k === 'ballon' || b.k === 'surprise')) continue;   // les machines ne prennent que les pastèques et la harissa
+    for(const p of M.joueurs){ if(!p || !p.vivant) continue; if(p.bot && b.k !== 'pasteque' && b.k !== 'harissa') continue;   // les machines ne prennent que les pastèques et la harissa
       if(Math.hypot(p.x - b.x, p.y - b.y) < 2.6){ G.bonus.splice(i, 1); prend(p, b); break; } } }
   // les petites phrases des machines
   G.bulleT -= dt;
@@ -291,7 +315,7 @@ $('pause').onclick = () => togglePause();
 function togglePause(){ if(!G || G.fini) return; if(G.net){ G.net.demandeQuitter(); return; } G.pause = !G.pause; if(G.pause) pauseFenetre(); else $('modal').classList.remove('on'); }
 function pauseFenetre(){ modal(`<h2>⏸ Pause</h2><p>Ta zarbia : <b>${fmt(G.moi.score)}</b></p><div class="rang"><button class="pill go" id="mRep">▶ Continuer</button><button class="pill" id="mQuit">🏠 Menu</button></div>`);
   $('mRep').onclick = () => { G.pause = false; $('modal').classList.remove('on'); last = performance.now(); }; $('mQuit').onclick = () => { quitter(); }; }
-function quitter(){ if(G && !G.fini && !G.net) enregistre(); if(G && G.net) G.net.quitte(); G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu'); ctx.clearRect(0, 0, cv.width, cv.height); menu(); }
+function quitter(){ ambNoel(false); if(G && !G.fini && !G.net) enregistre(); if(G && G.net) G.net.quitte(); G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu'); ctx.clearRect(0, 0, cv.width, cv.height); menu(); }
 function modal(h){ const m = $('modal'); m.innerHTML = `<div class="carte">${h}</div>`; m.classList.add('on'); }
 let msgT = null; function message(t, d = 2400){ const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), d); }
 
@@ -358,12 +382,13 @@ function dessine(dt){
   const vue = (W < H ? 74 : 92) + Math.min(40, moi.score * 1.2); S += (Math.max(W, H) / vue - S) * Math.min(1, dt * 2);
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
   // le dehors (les murs de la cour) puis la terre
-  ctx.fillStyle = '#8c6a44'; ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = NOEL ? '#dfe8f1' : '#8c6a44'; ctx.fillRect(0, 0, W, H);
   const [ox, oy] = ecran(0, 0), L = N * S;
   const sol = IM[IMG + 'sol.webp'];
   ctx.save(); ctx.beginPath(); ctx.rect(ox, oy, L, L); ctx.clip();
   if(pret(sol)){ const pat = ctx.createPattern(sol, 'repeat'), k = 26 * S / sol.naturalWidth; pat.setTransform(new DOMMatrix().translate(ox, oy).scale(k)); ctx.fillStyle = pat; } else ctx.fillStyle = '#d8b98a';
   ctx.fillRect(ox, oy, L, L);
+  if(NOEL){ ctx.fillStyle = 'rgba(255,255,255,.17)'; ctx.fillRect(ox, oy, L, L); }
   // les morceaux de zarbia visibles
   const x0 = Math.max(0, Math.floor((G.cam.x - W / 2 / S) / CH)), x1 = Math.min(NCH - 1, Math.floor((G.cam.x + W / 2 / S) / CH)), y0 = Math.max(0, Math.floor((G.cam.y - H / 2 / S) / CH)), y1 = Math.min(NCH - 1, Math.floor((G.cam.y + H / 2 / S) / CH));
   let refaits = 0;
@@ -371,6 +396,7 @@ function dessine(dt){
   ctx.restore();
   // le mur de la cour
   ctx.strokeStyle = '#f4ead8'; ctx.lineWidth = Math.max(4, S * .8); ctx.strokeRect(ox - ctx.lineWidth / 2, oy - ctx.lineWidth / 2, L + ctx.lineWidth, L + ctx.lineWidth);
+  if(NOEL) decorNoel(ox, oy, L);
   // les fils de laine
   ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for(const p of M.joueurs){ if(!p || !p.vivant || !p.trace.length) continue;
@@ -398,6 +424,8 @@ function dessine(dt){
     ctx.lineWidth = Math.max(2, S * .18); ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(0, 0, r, 0, 6.29); ctx.stroke();
     if(p.bouclier > M.t){ ctx.strokeStyle = 'rgba(120,200,255,.8)'; ctx.lineWidth = S * .35; ctx.beginPath(); ctx.arc(0, 0, r * 1.5 + Math.sin(M.t * 8) * S * .2, 0, 6.29); ctx.stroke(); ctx.font = `${r * 1.1}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🎈', r * 1.3, -r * 1.6); }
     if(p.vite > M.t){ ctx.font = `${r * .9}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🔥', -Math.cos(p.a) * r * 1.6, -Math.sin(p.a) * r * 1.6 + r * .3); }
+    if(p.gel > M.t){ ctx.strokeStyle = 'rgba(170,225,255,.9)'; ctx.lineWidth = S * .4; ctx.beginPath(); ctx.arc(0, 0, r * 1.25, 0, 6.29); ctx.stroke(); ctx.font = `${r * .9}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('❄️', r * 1.1, -r * .8); }
+    if(p.aimant > M.t){ ctx.font = `${r * .85}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🧲', -r * 1.2, -r * .8); }
     if(p.lent > M.t){ ctx.font = `${r * .8}px sans-serif`; ctx.textAlign = 'center'; ctx.fillText('🐌', -r * 1.2, r * .9); }
     if(p.chapeau){ ctx.save(); ctx.rotate(Math.sin(M.t * 3 + p.id) * .15); ctx.font = `${r * 1.25}px sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.fillText(p.chapeau, 0, -r * .55); ctx.restore(); }
     // le prénom (plus haut s'il a un chapeau)
@@ -411,9 +439,25 @@ function dessine(dt){
   // les effets
   for(let i = G.fx.length - 1; i >= 0; i--){ const f = G.fx[i]; f.t += dt; const [sx, sy] = ecran(f.x, f.y);
     if(f.k === 'txt'){ ctx.globalAlpha = Math.max(0, 1 - f.t / 1.4); ctx.font = `800 ${Math.max(18, S * 2)}px 'Baloo 2', Nunito`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,20,10,.7)'; ctx.strokeText(f.txt, sx, sy - f.t * 40); ctx.fillStyle = f.c; ctx.fillText(f.txt, sx, sy - f.t * 40); ctx.globalAlpha = 1; if(f.t > 1.4) G.fx.splice(i, 1); }
+    else if(f.k === 'feu'){ if(f.t < 0) continue; ctx.globalAlpha = Math.max(0, 1 - f.t / 1.3); for(let k = 0; k < 16; k++){ const a = k * .3927, d = Math.sqrt(f.t) * S * 7; ctx.fillStyle = k % 2 ? f.c : '#fff'; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * d, sy + Math.sin(a) * d + f.t * f.t * S * 3, S * .35, 0, 6.29); ctx.fill(); } ctx.globalAlpha = 1; if(f.t > 1.3) G.fx.splice(i, 1); }
     else if(f.k === 'pouf'){ ctx.globalAlpha = Math.max(0, 1 - f.t / .8); for(let k = 0; k < 10; k++){ const a = k * .628, d = f.t * S * 9; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * d, sy + Math.sin(a) * d, S * .5, 0, 6.29); ctx.fill(); } ctx.globalAlpha = 1; if(f.t > .8) G.fx.splice(i, 1); }
   }
+  neige(dt);
 }
+// 04/12 : le décor de Noël, autour de la cour : des sapins dehors, une guirlande qui clignote sur le mur, la neige qui tombe (sauf « réduire les animations »)
+function decorNoel(ox, oy, L){
+  const M = G.M, pas = 24, z = Math.max(20, S * 4.2), sz = Math.max(4, S * .45), C = ['#ff5a5a', '#ffd84a', '#5ad1ff', '#7dff8a', '#ff9de0'];
+  ctx.textAlign = 'center'; ctx.textBaseline = 'bottom'; ctx.font = `${z}px sans-serif`;
+  for(let i = 0; i <= N; i += pas){ const s = ecran(i, 0)[0], t = ecran(0, i)[1];
+    if(s > -z && s < W + z){ ctx.fillText('🎄', s, oy - S * 1.5); ctx.fillText(i % (pas * 2) ? '⛄' : '🎄', s, oy + L + S * 1.5 + z); }
+    if(t > -z && t < H + z){ ctx.fillText('🎄', ox - S * 2.5, t + z / 2); ctx.fillText('🎄', ox + L + S * 2.5, t + z / 2); } }
+  for(let i = 0; i < N * 4; i += 5){ const side = Math.floor(i / N), k = i % N, [x, y] = side === 0 ? [k, 0] : side === 1 ? [N, k] : side === 2 ? [N - k, N] : [0, N - k], [sx, sy] = ecran(x, y);
+    if(sx < -10 || sy < -10 || sx > W + 10 || sy > H + 10) continue; const on = Math.sin(M.t * 3 + i * .7) > -.2;
+    ctx.fillStyle = on ? C[(i / 5) % 5] : 'rgba(80,80,80,.5)'; ctx.beginPath(); ctx.arc(sx, sy, sz, 0, 6.29); ctx.fill(); }
+}
+const FLOCONS = Array.from({ length:90 }, () => ({ x:Math.random(), y:Math.random(), r:1 + Math.random() * 3, v:.04 + Math.random() * .08, o:Math.random() * 6 }));
+function neige(dt){ if(!NOEL || CALME) return; ctx.fillStyle = 'rgba(255,255,255,.85)';
+  for(const f of FLOCONS){ f.y += f.v * dt; if(f.y > 1.02){ f.y = -.02; f.x = Math.random(); } const x = (f.x + Math.sin(performance.now() / 1300 + f.o) * .01) * W; ctx.beginPath(); ctx.arc(x, f.y * H, f.r, 0, 6.29); ctx.fill(); } }
 function miniCarte(){
   if(!G) return; const c = $('carte'), g = c.getContext('2d'), M = G.M, k = N / 120;
   const im = g.createImageData(120, 120), d = im.data, rgb = {};
@@ -442,6 +486,9 @@ let R = null; const reseau = () => R || (R = new Reseau({ joueur:() => joueur, s
 
 // au démarrage : les tapis teints dès que les images sont là, puis le joueur de cet appareil
 Promise.all(Array.from({ length:NMOTIFS }, (_, i) => 'zarbia' + (i + 1)).map(k => new Promise(r => { const im = IM[IMG + k + '.webp']; if(pret(im)) r(); else { im.onload = r; im.onerror = r; } }))).then(() => { teints.clear(); menu(); });
+if(NOEL){ document.body.classList.add('noel'); const so = document.querySelector('#menu .sous'); if(so) so.textContent = '🎄 Joyeux Noël ! Tisse ta zarbia sous la neige ❄️';
+  const rg = document.querySelector('.mode.rig span'); if(rg) rg.textContent = '3 minutes de folie de Noël : bonnets, bonhommes de neige qui gèlent tout le monde, la hotte pleine de cadeaux, le renne, les feux d\'artifice, l\'aimant… On ne perd jamais.';
+  if(!CALME){ const n = document.createElement('div'); n.className = 'neigeMenu'; n.innerHTML = Array.from({ length:40 }, (_, i) => `<i style="left:${(i * 97) % 100}%;animation-delay:${(i % 9) * -1.1}s;animation-duration:${6 + i % 5}s;width:${4 + i % 5}px;height:${4 + i % 5}px"></i>`).join(''); document.getElementById('menu').prepend(n); } }
 sv = neuf(); menu();
 const p0 = window.Famille ? Famille.player() : null; if(p0) setJoueur(p0);
 window.__zarbia = { get G(){ return G; }, partieSolo, quitter, fin, get joueur(){ return joueur; } };
