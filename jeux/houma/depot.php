@@ -12,7 +12,7 @@ if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') hd_fin(405, ['ok' => false]);
 $d = json_decode((string)file_get_contents('php://input', false, null, 0, 20000), true);
 $n = (string)($d['nom'] ?? ''); $u = (string)($d['url'] ?? '');
 if (!preg_match('/^[a-z]{2,14}[1-4]$/', $n)) hd_fin(400, ['ok' => false, 'err' => 'nom']);
-if (!preg_match('~^https://elevenlabsusercontent\.com/[\w\-./%]+\.mp3\?[\w\-=&%.~]+$~', $u)) hd_fin(400, ['ok' => false, 'err' => 'adresse']);
+if (!preg_match('#^https://elevenlabsusercontent\.com/[\w\-./%]+\.mp3\?[\w\-=&%.]+$#', $u)) hd_fin(400, ['ok' => false, 'err' => 'adresse']);
 $ctx = stream_context_create(['http' => ['timeout' => 25, 'follow_location' => 0], 'ssl' => ['verify_peer' => true]]);
 $mp3 = @file_get_contents($u, false, $ctx, 0, 900000);
 if ($mp3 === false || strlen($mp3) < 500 || !(substr($mp3, 0, 3) === 'ID3' || (ord($mp3[0]) === 0xFF && (ord($mp3[1]) & 0xE0) === 0xE0))) hd_fin(400, ['ok' => false, 'err' => 'mp3']);
