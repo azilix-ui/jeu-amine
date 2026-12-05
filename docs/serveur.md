@@ -242,3 +242,6 @@ En créant un lien d'invitation (ou après, bouton « ✏️ Les coins » de l'i
 
 ### Temps donné depuis l'administration (04/12)
 `ecran_donne` ajoute les minutes à `ecran_jour.plus` (compté dans `limite` par `ecran_etat`, renvoyé aussi en `plus`) et ouvre les jeux pendant ces minutes (`ouvert`, même la nuit). Avant, il les retirait du temps joué (`sec`, sans descendre sous 0) : +1 h après 45 min jouées ne donnait que 45 min. « −15 » retire d'abord du temps donné, puis ajoute au temps joué.
+
+### Les coins d'un appareil qui a frappé à la porte (05/12)
+Dans l'administration, « Faire confiance… » demande aussi ce que l'appareil pourra ouvrir (même fenêtre que pour une invitation : tout le site, ou les espaces et jeux cochés). Les coins sont gardés dans `demandes.coins`, recopiés dans `appareils.coins` quand l'appareil entre (`ga_peut_entrer`). `ga_coins()` prend d'abord `appareils.coins`, sinon les coins de l'invitation, sinon tout le site. Bouton « 🔐 Les coins » sur chaque appareil invité ou accepté (action `appareil_coins`) : vaut dès sa prochaine page.

@@ -7,7 +7,7 @@
  *   sauvegarde (en faire une maintenant) · alertes(email, email_on, ntfy_on) · alerte_essai · ntfy_nouveau
  *   GET ?telecharger=sauvegarde-AAAA-MM-JJ.zip : télécharge une sauvegarde
  *   voix(cle?, max?) : la clé API ElevenLabs des voix des cours (jamais renvoyée) et le plafond de caractères par mois
- *   demande_accepte(id, duree) · demande_ignore(id) : les appareils inconnus qui ont frappé à la porte (cookie mf_demande)
+ *   demande_accepte(id, duree, coins_choix, coins[]) · demande_ignore(id) · appareil_coins(id, coins_choix, coins[]) : les appareils inconnus qui ont frappé à la porte (cookie mf_demande)
  */
 declare(strict_types=1);
 require __DIR__ . '/garde.php';
@@ -27,7 +27,7 @@ function ga_etat_admin(): array {
             'ip' => $ip, 'ip_maison' => ga_ip_maison($ip), 'moi' => $moi ? (int)$moi['id'] : 0,
             'brut' => ['remote' => (string)($_SERVER['REMOTE_ADDR'] ?? ''), 'xff' => (string)($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''), 'cf' => (string)($_SERVER['HTTP_CF_CONNECTING_IP'] ?? ''), 'real' => (string)($_SERVER['HTTP_X_REAL_IP'] ?? '')],
             'ips' => $db->query('SELECT id, ip, nom, cree FROM ips ORDER BY cree')->fetchAll(),
-            'appareils' => $db->query('SELECT id, nom, via, invitation, cree, expire, vu, ip, ua FROM appareils WHERE revoque = 0 AND expire > ' . $t . ' ORDER BY vu DESC')->fetchAll(),
+            'appareils' => $db->query('SELECT id, nom, via, invitation, coins, cree, expire, vu, ip, ua FROM appareils WHERE revoque = 0 AND expire > ' . $t . ' ORDER BY vu DESC')->fetchAll(),
             'invitations' => $invs,
             'passes' => (function() use ($db, $t, $base){ $l = $db->query('SELECT id, code, nom, jeu, tab, cree, expire, utilise FROM passes WHERE revoque = 0 AND expire > ' . $t . ' ORDER BY cree DESC LIMIT 40')->fetchAll();
                 foreach ($l as &$x) { $x['lien'] = $base . '/acces/partie.php?c=' . $x['code']; $x['nomjeu'] = GA_PASSE_JEUX[$x['jeu']][0] ?? $x['jeu']; unset($x['code']); } unset($x); return $l; })(),
@@ -98,7 +98,11 @@ if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
             ga_reglage('alerte_ntfy', 'missaoui-' . bin2hex(random_bytes(8)));
         } elseif ($a === 'demande_accepte') {
             $duree = max(86400, min(GA_ANNEE, (int)($in['duree'] ?? GA_ANNEE)));
-            $db->prepare("UPDATE demandes SET statut = 'accepte', duree = ? WHERE id = ? AND statut IN ('vu', 'attente', 'ignore')")->execute([$duree, $id]);
+            if (!empty($in['coins_choix']) && coins_propres($in['coins'] ?? []) === null) rep(400, ['error' => "Coche au moins un coin du site, ou choisis « Tout le site »."]);
+            $db->prepare("UPDATE demandes SET statut = 'accepte', duree = ?, coins = ? WHERE id = ? AND statut IN ('vu', 'attente', 'ignore')")->execute([$duree, !empty($in['coins_choix']) ? coins_propres($in['coins'] ?? []) : null, $id]);
+        } elseif ($a === 'appareil_coins') {   // 05/12 : changer les coins d'un appareil (vaut à sa prochaine page) ; « tout le site » = ceux de son invitation s'il en a une
+            if (!empty($in['coins_choix']) && coins_propres($in['coins'] ?? []) === null) rep(400, ['error' => "Coche au moins un coin du site, ou choisis « Tout le site »."]);
+            $db->prepare("UPDATE appareils SET coins = ? WHERE id = ? AND via IN ('accepte', 'invitation')")->execute([!empty($in['coins_choix']) ? coins_propres($in['coins'] ?? []) : null, $id]);
         } elseif ($a === 'demande_ignore') {
             $db->prepare("UPDATE demandes SET statut = 'ignore' WHERE id = ?")->execute([$id]);
         } elseif ($a === 'invitation_cree') {
@@ -244,7 +248,7 @@ dialog .petit{background:#eef1f6;color:var(--ink)}dialog .petit.vert{background:
 
   <section class="carte">
     <h2>🛎️ Les appareils qui frappent à la porte</h2>
-    <p>Les appareils inconnus qui ont essayé d'entrer ces 30 derniers jours, où qu'ils soient. Si tu reconnais quelqu'un, touche « Faire confiance » : son appareil entre dès sa prochaine page (ou tout de suite s'il attend sur la page « Accès réservé »). Ceux qui ont écrit leur prénom sont en haut.</p>
+    <p>Les appareils inconnus qui ont essayé d'entrer ces 30 derniers jours, où qu'ils soient. Si tu reconnais quelqu'un, touche « Faire confiance… » et choisis ce qu'il pourra ouvrir (tout le site, ou seulement les espaces et les jeux que tu coches, comme pour une invitation) : son appareil entre dès sa prochaine page (ou tout de suite s'il attend sur la page « Accès réservé »). Ceux qui ont écrit leur prénom sont en haut.</p>
     <div class="liste" id="dems"></div>
   </section>
 
@@ -481,13 +485,13 @@ function dessine(){
   const optD = '<option value="86400">1 jour</option><option value="604800">7 jours</option><option value="2592000">30 jours</option><option value="31536000" selected>1 an</option>';
   $('dems').innerHTML = E.demandes.length ? E.demandes.map(d => `<div class="ligne"><span class="q"><b>${d.nom ? esc(d.nom) : esc(nomApp(d.ua))}${d.statut === 'attente' ? '<span class="badge moi">attend ta réponse</span>' : ''}${d.statut === 'accepte' ? '<span class="badge">accepté</span>' : ''}</b>
       <small>${d.nom ? esc(nomApp(d.ua)) + ' · ' : ''}${esc(d.ip)} · vu le ${quand(d.vu)} · ${d.pages} page(s)${d.page ? ' · ' + esc(d.page) : ''}</small></span>
-      ${d.statut === 'accepte' ? '<small style="color:var(--soft)">Il entrera à sa prochaine page.</small>' : `<select data-dur="${d.id}" aria-label="Durée de l'accès">${optD}</select><button class="petit vert" data-ok="${d.id}">Faire confiance</button><button class="petit" data-non="${d.id}">Ignorer</button>`}</div>`).join('') : '<p class="vide">Personne n\'a frappé à la porte pour l\'instant.</p>';
+      ${d.statut === 'accepte' ? '<small style="color:var(--soft)">Il entrera à sa prochaine page.</small>' : `<select data-dur="${d.id}" aria-label="Durée de l'accès">${optD}</select><button class="petit vert" data-ok="${d.id}">Faire confiance…</button><button class="petit" data-non="${d.id}">Ignorer</button>`}</div>`).join('') : '<p class="vide">Personne n\'a frappé à la porte pour l\'instant.</p>';
   const al = E.alertes; if(document.activeElement !== $('alMail')) $('alMail').value = al.email; $('alMailOn').checked = al.email_on; $('alNtfyOn').checked = al.ntfy_on; $('alNtfy').textContent = al.ntfy;
   const ko = n => n > 1048576 ? (n / 1048576).toFixed(1) + ' Mo' : Math.max(1, Math.round(n / 1024)) + ' ko';
   $('sauv').innerHTML = !E.zip ? '<p class="vide">Le serveur ne sait pas faire de fichiers zip : préviens Claude.</p>' : E.sauvegardes.length ? E.sauvegardes.map(v => `<div class="ligne"><span class="q"><b>${jour(v.date)}</b><small>${ko(v.taille)}</small></span><a class="petit vert" href="/acces/admin.php?telecharger=${encodeURIComponent(v.nom)}">⬇️ Télécharger</a></div>`).join('') : '<p class="vide">Pas encore de sauvegarde : la première se fera toute seule à la prochaine visite du site, ou maintenant avec le bouton.</p>';
   $('apps').innerHTML = E.appareils.length ? E.appareils.map(a => `<div class="ligne"><span class="q"><b>${esc(a.nom)}${a.id === E.moi ? '<span class="badge moi">cet appareil</span>' : ''}<span class="badge">${a.via === 'maison' ? 'maison' : a.via === 'admin' ? 'toi' : a.via === 'accepte' ? 'accepté par toi' : 'invité'}</span></b>
-      <small>Vu le ${quand(a.vu)} · ${esc(a.ip)} · accès jusqu'au ${jour(a.expire)}</small></span>
-      ${a.via === 'invitation' || a.via === 'accepte' ? `<select data-pdur="${a.id}" aria-label="Prolonger de">${optP}</select><button class="petit vert" data-papp="${a.id}">⏳ Prolonger</button>` : ''}<button class="petit" data-ren="${a.id}" data-nom="${esc(a.nom)}">Renommer</button>${a.id === E.moi ? '' : `<button class="petit rouge" data-appdel="${a.id}">Retirer</button>`}</div>`).join('') : '<p class="vide">Aucun appareil pour l\'instant.</p>';
+      <small>Vu le ${quand(a.vu)} · ${esc(a.ip)} · accès jusqu'au ${jour(a.expire)}${(a.via === 'accepte' || a.via === 'invitation') ? ' · ' + coinsApp(a) : ''}</small></span>
+      ${a.via === 'invitation' || a.via === 'accepte' ? `<button class="petit" data-appcoins="${a.id}">🔐 Les coins</button>` : ''}${a.via === 'invitation' || a.via === 'accepte' ? `<select data-pdur="${a.id}" aria-label="Prolonger de">${optP}</select><button class="petit vert" data-papp="${a.id}">⏳ Prolonger</button>` : ''}<button class="petit" data-ren="${a.id}" data-nom="${esc(a.nom)}">Renommer</button>${a.id === E.moi ? '' : `<button class="petit rouge" data-appdel="${a.id}">Retirer</button>`}</div>`).join('') : '<p class="vide">Aucun appareil pour l\'instant.</p>';
   $('refus').innerHTML = E.refus.length ? E.refus.map(r => `<div class="ligne"><span class="q"><b>${esc(r.ip)} <span class="badge">${nav(r.ua)}</span></b><small>${quand(r.ts)} · ${esc(r.page)}</small></span></div>`).join('') : '<p class="vide">Aucune visite refusée.</p>';
   const vx = E.voix; $('vxEtat').innerHTML = (vx.cle ? '✅ Clé enregistrée.' : '⚠️ Pas encore de clé : les cours prennent la voix de la tablette.') + ` Depuis le 20 (renouvellement ElevenLabs) : <b>${vx.mois}</b> caractères sur ${vx.max} · ${vx.phrases} phrases gardées.` + (vx.erreur ? ` <br>Dernière erreur : ${esc(vx.erreur)}` : ''); if(document.activeElement !== $('vxMax')) $('vxMax').value = vx.max;
   $('adminId').textContent = E.admin;
@@ -506,6 +510,10 @@ function coinsUI(box, coins){ const tout = !coins || !coins.length; box.dataset.
     <div class="liste-coins"><h3>Les espaces</h3><div class="choix">${grp('espaces')}</div><h3>Les jeux</h3><div class="choix">${grp('jeux')}</div></div>`;
   box.querySelectorAll('input[type=radio]').forEach(r => r.onchange = () => { box.dataset.tout = r.value === 'tout' && r.checked ? '1' : ''; }); }
 function coinsLus(box){ const choix = box.querySelector('input[type=radio][value=choix]').checked; return { coins_choix:choix, coins:choix ? [...box.querySelectorAll('.liste-coins input:checked')].map(i => i.value) : [] }; }
+// les coins d'un appareil : les siens, sinon ceux de son invitation, sinon tout le site
+function coinsApp(a){ let c = []; try{ c = JSON.parse(a.coins || '[]') || []; }catch(_){}
+  if(!c.length && a.invitation){ const v = (E.invitations || []).find(x => x.id == a.invitation); if(v && v.coins && v.coins.length) return '🔐 ' + v.coins.map(k => esc(nomCoin(k))).join(', ') + ' (son invitation)'; }
+  return c.length ? '🔐 Seulement : ' + c.map(k => esc(nomCoin(k))).join(', ') : '🌍 Tout le site'; }
 const nomCoin = k => { const c = (E.coins || []).find(x => x[0] === k); return c ? c[2] + ' ' + c[1] : k; };
 $('invCree').onclick = async () => {
   if(!$('invNom').value.trim()){ toast('Écris d\'abord le prénom de la personne invitée'); $('invNom').focus(); return; }
@@ -530,7 +538,15 @@ $('mdpOk').onclick = async () => { await charge('mdp', { ancien:$('mdpA').value,
 $('sortir').onclick = async () => { await api('sortir'); location.href = '/acces/?sortie=1'; };
 document.addEventListener('click', async e => {
   const b = e.target.closest('button'); if(!b) return; const d = b.dataset;
-  if(d.ok){ const sel = document.querySelector(`[data-dur="${d.ok}"]`); await charge('demande_accepte', { id:+d.ok, duree:+(sel ? sel.value : 31536000) }); toast('Accepté : la porte s\'ouvrira pour lui 🔓'); }
+  // 05/12 : faire confiance = choisir aussi les coins du site qu'il pourra ouvrir (comme pour une invitation)
+  if(d.ok){ const sel = document.querySelector(`[data-dur="${d.ok}"]`), dm = E.demandes.find(x => x.id == d.ok) || {}, duree = +(sel ? sel.value : 31536000);
+    $('coinsDlgT').textContent = 'Ce que ' + (dm.nom || 'cet appareil') + ' pourra ouvrir'; coinsUI($('coinsDlgBox'), null);
+    const dl = $('coinsDlg'); dl.returnValue = ''; dl.showModal(); dl.onclose = async () => { if(dl.returnValue !== 'ok') return; const co = coinsLus($('coinsDlgBox')); if(co.coins_choix && !co.coins.length){ toast('Coche au moins un coin, ou choisis « Tout le site »'); return; }
+      await charge('demande_accepte', { id:+d.ok, duree, ...co }); toast(co.coins_choix ? 'Accepté, seulement pour les coins choisis 🔐' : 'Accepté : la porte s\'ouvrira pour lui 🔓'); }; }
+  if(d.appcoins){ const a = E.appareils.find(x => x.id == d.appcoins); if(!a) return; let c = []; try{ c = JSON.parse(a.coins || '[]') || []; }catch(_){}
+    $('coinsDlgT').textContent = 'Les coins ouverts à ' + a.nom; coinsUI($('coinsDlgBox'), c);
+    const dl = $('coinsDlg'); dl.returnValue = ''; dl.showModal(); dl.onclose = async () => { if(dl.returnValue !== 'ok') return; const co = coinsLus($('coinsDlgBox')); if(co.coins_choix && !co.coins.length){ toast('Rien de coché : rien n\'a changé'); return; }
+      await charge('appareil_coins', { id:+d.appcoins, ...co }); toast('Coins enregistrés : ça vaut dès sa prochaine page 🔐'); }; }
   if(d.non) await charge('demande_ignore', { id:+d.non });
   if(d.ipdel && confirm('Retirer cette adresse ?')) await charge('ip_supprime', { id:+d.ipdel });
   if(d.invcoins){ const v = E.invitations.find(x => x.id == d.invcoins); if(!v) return; $('coinsDlgT').textContent = 'Les coins ouverts à ' + (v.nom || 'cet invité'); coinsUI($('coinsDlgBox'), v.coins);
