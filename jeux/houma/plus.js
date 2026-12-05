@@ -217,12 +217,14 @@ const _drawItem = drawItem; drawItem = function(id){ _drawItem(id); try{ etiq(id
 const etiquettes = () => { document.querySelectorAll('.etiq').forEach(x => x.remove()); if(place === 'souk' && S) Object.keys(S.items).forEach(id => etiq(id)); };
 // le catalogue : deux onglets de plus, « Mon couffin » et « Trésors du souk »
 CATS.push(['couffin', '🧺 Mon couffin'], ['souk', '🏺 Trésors du souk']); CATS.splice(CATS[0][0] === 'noel' ? 1 : 0, 0, ['nouveau', '✨ Nouveautés']);
-const NOUVEAUX = ['lit_baldaquin', 'canape_rose', 'fauteuil_rotin', 'pouf_poire', 'cheval_peluche', 'hamster', 'bureau_salma', 'commode_rose', 'table_chevet', 'lampe_nuage', 'miroir_pied', 'tableau_chevaux',
+const NOUVEAUX = ['tapis_rose', 'tapis_bleu', 'tapis_vert', 'tapis_kairouan', 'tapis_oriental', 'tapis_noel', 'tapis_sapin', 'lit_baldaquin', 'canape_rose', 'fauteuil_rotin', 'pouf_poire', 'cheval_peluche', 'hamster', 'bureau_salma', 'commode_rose', 'table_chevet', 'lampe_nuage', 'miroir_pied', 'tableau_chevaux',
   'tapis_rond', 'miroir_soleil', 'cadres_photos', 'plante_suspendue', 'vitrine', 'micro_ondes', 'etagere_epices', 'table_ronde', 'gateau_fraises', 'bocal_bonbons', 'baignoire_pieds', 'meuble_vasque',
   'balancelle', 'bassin_poissons', 'rosier', 'banc_jardin', 'ping_pong'];
 const _catalogue = catalogue;
 catalogue = function(cat){ _catalogue(cat);
   if(catOn === 'nouveau'){ const g = $('panel').querySelector('.kgrid'); if(g) g.innerHTML = NOUVEAUX.filter(k => KAT[k]).map(k => `<button class="kit" data-t="${k}" aria-label="${esc(KAT[k].n)}"><img src="${decoRoot}${k}.webp" alt="" loading="lazy"><span>${esc(KAT[k].n.replace(/^(le |la |les |l'|l’)/, ''))}</span></button>`).join(''); return; }
+  // 05/12 : l'onglet 🧶 Les tapis montre aussi les tapis d'avant (le tapis, le tapis rond, le kilim, le tapis route ; le mergoum reste au souk)
+  if(catOn === 'tapis'){ const g = $('panel').querySelector('.kgrid'); if(g) g.insertAdjacentHTML('beforeend', ['tapis', 'tapis_rond', 'kilim', 'tapis_route'].filter(k => KAT[k]).map(k => `<button class="kit" data-t="${k}" aria-label="${esc(KAT[k].n)}"><img src="${decoRoot}${k}.webp" alt="" loading="lazy"><span>${esc(KAT[k].n.replace(/^(le |la |les |l'|l’)/, ''))}</span></button>`).join('')); return; }
   if(!['couffin', 'souk'].includes(catOn)) return; const g = $('panel').querySelector('.kgrid'); if(!g) return;
   let vus = 0;
   g.querySelectorAll('[data-t]').forEach(b => { const k = b.dataset.t, n = aMoi(k);

@@ -602,6 +602,11 @@ Demande du papa : « passe en vrai tous les lieux, ajoute un autre monde dans un
   - **Presque en direct** : `suitAmi` toutes les 1,5 s, déplacements glissés (transition 0,9 s) sauf si les meubles ou les murs ont changé (on redessine tout).
 - Nouvelles découvertes : pain, petrin, hammam, peche, manege, barbeapapa, ballonfete, sommeil, missions, achat, vente, sapin, cadeau, promenade. Test : `window.__houmaPlus`.
 
+### Ma Houma, 05/12 : les tapis
+- Demande du papa : « des tapis rose, bleu, vert, à motif tunisien et oriental, et thème Noël ». 13 tapis dans le catalogue de Ma maison, nouvel onglet **🧶 Les tapis** (catégorie `tapis` dans `KAT_L`, `CATS`) : rose, bleu, vert, cœur, de Kairouan, zellige, alloucha, d'Orient (rouge), d'Orient bleu, rosace, de Noël, rond de Noël, sapin. L'onglet montre aussi les tapis d'avant (le tapis, le tapis rond, le kilim, le tapis route ; `plus.js`). 7 d'entre eux en tête des ✨ Nouveautés.
+- Images ComfyUI (`__t2i` 1024×640, graine 5205, préfixe `tap/`, fond bleu pour vert, Noël, rond de Noël, sapin) : liste et prompts `docs/maison/tapis_1205.py`, lus par `docs/maison/build.py` (les tapis gardent 560 px de large). Le tapis sapin perdait ses pois bleus au détourage : trous du masque rebouchés.
+- Tous les tapis se posent sous les meubles (`decoZ` : `tapis*`, kilim, mergoum et la catégorie tapis à 150).
+
 ### Ma Houma en ligne (14/11, demandé par le papa) : jouer ensemble
 Choix du papa : **discussion libre + messages vocaux**, **échange validé par les deux**, **ouvert tout le temps**. Code : `jeux/houma/ligne.js` (chargé après le code de `ma-houma.html`, il utilise ses variables), serveur `api/houma.php`.
 - **Boutons** 👫 (les amis) et 💬 (la discussion) dans la barre du haut, avec une pastille rouge (échange à traiter, messages non lus). Les **têtes des amis connectés** (point vert) en haut à droite : on touche pour aller chez eux. Petites **cartes** en bas à gauche pour les nouveautés (lues à voix haute).

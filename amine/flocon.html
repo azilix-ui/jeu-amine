@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14244a">
+<title>Le Noël de Flocon</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A6%8C%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Le Noël de Flocon (05/12, demandé par le papa : « pour Amine un jeu ludique autour de Noël avec bruitages et voix de dessin animé,
+   et une petite histoire sous forme de film pour Amine et Salma »).
+   Flocon est un petit renne inventé (écharpe rouge, tache en flocon sur le front). 4 coins :
+   🎬 le film « Flocon, le petit renne perdu » (8 scènes ComfyUI + Wan 2.2 ; voix ElevenLabs : Jon raconte, Lulu = Amine, Lucie = Salma,
+   Flocon = Lulu en plus aigu) avec des questions pour Amine ou pour Salma (?qui=salma) ;
+   🎄 le sapin (accrocher N boules de telle couleur : compter, couleurs) ; 🎁 les cadeaux du traîneau (reconnaître les nombres) ;
+   🃏 le mémo de Noël (mémoire). Bruitages ElevenLabs servis par /jeux/houma/son.php. Images : docs/flocon/build_images.py.
+   Sauvegarde « amine-flocon » (ou « salma-flocon »). */
+:root{ --nuit:#14244a; --panel:rgba(255,255,255,.96); --encre:#23324a; --or:#ffd23f; --rouge:#d6333f; --menthe:#3ddc97; --ombre:0 7px 0 rgba(0,0,0,.28) }
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;color:#fff;font-family:Nunito,system-ui,sans-serif;font-weight:800;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+body{background:radial-gradient(ellipse at 50% 0%,#2c4a8a 0%,#14244a 60%,#0b1430 100%)}
+button{font:inherit;color:inherit;border:0;cursor:pointer;padding:0;background:none}
+[hidden]{display:none!important}
+h1,h2{font-family:"Baloo 2",Nunito,sans-serif;font-weight:800;margin:0;line-height:1.05}
+.scr{position:fixed;inset:0;display:none;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));overflow:auto}
+.scr.on{display:flex}
+.haut{display:flex;align-items:center;gap:10px;min-height:64px;position:relative;z-index:3}
+.rond{width:60px;height:60px;border-radius:50%;background:rgba(255,255,255,.18);border:3px solid #fff4;font-size:26px;display:grid;place-items:center;box-shadow:var(--ombre);flex:none;text-decoration:none;color:#fff}
+.rond:active,.gros:active,.choix:active,.carte:active,.coin:active{transform:translateY(4px)}
+.titre{flex:1;text-align:center;font-family:"Baloo 2";font-size:clamp(24px,4.4vw,40px);text-shadow:0 3px 0 #0005}
+.etoiles{background:rgba(255,255,255,.18);border-radius:999px;padding:8px 14px;font-size:20px;white-space:nowrap}
+.gros{min-height:68px;min-width:68px;padding:0 22px;border-radius:34px;background:var(--panel);color:var(--encre);font-size:24px;box-shadow:var(--ombre);display:inline-flex;align-items:center;gap:10px;justify-content:center}
+.gros.or{background:var(--or);color:#4a2d00}
+.gros.rouge{background:var(--rouge);color:#fff}
+.gros:disabled{opacity:.45}
+.boutons{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:12px}
+.consigne{background:var(--panel);color:var(--encre);border-radius:22px;padding:10px 18px;font-size:clamp(20px,3vw,28px);text-align:center;max-width:900px;margin:0 auto;box-shadow:var(--ombre);display:flex;align-items:center;gap:12px;justify-content:center;flex-wrap:wrap}
+.consigne .pt{display:inline-flex;gap:5px;flex-wrap:wrap;max-width:260px}
+.consigne .pt i{width:20px;height:20px;border-radius:50%;background:var(--rouge);display:block}
+/* neige */
+#neige{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden}
+#neige i{position:absolute;top:-20px;border-radius:50%;background:#fff;opacity:.8;animation:flo linear infinite}
+@keyframes flo{to{transform:translate(30px,110vh)}}
+/* accueil */
+#accueil{align-items:stretch}
+.une{position:relative;width:min(100%,960px,calc((100vh - 330px) * 1.73));aspect-ratio:16/9;margin:6px auto 0;border-radius:28px;overflow:hidden;background:#000 center/cover;box-shadow:0 10px 30px #0007;display:block;flex:none;z-index:2}
+.une::after{content:"▶";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:110px;height:110px;border-radius:50%;background:rgba(255,255,255,.94);color:var(--rouge);font-size:52px;display:grid;place-items:center;padding-left:10px;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.une span{position:absolute;left:0;right:0;bottom:0;padding:14px 18px;background:linear-gradient(transparent,#000a);font-family:"Baloo 2";font-size:clamp(22px,3.6vw,36px);text-align:left}
+.coins{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;max-width:960px;width:100%;margin:14px auto 0;position:relative;z-index:2}
+.coin{background:var(--panel);color:var(--encre);border-radius:26px;box-shadow:var(--ombre);padding:10px 8px 12px;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:"Baloo 2";font-size:clamp(20px,2.8vw,28px);min-height:150px;justify-content:center}
+.coin img{height:clamp(70px,11vh,110px);width:auto;max-width:90%;object-fit:contain}
+.coin small{font-family:Nunito;font-size:15px;color:#6a7690}
+.flocon-dit{position:fixed;right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));width:clamp(90px,14vw,150px);z-index:2;pointer-events:none;filter:drop-shadow(0 6px 8px #0006)}
+/* le film */
+.ecran{position:relative;width:min(100%,calc((100vh - 340px) * 1.733));aspect-ratio:832/480;margin:0 auto;border-radius:24px;overflow:hidden;background:#000;box-shadow:0 10px 30px #0008;flex:none;z-index:2}
+.ecran img,.ecran video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block}
+.ecran video{opacity:0;transition:opacity .35s}.ecran video.joue{opacity:1}
+.ecran .num{position:absolute;right:12px;top:10px;background:#0009;border-radius:14px;padding:3px 10px;font-size:15px;z-index:2}
+.sous{max-width:900px;width:100%;margin:10px auto 0;background:var(--panel);color:var(--encre);border-radius:20px;padding:12px 18px;font-size:clamp(18px,2.6vw,24px);line-height:1.4;min-height:76px;position:relative;z-index:2}
+.sous .qui{display:inline-block;border-radius:12px;padding:0 10px;margin-right:8px;color:#fff;font-size:.85em}
+.question{max-width:900px;width:100%;margin:10px auto 0;display:flex;flex-direction:column;align-items:center;gap:10px;position:relative;z-index:2}
+.choix-l{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.choix{min-width:clamp(100px,16vw,150px);min-height:clamp(96px,15vw,130px);border-radius:26px;background:var(--panel);color:var(--encre);font-family:"Baloo 2";font-size:clamp(40px,7vw,60px);box-shadow:var(--ombre);padding:6px 14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;line-height:1}
+.choix small{font-family:Nunito;font-size:16px}
+.choix.oui{background:var(--menthe);color:#fff}
+.etoile3{display:flex;gap:14px;justify-content:center}
+.etoile3 button{width:84px;height:84px;font-size:64px;border-radius:50%;background:rgba(255,255,255,.15);position:relative}
+/* scène de jeu (sapin, cadeaux, mémo) */
+.scene{position:relative;flex:1;min-height:0;margin-top:8px;border-radius:24px;overflow:hidden;background:#123 center/cover;box-shadow:0 10px 30px #0007;z-index:2}
+.sapin{position:absolute;left:6%;bottom:2%;height:92%;aspect-ratio:var(--ar,.8)}
+.sapin > img{width:100%;height:100%;object-fit:contain;display:block}
+.sapin .b{position:absolute;width:19%;aspect-ratio:1;transform:translate(-50%,-50%);transition:left .45s cubic-bezier(.3,1.4,.5,1),top .45s cubic-bezier(.3,1.4,.5,1)}
+.sapin .b img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #0006)}
+.panier{position:absolute;right:3%;top:50%;transform:translateY(-50%);display:grid;grid-template-columns:repeat(2,auto);gap:12px;background:rgba(255,255,255,.88);border-radius:28px;padding:14px;box-shadow:var(--ombre)}
+.panier button{width:clamp(76px,11vmin,104px);height:clamp(76px,11vmin,104px);border-radius:50%;background:rgba(255,255,255,.7);display:grid;place-items:center}
+.panier button img{width:88%;height:88%;object-fit:contain}
+.vole{position:fixed;z-index:20;pointer-events:none;transition:left .5s ease-in,top .5s ease-in,transform .5s}
+.cadeau{position:absolute;width:clamp(110px,16vmin,160px);aspect-ratio:1;transform:translate(-50%,-50%);animation:bob 2.6s ease-in-out infinite alternate}
+.cadeau img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 6px 6px #0007);pointer-events:none}
+.cadeau b{position:absolute;left:50%;top:58%;transform:translate(-50%,-50%);width:46%;aspect-ratio:1;border-radius:50%;background:#fff;color:var(--encre);font-family:"Baloo 2";font-size:clamp(30px,5vmin,48px);display:grid;place-items:center;box-shadow:0 3px 0 #0004;pointer-events:none}
+.cadeau.parti{transition:left .7s ease-in,top .7s ease-in,transform .7s ease-in,opacity .7s;opacity:0;animation:none}
+.cadeau.non{animation:non .4s}
+@keyframes bob{from{margin-top:-10px}to{margin-top:10px}}
+@keyframes non{0%,100%{transform:translate(-50%,-50%)}25%{transform:translate(-60%,-50%) rotate(-8deg)}75%{transform:translate(-40%,-50%) rotate(8deg)}}
+.traineau{position:absolute;top:4%;left:3%;width:clamp(180px,30vmin,320px);filter:drop-shadow(0 8px 8px #0007);animation:glisse 5s ease-in-out infinite alternate}
+@keyframes glisse{from{transform:translate(0,0) rotate(-2deg)}to{transform:translate(4vw,2vh) rotate(2deg)}}
+.cartes{position:absolute;inset:3%;display:grid;gap:clamp(8px,1.6vmin,16px);place-content:center}
+.carte{position:relative;perspective:700px;width:var(--cw);aspect-ratio:3/4}
+.carte .in{position:absolute;inset:0;transition:transform .45s;transform-style:preserve-3d}
+.carte.vue .in{transform:rotateY(180deg)}
+.carte .dos,.carte .face{position:absolute;inset:0;border-radius:18px;backface-visibility:hidden;-webkit-backface-visibility:hidden;box-shadow:0 6px 0 rgba(0,0,0,.3)}
+.carte .dos{background:repeating-linear-gradient(45deg,#c8263a 0 14px,#b01f32 14px 28px);border:5px solid #fff;display:grid;place-items:center;font-size:clamp(30px,6vmin,54px)}
+.carte .face{background:#fff;transform:rotateY(180deg);display:grid;place-items:center;border:5px solid var(--or)}
+.carte .face img{width:84%;height:84%;object-fit:contain}
+.carte.ok .face{border-color:var(--menthe);box-shadow:0 0 0 5px var(--menthe),0 6px 0 rgba(0,0,0,.3)}
+.bravo{position:fixed;inset:0;z-index:30;background:rgba(10,20,50,.65);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px}
+.bravo img{height:min(38vh,320px);filter:drop-shadow(0 10px 10px #0007);animation:saute .7s ease-in-out infinite alternate}
+.bravo .et{font-size:56px;letter-spacing:6px}
+@keyframes saute{to{transform:translateY(-16px)}}
+#fete{position:fixed;inset:0;pointer-events:none;z-index:40;overflow:hidden}
+#fete i{position:absolute;top:-60px;font-style:normal;animation:tombe 1.8s linear forwards}
+@keyframes tombe{to{transform:translateY(115vh) rotate(360deg)}}
+@media (orientation:portrait){ .sapin{left:4%;height:62%;bottom:auto;top:3%} .panier{right:50%;top:auto;bottom:3%;transform:translateX(50%);grid-template-columns:repeat(4,auto)} .coins{grid-template-columns:1fr 1fr 1fr} }
+@media (prefers-reduced-motion:reduce){#fete,#neige{display:none}.cadeau,.traineau,.bravo img{animation:none}}
+</style>
+</head>
+<body>
+<div id="neige"></div>
+<div id="fete"></div>
+
+<section class="scr on" id="accueil">
+  <div class="haut"><a class="rond" href="./" id="aRetour" aria-label="Retour">←</a><h1 class="titre">🦌 Le Noël de Flocon</h1><span class="etoiles" id="total">⭐ 0</span><button class="rond" id="aSon" aria-label="Musique">🔔</button></div>
+  <button class="une" id="aFilm" aria-label="Regarder le dessin animé"><span>🎬 Flocon, le petit renne perdu</span></button>
+  <div class="coins">
+    <button class="coin" id="aSapin"><img src="flocon/img/sapin.webp" alt="">🎄 Le sapin<small id="iSapin"></small></button>
+    <button class="coin" id="aCadeaux"><img src="flocon/img/traineau.webp" alt="">🎁 Les cadeaux<small id="iCadeaux"></small></button>
+    <button class="coin" id="aMemo"><img src="flocon/img/m_cloche.webp" alt="">🃏 Le mémo<small id="iMemo"></small></button>
+  </div>
+  <img class="flocon-dit" src="flocon/img/coucou.webp" alt="">
+</section>
+
+<section class="scr" id="film">
+  <div class="haut"><button class="rond" id="fRetour" aria-label="Retour">←</button><h2 class="titre">🎬 Flocon, le petit renne perdu</h2></div>
+  <div class="ecran"><img id="fImg" alt=""><video id="fVid" muted loop playsinline preload="auto"></video><span class="num" id="fNum"></span></div>
+  <p class="sous" id="fTexte"></p>
+  <div class="question" id="fQ" hidden></div>
+  <div class="boutons" id="fBtns"><button class="gros" id="fAv" aria-label="Scène d'avant">⏮</button><button class="gros" id="fPause" aria-label="Pause">⏸</button><button class="gros" id="fAp" aria-label="Scène suivante">⏭</button></div>
+</section>
+
+<section class="scr" id="jeu">
+  <div class="haut"><button class="rond" id="jRetour" aria-label="Retour">←</button><h2 class="titre" id="jTitre"></h2><span class="etoiles" id="jEt"></span><button class="rond" id="jRedis" aria-label="Répéter">🔊</button></div>
+  <div class="consigne" id="jCons"></div>
+  <div class="scene" id="jScene"></div>
+  <div class="boutons" id="jBtns"></div>
+</section>
+
+<script src="../famille.js"></script>
+<script src="controle.js?v=1"></script>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = [...a]; for(let i = a.length - 1; i > 0; i--){ const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const IMG = n => `flocon/img/${n}.webp`, VID = n => `flocon/img/${n}.mp4`;
+const QUI = /[?&]qui=salma/i.test(location.search) ? 'Salma' : 'Amine';
+const KEY = QUI === 'Salma' ? 'salma-flocon' : 'amine-flocon';
+if(QUI === 'Salma') $('aRetour').href = '../salma/';
+let S = { vus:0, sapin:0, et:{ sapin:0, cadeaux:0, memo:0 }, memo:0, q:{}, t:0 };
+try{ Object.assign(S, JSON.parse(localStorage.getItem(KEY) || '{}')); }catch(e){}
+S.et = Object.assign({ sapin:0, cadeaux:0, memo:0 }, S.et || {});
+if(!S.q || Array.isArray(S.q)) S.q = {};   // le serveur renvoie [] pour un objet vide
+function save(){ S.t = Date.now(); try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+const total = () => (S.et.sapin || 0) + (S.et.cadeaux || 0) + (S.et.memo || 0) + Object.keys(S.q || {}).length;
+
+/* ---------- la neige ---------- */
+(() => { const N = $('neige'); for(let i = 0; i < 36; i++){ const f = document.createElement('i'), s = 3 + (i * 7) % 7; f.style.cssText = `left:${(i * 37) % 100}vw;width:${s}px;height:${s}px;animation-duration:${7 + (i % 6) * 1.7}s;animation-delay:-${(i * 1.3) % 9}s`; N.appendChild(f); } })();
+
+/* ---------- les voix ---------- */
+// les consignes : la voix du site (explorateur.js → api/voix.php ; dans /amine/, c'est Lulu, la voix de dessin animé)
+let jetonV = 0, parleEncore = false, dernier = [], sonV = null;
+const voixOn = () => !(window.FamilleVoix && !FamilleVoix.on());
+function dit(t){ return new Promise(res => { if(!('speechSynthesis' in window) || !voixOn()){ setTimeout(res, 700 + String(t).length * 50); return; }
+  try{ const u = new SpeechSynthesisUtterance(String(t)); u.lang = 'fr-FR'; u.rate = .95; let fait = false; const fin = () => { if(!fait){ fait = true; res(); } };
+    u.onend = fin; u.onerror = fin; setTimeout(fin, 3000 + String(t).length * 110); speechSynthesis.speak(u); }catch(e){ res(); } }); }
+async function parle(liste, garder = true){ chut(); if(garder) dernier = liste.slice(); const j = ++jetonV; parleEncore = true; for(const t of liste){ if(j !== jetonV) return; await dit(t); } if(j === jetonV) parleEncore = false; }
+function chut(){ jetonV++; parleEncore = false; try{ speechSynthesis.cancel(); }catch(e){} try{ if(sonV) sonV.pause(); }catch(e){} try{ if(window.FamilleSon) FamilleSon.stop(); }catch(e){} }
+const occupe = () => parleEncore;
+Controle.dire(l => parle(l, false));
+// le film : chaque personnage a sa voix ElevenLabs (api/voix.php) : Jon raconte, Lulu = Amine, Lucie = Salma, Flocon = Lulu plus aiguë
+const VOIX = { narr:['&v=jon', 1], amine:['&p=amine', 1], salma:['&v=salma', 1], flocon:['&p=amine', 1.22], deux:['&v=salma', 1] };
+function voixFilm(qui, t){ return new Promise(ok => {
+  const attend = () => setTimeout(ok, 900 + t.length * 55);
+  if(!voixOn()){ attend(); return; }
+  const [q, vit] = VOIX[qui] || VOIX.narr;
+  try{ if(sonV) sonV.pause(); const a = sonV = new Audio('/api/voix.php?l=fr&t=' + encodeURIComponent(t.slice(0, 380)) + q);
+    if(vit !== 1){ a.preservesPitch = false; a.webkitPreservesPitch = false; a.mozPreservesPitch = false; a.playbackRate = vit; }
+    let fini = false; const fin = () => { if(!fini){ fini = true; ok(); } };
+    a.onended = () => setTimeout(fin, 250); a.onerror = () => { if(!fini){ fini = true; attend(); } }; a.play().catch(() => { if(!fini){ fini = true; attend(); } });
+    setTimeout(fin, 5000 + t.length * 120); }catch(e){ attend(); } }); }
+
+/* ---------- les bruitages ElevenLabs (rangés avec ceux de Ma Houma) et les petits sons de secours ---------- */
+let AC = null; const BUF = {};
+const ac = () => { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if(AC.state === 'suspended') AC.resume(); return AC; };
+function ton(f, d = .15, type = 'triangle', vol = .14, when = 0){ try{ const A = ac(), t = A.currentTime + when, o = A.createOscillator(), g = A.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g).connect(A.destination); o.start(t); o.stop(t + d + .02); }catch(e){} }
+const NOMS = ['noelboule1', 'noeltraine1', 'noelcarte1', 'noelrenne1', 'noelmagie1', 'noelamb1', 'hoho1', 'grelot1', 'pop1', 'clap1'];
+let charges = false;
+function charge(){ if(charges) return; charges = true; NOMS.forEach(n => fetch('/jeux/houma/son.php?n=' + n).then(r => r.ok ? r.arrayBuffer() : null).then(b => b && new Promise((ok, ko) => ac().decodeAudioData(b, ok, ko))).then(b => { if(b) BUF[n] = b; if(n === 'noelamb1') ambiance(); }).catch(() => {})); }
+function bruit(n, vol = .8){ const b = BUF[n]; if(!b) return false; try{ const A = ac(), s = A.createBufferSource(), g = A.createGain(); s.buffer = b; g.gain.value = vol; s.connect(g).connect(A.destination); s.start(); return true; }catch(e){ return false; } }
+let amb = null, musique = (() => { try{ return localStorage.getItem('flocon-musique') !== '0'; }catch(e){ return true; } })();
+function ambiance(){ if(amb || !musique || !BUF.noelamb1 || document.hidden) return; try{ const A = ac(), s = A.createBufferSource(), g = A.createGain(); s.buffer = BUF.noelamb1; s.loop = true; g.gain.value = .22; s.connect(g).connect(A.destination); s.start(); amb = { s, g }; }catch(e){} }
+function coupeAmb(){ if(amb){ try{ amb.s.stop(); }catch(e){} amb = null; } }
+document.addEventListener('visibilitychange', () => { if(document.hidden) coupeAmb(); else ambiance(); });
+$('aSon').textContent = musique ? '🔔' : '🔕';
+$('aSon').onclick = () => { musique = !musique; try{ localStorage.setItem('flocon-musique', musique ? '1' : '0'); }catch(e){} $('aSon').textContent = musique ? '🔔' : '🔕'; if(musique){ charge(); ambiance(); } else coupeAmb(); };
+document.addEventListener('pointerdown', () => { ac(); charge(); }, { once:true });
+const sfx = { tape(){ ton(880, .06, 'triangle', .08); }, oui(){ if(!bruit('noelmagie1', .7)){ ton(660, .12); ton(990, .18, 'triangle', .14, .1); } }, non(){ ton(220, .25, 'sine', .12); },
+  ding(n){ ton(500 + (n % 12) * 40, .12, 'sine', .1); }, boule(){ if(!bruit('noelboule1', .9)) ton(1400, .12, 'sine', .1); }, carte(){ if(!bruit('noelcarte1', .9)) ton(600, .05); },
+  traine(){ if(!bruit('noeltraine1', .7)) [1200, 1500, 1300].forEach((f, i) => ton(f, .1, 'square', .04, i * .08)); }, renne(){ bruit('noelrenne1', .9); },
+  gagne(){ if(!bruit('hoho1', .8)) [523, 659, 784, 1047].forEach((f, i) => ton(f, .22, 'triangle', .14, i * .11)); setTimeout(() => bruit('clap1', .6), 500); } };
+function fete(em = ['❄️', '⭐', '🎄', '🎁', '✨']){ const F = $('fete'); for(let i = 0; i < 24; i++){ const s = document.createElement('i'); s.textContent = pick(em); s.style.left = Math.random() * 100 + 'vw'; s.style.fontSize = 24 + Math.random() * 26 + 'px'; s.style.animationDelay = Math.random() * .6 + 's'; F.appendChild(s); setTimeout(() => s.remove(), 2600); } }
+function ecran(id){ document.querySelectorAll('.scr').forEach(s => s.classList.toggle('on', s.id === id)); }
+function bravo(n, texte, suite){ const b = document.createElement('div'); b.className = 'bravo';
+  b.innerHTML = `<img src="${IMG('joie')}" alt=""><div class="consigne">${texte}</div><div class="et">${'⭐'.repeat(n)}${'☆'.repeat(3 - n)}</div><div class="boutons" style="margin:0"><button class="gros or" id="bOk">${suite ? 'Encore ! ▶' : '🏠 Fini'}</button>${suite ? '<button class="gros" id="bFin">🏠</button>' : ''}</div>`;
+  document.body.appendChild(b); sfx.gagne(); fete(); setTimeout(sfx.renne, 900);
+  return new Promise(ok => { b.querySelector('#bOk').onclick = () => { b.remove(); ok(true); }; const f = b.querySelector('#bFin'); if(f) f.onclick = () => { b.remove(); ok(false); }; }); }
+
+/* ---------- 🎬 le film : Flocon, le petit renne perdu ---------- */
+const NOM = { narr:'', amine:['Amine', '#ff8c1a'], salma:['Salma', '#e0567c'], flocon:['Flocon', '#b0743c'], deux:['Salma et Amine', '#3a8fd8'] };
+const SCENES = [
+  { img:'f1', l:[['narr', "C'est le soir, à Sidi Bou Saïd. Il fait froid, et le ciel est plein d'étoiles. Salma et Amine regardent par la fenêtre bleue."], ['amine', 'Salma, regarde ! Une étoile tombe sur la terrasse !']] },
+  { img:'f2', l:[['narr', "Ils montent vite sur la terrasse… Et là, au milieu du jasmin, il y a un tout petit renne, avec une écharpe rouge. Il a l'air tout triste."], ['flocon', 'Bonjour… Je m’appelle Flocon. Je suis perdu…']] },
+  { img:'f3', l:[['amine', "N'aie pas peur, Flocon. Ici, tu es avec des amis !"], ['narr', "Salma court à la cuisine et revient avec une belle carotte. Flocon la croque : crac, crac ! Amine lui caresse le dos. Flocon sourit enfin."], ['flocon', "Merci Salma ! Merci Amine ! C'est la meilleure carotte du monde !"]],
+    q:{ Amine:{ id:'carotte', dit:'Qu’est-ce que Flocon mange ?', choix:[['🥕', 'une carotte'], ['🍌', 'une banane'], ['🍞', 'du pain']], bon:'🥕', bravo:'Oui ! Une carotte, croquante et orange.', indice:'Elle est orange, et les lapins l’adorent aussi…' },
+        Salma:{ id:'carotte', dit:'Flocon a mangé 2 carottes ce matin, et 3 carottes ce soir. Combien de carottes en tout ?', choix:[['4', ''], ['5', ''], ['6', '']], bon:'5', bravo:'Bravo ! 2 plus 3, ça fait 5 carottes.', indice:'Pars de 3, et avance encore de 2.' } } },
+  { img:'f4', l:[['flocon', 'Pour rentrer chez moi, je suis les trois grandes étoiles. Mais les nuages les ont cachées !'], ['narr', 'Le vent souffle, les nuages s’en vont… Salma montre le ciel.'], ['salma', 'Les voilà ! Une, deux, trois étoiles !']],
+    q:{ Amine:{ id:'etoiles', compte:3, dit:'Compte les étoiles avec moi : touche-les une par une !', apres:'Combien y a-t-il d’étoiles ?', choix:[['2', ''], ['3', ''], ['4', '']], bon:'3', bravo:'Bravo ! Il y a trois étoiles.', indice:'Le dernier nombre que tu as dit, c’est combien il y en a.' },
+        Salma:{ id:'etoiles', dit:'Chaque étoile a 5 branches. Combien de branches pour les 3 étoiles ?', choix:[['8', ''], ['10', ''], ['15', '']], bon:'15', bravo:'Oui ! 3 fois 5, ça fait 15 branches.', indice:'5, puis encore 5, puis encore 5…' } } },
+  { img:'f5', l:[['narr', 'Mais Flocon est encore petit, et il a peur de s’envoler dans le noir. Alors Salma et Amine allument toutes les lanternes de la terrasse, pour lui faire un chemin de lumière.'], ['amine', 'Comme ça, tu vois bien le chemin, Flocon !']],
+    q:{ Amine:{ id:'echarpe', dit:'De quelle couleur est l’écharpe de Flocon ?', choix:[['🟥', 'rouge'], ['🟩', 'verte'], ['🟦', 'bleue']], bon:'🟥', bravo:'Oui ! Son écharpe est rouge.', indice:'Rouge, comme une tomate…' },
+        Salma:{ id:'echarpe', dit:'Les enfants allument 4 lanternes de chaque côté de la terrasse. Combien de lanternes en tout ?', choix:[['6', ''], ['8', ''], ['10', '']], bon:'8', bravo:'Bravo ! 4 plus 4, ça fait 8 lanternes.', indice:'C’est le double de 4.' } } },
+  { img:'f6', l:[['flocon', 'Je me sens courageux, maintenant ! Merci, mes amis !'], ['narr', 'Flocon prend son élan, et hop ! Il s’envole au-dessus des maisons blanches et bleues, vers les trois étoiles.'], ['deux', 'Au revoir, Flocon !']] },
+  { img:'f7', l:[['narr', 'Le lendemain matin, surprise ! Toute la ville est blanche. Il a neigé sur Sidi Bou Saïd !'], ['salma', "C'est un cadeau de Flocon !"], ['narr', 'Salma et Amine font un bonhomme de neige, avec une écharpe rouge, comme celle de Flocon.']],
+    q:{ Amine:{ id:'neige', dit:'Qu’est-ce qui est tombé du ciel pendant la nuit ?', choix:[['❄️', 'la neige'], ['🌧️', 'la pluie'], ['🍂', 'les feuilles']], bon:'❄️', bravo:'Oui ! La neige, toute blanche et toute froide.', indice:'C’est blanc, c’est froid, et on fait des bonshommes avec…' },
+        Salma:{ id:'neige', dit:'Le bonhomme de neige a 3 boutons. Amine en ajoute 2, puis Salma en enlève 1. Combien de boutons ?', choix:[['4', ''], ['5', ''], ['6', '']], bon:'4', bravo:'Bravo ! 3 plus 2 moins 1, ça fait 4.', indice:'3 plus 2, ça fait 5… et on en enlève un.' } } },
+  { img:'f8', l:[['narr', 'Papa et Maman les rejoignent sur la terrasse, avec du thé bien chaud. Sur la table, il y a une petite clochette dorée : la clochette de Flocon !'], ['amine', 'Tu crois qu’il va revenir, Flocon ?'], ['salma', 'Bien sûr ! Quand on aide un ami, il ne nous oublie jamais.'], ['narr', 'Et tout là-haut, une petite étoile brille plus fort que les autres. Fin !']] },
+];
+let F = null;
+function film(){ chut(); coupeAmb(); F = { k:0, tok:0, pause:false }; ecran('film'); scene(0); }
+function ligne(qui, t){ const n = NOM[qui]; $('fTexte').innerHTML = (n ? `<span class="qui" style="background:${n[1]}">${n[0]}</span>` : '') + t; }
+async function scene(k){
+  if(k >= SCENES.length){ finFilm(); return; } F.k = Math.max(0, k); const sc = SCENES[F.k], t = ++F.tok, v = $('fVid'), im = $('fImg');
+  $('fQ').hidden = true; $('fBtns').hidden = false; chut();
+  im.src = IMG(sc.img); v.classList.remove('joue'); v.onplaying = () => v.classList.add('joue'); v.onerror = () => v.classList.remove('joue'); v.src = VID(sc.img); v.play().catch(() => {});
+  $('fNum').textContent = (F.k + 1) + ' / ' + SCENES.length;
+  if(sc.img === 'f2') sfx.renne(); if(sc.img === 'f6') setTimeout(sfx.traine, 2500);
+  for(const [qui, txt] of sc.l){ if(t !== F.tok || F.pause) return; ligne(qui, txt); await voixFilm(qui, txt); }
+  if(t !== F.tok || F.pause) return;
+  const q = sc.q && sc.q[QUI]; if(q){ question(q, t); return; }
+  setTimeout(() => { if(t === F.tok && !F.pause) scene(F.k + 1); }, 900);
+}
+function question(q, t){
+  const Q = $('fQ'); Q.hidden = false; $('fBtns').hidden = true; Controle.nouvelle(); let faute = false;
+  const montreChoix = () => {
+    Q.insertAdjacentHTML('beforeend', `<div class="choix-l" id="qRep">${shuffle(q.choix).map(([v, l]) => `<button class="choix" data-v="${v}">${v}${l ? `<small>${l}</small>` : ''}</button>`).join('')}</div>`);
+    const r = $('qRep'); Controle.arme(r, occupe);
+    r.querySelectorAll('.choix').forEach(b => b.onclick = () => { if(t !== F.tok) return;
+      if(b.dataset.v === q.bon){ b.classList.add('oui'); sfx.oui(); fete(); if(!faute){ S.q[q.id] = 1; save(); } parle([q.bravo]).then(() => { if(t === F.tok) setTimeout(() => scene(F.k + 1), 600); }); }
+      else { faute = true; sfx.non(); if(Controle.faux(b) === 'fini'){ r.querySelector(`[data-v="${q.bon}"]`).classList.add('oui'); parle(['Regarde.', q.bravo]).then(() => { if(t === F.tok) setTimeout(() => scene(F.k + 1), 900); }); }
+        else parle(['Essaie encore.', q.indice], false); } });
+  };
+  $('fTexte').textContent = q.dit;
+  if(q.compte){ Q.innerHTML = `<div class="etoile3" id="qEt">${'<button>⭐</button>'.repeat(q.compte)}</div>`; parle([q.dit]);
+    Controle.compte([...document.querySelectorAll('#qEt button')], c => { sfx.ding(c); chut(); dit(String(c)); }, () => { setTimeout(() => { if(t !== F.tok) return; $('fTexte').textContent = q.apres; parle([q.apres]); montreChoix(); }, 700); });
+  } else { Q.innerHTML = ''; parle([q.dit]); montreChoix(); }
+}
+function finFilm(){ F.tok++; chut(); $('fVid').pause(); S.vus = (S.vus || 0) + 1; save(); accueil(); sfx.renne(); parle([QUI === 'Salma' ? 'Bravo Salma ! Tu veux aider Flocon à décorer le sapin ?' : 'Bravo Amine ! Maintenant, aide Flocon à décorer le sapin !']); }
+$('fAv').onclick = () => { F.pause = false; $('fPause').textContent = '⏸'; scene(F.k - 1); };
+$('fAp').onclick = () => { F.pause = false; $('fPause').textContent = '⏸'; scene(F.k + 1); };
+$('fPause').onclick = e => { F.pause = !F.pause; e.currentTarget.textContent = F.pause ? '▶' : '⏸'; if(F.pause){ F.tok++; chut(); $('fVid').pause(); } else { $('fVid').play().catch(() => {}); scene(F.k); } };
+$('fRetour').onclick = () => { F.tok++; chut(); $('fVid').pause(); accueil(); };
+
+/* ---------- les jeux : cadre commun ---------- */
+let J = null;
+function jeu(titre){ chut(); ecran('jeu'); $('jTitre').textContent = titre; $('jBtns').innerHTML = ''; $('jScene').innerHTML = ''; $('jScene').style.backgroundImage = ''; J = { tok:(J ? J.tok : 0) + 1 }; return J.tok; }
+$('jRetour').onclick = () => { if(J) J.tok++; chut(); accueil(); };
+$('jRedis').onclick = () => parle(dernier, false);
+const enLettres = ['zéro', 'une', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix'];
+
+/* ---------- 🎄 le sapin : accrocher N boules de telle couleur ---------- */
+const COUL = { rouge:['rouges', '#e5484d'], bleu:['bleues', '#3a8fd8'], jaune:['jaunes', '#ffc93c'], vert:['vertes', '#2e9e4f'], violet:['violettes', '#9b5de5'], orange:['orange', '#ff8c1a'] };
+const NIV_S = [{ rouge:2 }, { jaune:3 }, { bleu:4 }, { rouge:1, vert:2 }, { violet:5 }, { orange:3, bleu:2 }, { rouge:4, jaune:2 }, { vert:3, violet:3 }, { jaune:6 }, { bleu:2, rouge:2, orange:2 }];
+const PLACES = [[.5, .2], [.42, .32], [.58, .33], [.36, .45], [.5, .44], [.64, .46], [.3, .58], [.44, .57], [.58, .59], [.71, .6], [.37, .7], [.6, .71]];
+const phrase = n => Object.entries(n).map(([c, k]) => `${enLettres[k]} boule${k > 1 ? 's' : ''} ${k > 1 ? COUL[c][0] : c === 'orange' ? 'orange' : c === 'rouge' ? 'rouge' : c === 'jaune' ? 'jaune' : c === 'bleu' ? 'bleue' : c === 'vert' ? 'verte' : 'violette'}`).join(' et ');
+function sapin(){
+  const tk = jeu('🎄 Le sapin de Flocon'); const n = NIV_S[(S.sapin || 0) % NIV_S.length], dans = Object.keys(n);
+  const choix = shuffle([...dans, ...shuffle(Object.keys(COUL).filter(c => !dans.includes(c))).slice(0, 4 - dans.length)]);
+  J.n = n; J.mis = []; J.fautes = 0;
+  $('jEt').textContent = 'Niveau ' + ((S.sapin || 0) + 1);
+  $('jScene').style.backgroundImage = `url(${IMG('fond_salon')})`;
+  $('jScene').innerHTML = `<div class="sapin" id="sSap"><img src="${IMG('sapin')}" alt="Le sapin"></div><div class="panier" id="sPan">${choix.map(c => `<button data-c="${c}" aria-label="boule ${c}"><img src="${IMG('boule_' + c)}" alt=""></button>`).join('')}</div>`;
+  const im = $('sSap').querySelector('img'); im.onload = () => { $('sSap').style.setProperty('--ar', im.naturalWidth / im.naturalHeight); };
+  const dis = `Accroche ${phrase(n)} sur le sapin.`;
+  $('jCons').innerHTML = `🎄 ${dis.replace(/(\S+) boule/g, '<b>$1</b> boule')}`;
+  $('jBtns').innerHTML = `<button class="gros or" id="sOk">✔ J'ai fini</button>`;
+  parle([dis, 'Quand tu as fini, touche « J’ai fini ».']);
+  const dessine = () => { $('sSap').querySelectorAll('.b').forEach(b => b.remove()); J.mis.forEach((c, i) => { const [x, y] = PLACES[i]; const b = document.createElement('button'); b.className = 'b'; b.dataset.i = i; b.style.left = x * 100 + '%'; b.style.top = y * 100 + '%'; b.innerHTML = `<img src="${IMG('boule_' + c)}" alt="">`; $('sSap').appendChild(b); }); };
+  $('sPan').onclick = e => { const b = e.target.closest('[data-c]'); if(!b || tk !== J.tok) return; if(J.mis.length >= PLACES.length){ parle(['Le sapin est plein !'], false); return; }
+    const c = b.dataset.c; J.mis.push(c); dessine(); sfx.boule(); const k = J.mis.filter(x => x === c).length; chut(); dit(String(k)); };
+  $('sSap').onclick = e => { const b = e.target.closest('.b'); if(!b) return; J.mis.splice(+b.dataset.i, 1); dessine(); sfx.tape(); };
+  $('sOk').onclick = async () => { if(tk !== J.tok) return; const compte = c => J.mis.filter(x => x === c).length;
+    const pb = []; Object.entries(n).forEach(([c, k]) => { const v = compte(c); if(v < k) pb.push(`Il manque ${k - v === 1 ? 'une' : enLettres[k - v]} boule${k - v > 1 ? 's' : ''} ${k - v > 1 ? COUL[c][0] : (c === 'bleu' ? 'bleue' : c === 'vert' ? 'verte' : c === 'violet' ? 'violette' : c)}.`); if(v > k) pb.push(`Il y a trop de boules ${COUL[c][0]}. Touche une boule sur le sapin pour l’enlever.`); });
+    Object.keys(COUL).filter(c => !n[c] && compte(c)).forEach(c => pb.push(`On ne voulait pas de boule ${c === 'bleu' ? 'bleue' : c === 'vert' ? 'verte' : c === 'violet' ? 'violette' : c}. Touche-la pour l’enlever.`));
+    if(!pb.length){ const et = J.fautes ? (J.fautes > 1 ? 1 : 2) : 3; S.sapin = (S.sapin || 0) + 1; S.et.sapin = (S.et.sapin || 0) + (J.fautes ? 0 : 1); save();
+      parle([pick(['Bravo ! Le sapin est magnifique !', 'Super ! Flocon est tout content !', 'Génial ! Que c’est joli !'])]);
+      if(await bravo(et, `🎄 Bravo ${QUI} ! ${phrase(n)}.`, true)) sapin(); else accueil(); return; }
+    J.fautes++; sfx.non();
+    if(J.fautes >= 3){ J.mis = Object.entries(n).flatMap(([c, k]) => Array(k).fill(c)); dessine(); parle(['Regarde, je t’aide.', dis, 'Maintenant, touche « J’ai fini ».']); return; }
+    parle([pb[0]], false); };
+}
+
+/* ---------- 🎁 les cadeaux du traîneau : trouver le bon nombre ---------- */
+const CAD = ['rouge', 'bleu', 'jaune', 'violet'];
+const POS = [[.2, .62], [.42, .78], [.62, .58], [.84, .76], [.33, .4], [.74, .36]];
+function cadeaux(){
+  const tk = jeu('🎁 Les cadeaux de Flocon'); J.manche = 0; J.bons = 0; J.max = (S.et.cadeaux || 0) < 3 ? 5 : 10;
+  $('jScene').style.backgroundImage = `url(${IMG('fond_ciel')})`; manche(tk);
+}
+function manche(tk){
+  if(tk !== J.tok) return; if(J.manche >= 8){ finCadeaux(); return; }
+  J.manche++; Controle.nouvelle(); J.faute = false; $('jEt').textContent = `🎁 ${J.manche} / 8`;
+  const nb = J.manche > 4 ? 5 : 4, liste = shuffle(Array.from({ length:J.max }, (_, i) => i + 1)).slice(0, nb), but = pick(liste); J.but = but;
+  $('jScene').innerHTML = `<img class="traineau" id="cTr" src="${IMG('traineau')}" alt="">` + liste.map((v, i) => `<button class="cadeau" data-v="${v}" style="left:${POS[i][0] * 100}%;top:${POS[i][1] * 100}%;animation-delay:-${i * .7}s"><img src="${IMG('cadeau_' + CAD[i % 4])}" alt=""><b>${v}</b></button>`).join('');
+  $('jCons').innerHTML = `🎁 Attrape le cadeau numéro… <span class="pt">${'<i></i>'.repeat(but)}</span> <button class="gros" id="cEc" style="min-height:52px;font-size:20px">🔊</button>`;
+  $('cEc').onclick = () => parle([`Le cadeau numéro ${but}.`], false);
+  const dis = [`Attrape le cadeau numéro ${but} !`]; if(J.manche === 1) dis.unshift('Flocon doit livrer ses cadeaux.'); parle(dis);
+  const zone = $('jScene'); Controle.arme(zone, occupe);
+  zone.onclick = e => { const b = e.target.closest('.cadeau'); if(!b || tk !== J.tok || b.classList.contains('parti')) return; const v = +b.dataset.v;
+    if(v === but){ if(!J.faute) J.bons++; sfx.traine(); const tr = $('cTr').getBoundingClientRect(), z = zone.getBoundingClientRect();
+      b.classList.add('parti'); b.style.left = ((tr.left + tr.width * .55 - z.left) / z.width * 100) + '%'; b.style.top = ((tr.top + tr.height * .35 - z.top) / z.height * 100) + '%'; b.style.transform = 'translate(-50%,-50%) scale(.3)';
+      zone.onclick = null; parle([pick(['Bravo !', 'Super !', 'Oui !']) + ` Le ${but} !`]).then(() => setTimeout(() => manche(tk), 400)); return; }
+    J.faute = true; sfx.non(); b.classList.remove('non'); void b.offsetWidth; b.classList.add('non');
+    if(Controle.faux(b) === 'fini'){ const g = zone.querySelector(`[data-v="${but}"]`); g.style.outline = '6px solid #ffd23f'; g.style.borderRadius = '20px'; parle([`Regarde : le voilà, le ${but}. Touche-le !`], false); }
+    else parle([`Ça, c’est le ${v}. Cherche le ${but}.`], false); };
+}
+async function finCadeaux(){ const et = J.bons >= 7 ? 3 : J.bons >= 5 ? 2 : 1; if(et === 3) S.et.cadeaux = (S.et.cadeaux || 0) + 1; save();
+  parle([`Bravo ${QUI} ! Tous les cadeaux sont dans le traîneau. Ho ho ho !`]);
+  if(await bravo(et, `🛷 Tous les cadeaux sont livrés ! ${J.bons} du premier coup sur 8.`, true)) cadeaux(); else accueil(); }
+
+/* ---------- 🃏 le mémo de Noël ---------- */
+const MEMO = [['m_bonhomme', 'deux bonshommes de neige'], ['m_chaussette', 'deux chaussettes'], ['m_cloche', 'deux cloches'], ['m_bonnet', 'deux bonnets'], ['m_sucre', 'deux sucres d’orge'], ['m_etoile', 'deux étoiles'],
+  ['m_lanterne', 'deux lanternes'], ['m_flocon', 'deux flocons de neige'], ['sapin', 'deux sapins'], ['cadeau_rouge', 'deux cadeaux'], ['coucou', 'deux Flocon !'], ['boule_rouge', 'deux boules']];
+const NIV_M = [3, 4, 6, 6, 8];
+function memo(){
+  const tk = jeu('🃏 Le mémo de Noël'); const np = NIV_M[Math.min(S.memo || 0, NIV_M.length - 1)], paires = shuffle(MEMO).slice(0, np);
+  J.cartes = shuffle([...paires, ...paires]); J.vues = []; J.trouve = 0; J.coups = 0; J.bloque = false; J.np = np;
+  const col = np <= 3 ? 3 : np === 4 ? 4 : np === 6 ? 4 : 4, lig = Math.ceil(np * 2 / col);
+  $('jEt').textContent = `🃏 ${np} paires`;
+  $('jScene').style.backgroundImage = `url(${IMG('fond_salon')})`;
+  const r = $('jScene').getBoundingClientRect(), cw = Math.min((r.width * .94 - (col - 1) * 14) / col, ((r.height * .94 - (lig - 1) * 14) / lig) * .75);
+  $('jScene').innerHTML = `<div class="cartes" style="grid-template-columns:repeat(${col},auto);--cw:${Math.max(60, cw)}px">${J.cartes.map(([im], i) => `<button class="carte" data-i="${i}" aria-label="carte"><span class="in"><span class="dos">❄️</span><span class="face"><img src="${IMG(im)}" alt=""></span></span></button>`).join('')}</div>`;
+  $('jCons').innerHTML = '🃏 Retourne deux cartes. Trouve les paires !';
+  parle(['Retourne deux cartes, et trouve les cartes pareilles !']);
+  $('jScene').onclick = e => { const c = e.target.closest('.carte'); if(!c || J.bloque || tk !== J.tok || c.classList.contains('vue')) return;
+    c.classList.add('vue'); sfx.carte(); J.vues.push(c);
+    if(J.vues.length < 2) return; J.coups++; const [a, b] = J.vues; J.vues = []; const ca = J.cartes[+a.dataset.i], cb = J.cartes[+b.dataset.i];
+    if(ca[0] === cb[0]){ a.classList.add('ok'); b.classList.add('ok'); J.trouve++; setTimeout(() => { sfx.oui(); chut(); dit(ca[1]); }, 300);
+      if(J.trouve === J.np) setTimeout(finMemo, 1600); return; }
+    J.bloque = true; setTimeout(() => { a.classList.remove('vue'); b.classList.remove('vue'); J.bloque = false; }, 1200); };
+}
+async function finMemo(){ const ex = J.coups - J.np, et = ex <= J.np ? 3 : ex <= J.np * 2 ? 2 : 1; if(et === 3) S.et.memo = (S.et.memo || 0) + 1; S.memo = (S.memo || 0) + 1; save();
+  parle([`Bravo ${QUI} ! Tu as trouvé toutes les paires !`]);
+  if(await bravo(et, `🃏 Toutes les paires en ${J.coups} coups !`, true)) memo(); else accueil(); }
+
+/* ---------- l'accueil ---------- */
+function accueil(){
+  ecran('accueil'); $('total').textContent = '⭐ ' + total(); $('aFilm').style.backgroundImage = `url(${IMG('f6')})`;
+  $('iSapin').textContent = 'niveau ' + ((S.sapin || 0) + 1); $('iCadeaux').textContent = (S.et.cadeaux || 0) ? '⭐ ' + S.et.cadeaux : 'les nombres';
+  $('iMemo').textContent = 'mémoire · ' + NIV_M[Math.min(S.memo || 0, NIV_M.length - 1)] + ' paires'; ambiance();
+}
+$('aFilm').onclick = () => { sfx.tape(); film(); };
+$('aSapin').onclick = () => { sfx.tape(); sapin(); };
+$('aCadeaux').onclick = () => { sfx.tape(); cadeaux(); };
+$('aMemo').onclick = () => { sfx.tape(); memo(); };
+accueil();
+if(window.Famille){ Famille.track(KEY, QUI, [KEY]); Famille.load(KEY, QUI).then(r => { const d = r && r[KEY]; if(d && (d.t || 0) > (S.t || 0)){ S = Object.assign({ vus:0, sapin:0, memo:0, q:{} }, d); S.et = Object.assign({ sapin:0, cadeaux:0, memo:0 }, S.et || {}); if(!S.q || Array.isArray(S.q)) S.q = {}; try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} if($('accueil').classList.contains('on')) accueil(); } }).catch(() => {}); }
+window.__flocon = { get S(){ return S; }, SCENES, film, sapin, cadeaux, memo, get J(){ return J; } };
+</script>
+</body>
+</html>

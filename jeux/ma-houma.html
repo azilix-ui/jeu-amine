@@ -1235,6 +1235,20 @@ const KAT_L = [
  ['coffre_cuivre', 'le coffre doré', 'souk', 110, 'sol'],
  ['lampe_sel', 'la lampe à motifs', 'souk', 100, 'sol'],
  ['cage_doree', 'la cage dorée', 'souk', 140, 'sol'],
+ // 05/12 : les tapis (docs/maison/tapis_1205.py)
+ ['tapis_rose', "le tapis rose", 'tapis', 80, 'sol'],
+ ['tapis_bleu', "le tapis bleu", 'tapis', 80, 'sol'],
+ ['tapis_vert', "le tapis vert", 'tapis', 80, 'sol'],
+ ['tapis_coeur', "le tapis cœur", 'tapis', 80, 'sol'],
+ ['tapis_kairouan', "le tapis de Kairouan", 'tapis', 80, 'sol'],
+ ['tapis_zellige', "le tapis zellige", 'tapis', 80, 'sol'],
+ ['tapis_alloucha', "l'alloucha", 'tapis', 80, 'sol'],
+ ['tapis_oriental', "le tapis d'Orient", 'tapis', 80, 'sol'],
+ ['tapis_oriental_bleu', "le tapis d'Orient bleu", 'tapis', 80, 'sol'],
+ ['tapis_rosace', "le tapis rosace", 'tapis', 80, 'sol'],
+ ['tapis_noel', "le tapis de Noël", 'tapis', 80, 'sol'],
+ ['tapis_noel_rond', "le tapis rond de Noël", 'tapis', 80, 'sol'],
+ ['tapis_sapin', "le tapis sapin", 'tapis', 80, 'sol'],
  ['c_orange', 'les oranges', 'couffin', 40, 'sol'],
  ['c_pasteque', 'la pastèque', 'couffin', 50, 'sol'],
  ['c_tomate', 'les tomates', 'couffin', 35, 'sol'],
@@ -1355,7 +1369,7 @@ function roomBg(pid){
 /* ---------- les meubles posés deviennent des FIXED ---------- */
 function decoZ(uid, depth = 0){ const d = S.deco[uid], K = KAT[d.t]; if(!K) return 100;
   if(d.on && S.deco[d.on] && depth < 6) return decoZ(d.on, depth + 1) + 2 + (d.z || 0);
-  const base = K.ou === 'mur' ? 110 : K.ou === 'plafond' ? 130 : K.id === 'tapis' ? 150 : 200 + Math.round((d.y - 520) * 2.2);
+  const base = K.ou === 'mur' ? 110 : K.ou === 'plafond' ? 130 : (K.id.startsWith('tapis') || K.id === 'kilim' || K.id === 'mergoum' || K.cat === 'tapis') ? 150 : 200 + Math.round((d.y - 520) * 2.2);
   return Math.max(101, Math.min(1440, base + (d.z || 0))); }
 function decoDef(uid){
   const d = S.deco[uid], K = KAT[d.t], dm = DIMS[d.t], B = MB[d.t] || {}, h = K.h * d.k, w = h * dm[0] / dm[1];
@@ -1547,7 +1561,7 @@ function movePinch(){ const p = [...touches.values()]; if(!pinch || p.length < 2
 function endPinch(){ if(!pinch) return; const uid = pinch.uid; pinch = null; found('pincer'); save(); refreshDeco(uid); }
 
 /* ---------- le catalogue ---------- */
-const CATS = [['salon', '🛋️ Salon'], ['cuisine', '🍳 Cuisine'], ['chambre', '🧸 Chambre'], ['bain', '🛁 Bain'], ['jardin', '🌳 Jardin'], ['mur', '🖼️ Murs'], ['peint', '🎨 Arabesques et graffitis'], ['tunisie', '🇹🇳 Tunisie'], ['enfants', '🧒 Essil, Salma, Amine'], ['ferme', '🐄 La ferme']];
+const CATS = [['salon', '🛋️ Salon'], ['cuisine', '🍳 Cuisine'], ['chambre', '🧸 Chambre'], ['bain', '🛁 Bain'], ['jardin', '🌳 Jardin'], ['mur', '🖼️ Murs'], ['peint', '🎨 Arabesques et graffitis'], ['tunisie', '🇹🇳 Tunisie'], ['enfants', '🧒 Essil, Salma, Amine'], ['ferme', '🐄 La ferme'], ['tapis', '🧶 Les tapis']];
 let catOn = 'salon';
 function catalogue(cat){
   if(cat) catOn = cat; else { const r = (place || '').slice(2); catOn = place && place[0] === 'f' ? 'ferme' : place && 'esa'.includes(place[0]) && !dehors(place) ? 'enfants' : CATS.some(c => c[0] === r) ? r : catOn; }

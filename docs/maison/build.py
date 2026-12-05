@@ -10,6 +10,7 @@ sys.path.insert(0, os.path.join(ICI, '..', 'houma')); from detoure import cut
 exec(open(os.path.join(ICI, 'catalogue.py'), encoding='utf-8').read())
 BLEU = {'monstera', 'dino', 'palmier', 'citronnier_pot', 'jasmin_pot', 'tortue', 'lapin', 'toilettes', 'couscoussier', 'darbouka_d', 'cactus_pot', 'bambou', 'olivier', 'arrosoir', 'cabane_arbre', 'ara_fleurs', 'graf_dino', 'tapis_route', 'chevalet', 'poster_cheval', 'mobile_planetes', 'tableau_dessins', 'carte_europe'}   # les 4 derniers refaits sur fond bleu (le vert mangeait le blanc)
 _n = {}; exec(open(os.path.join(ICI, 'nouveaux_1204.py'), encoding='utf-8').read(), _n); C = C + _n['N']; BLEU |= _n['BLEU']   # 04/12 : les meubles de Salma
+_t = {}; exec(open(os.path.join(ICI, 'tapis_1205.py'), encoding='utf-8').read(), _t); C = C + _t['N']; BLEU |= _t['BLEU']   # 05/12 : les tapis
 src = sys.argv[1]; out = os.path.join(ICI, '..', '..', 'jeux', 'maison'); os.makedirs(out + '/tex', exist_ok=True)
 dims, manque = {}, []
 old = os.path.join(out, 'catalogue.js')   # on garde les images déjà faites (on peut ne refaire qu'une partie du catalogue)
@@ -21,7 +22,8 @@ for id_, nom, cat, h, ou, fmt, p in C:
     a = im.getchannel('A').point(lambda v: 255 if v > 40 else 0); bb = a.getbbox()
     if not bb: manque.append(id_); continue
     im = im.crop(bb)
-    k = min(1, (h * 1.6) / im.height, 640 / im.width); im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
+    k = min(1, (h * 1.6) / im.height, 640 / im.width) if cat != 'tapis' else min(1, 560 / im.width);   # 05/12 : les tapis gardent plus de détail (on les agrandit souvent)
+    im = im.resize((max(1, round(im.width * k)), max(1, round(im.height * k))), Image.LANCZOS)
     im.save(f'{out}/{id_}.webp', quality=82, method=6); dims[id_] = [im.width, im.height]
 for f in glob.glob(f'{src}/tex/*_00001_.png'):
     id_ = os.path.basename(f).split('_00001_')[0]; t = Image.open(f).convert('RGB').resize((384, 384), Image.LANCZOS)
