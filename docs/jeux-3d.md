@@ -619,6 +619,20 @@ Choix du papa : **discussion libre + messages vocaux**, **échange validé par l
 - Limite : l'hébergement n'a pas de vrai direct ; chaque tablette demande les nouveautés toutes les 3 s (assez pour discuter et échanger, pas pour courir ensemble).
 
 
+## Fawanis (فوانيس, « les lanternes ») — `jeux/fawanis.html` (jeu de déduction en ligne, 4 à 8 tablettes) (06/12)
+
+D'après le cahier des charges du papa « La médina des lanternes » (`OneDrive\Amine\grande section\yajour\cahier-des-charges-la-medina-des-lanternes.md`). Mode d'emploi complet, tests et vérifications restantes : **`docs/fawanis/README.md`**.
+
+- **L'idée** : la nuit dans la médina (Toits, Atelier, Fontaine, Four, Place, Jardin, reliés par des ruelles). Les Gardiens rallument 2 lanternes chacun par un petit jeu (carreaux à refaire, lanterne à allumer dans l'ordre, fontaine à remplir sans déborder). Un Farceur caché endort les Gardiens (à partir de 30 s, puis toutes les 45 s) et bloque la roue de la fontaine (25 s pour la réparer). 📣 Signaler un endormi ou sonner la cloche de la Place : réunion (20 s de phrases toutes prêtes, 15 s de vote, « je passe » possible). Fin : toutes les lanternes, Farceur trouvé, autant de Farceurs que de Gardiens, roue non réparée, ou 6 minutes écoulées.
+- **Fichiers** : `jeux/fawanis/regles.js` (règles sans dessin) = `api/fawanis_regles.php` (mêmes règles en PHP, vérifiées identiques), `api/fawanis.php` (l'arbitre, base `famille-data/fawanis.sqlite`), `jeux/fawanis/jeu.js` (Canvas 2D, joystick multitouche, clavier flèches/ZQSD + Espace/E/F, sons Web Audio, commentaire `speechSynthesis` en arabe par défaut / français / sans).
+- **Le serveur décide de tout** : positions (vitesse limitée), distances, attentes, votes ; chaque joueur ne reçoit que ce qu'il a le droit de voir (rôles cachés, champ de vue, votes cachés jusqu'au résultat). Actions avec identifiant (rejouées une seule fois), limites par appareil, retour possible pendant 60 s, tâches redonnées si quelqu'un part, revanche avec le même code.
+- **Initiation** de 2 minutes, seul, sans serveur : une lanterne, puis une réunion jouée avec Nour, Yasmine et Farès (Farès est le Farceur).
+- **Personnages** : figurines de terre cuite dessinées par le jeu (couleur + motif), pas d'images ComfyUI pour l'instant.
+- **Tests** : `docs/fawanis/test-regles.mjs` (4 473), `croise.mjs` + `croise.php` (7 102 cas JS = PHP), `test-api.mjs` (65), `test-partie.py` (Playwright, 4 tablettes) et `test-initiation.py` : tous passés le 06/12.
+- **Branché** : `famille.php` (GAMES, READABLE, COURSES, COURSE_GAME), `JEUX` de `famille.js` et `JEUX_SITE` d'`index.html`, liens des 3 enfants + bouton des jeux de famille + papier des nouveautés, `fawanisCard` dans Progression, espaces, aide, laissez-passer d'invité (`GA_PASSE_JEUX`).
+- **Pas encore publié** (le cahier laisse la publication hors de la mission) : commité dans le dépôt seulement.
+- **Reste** : essai sur de vrais iPad (WebKit, deux doigts, veille et reprise, son), une vraie partie à 4 pour régler le rythme ; plus tard, des figurines ComfyUI.
+
 ## Bibane (بيبان, « les portes ») — `jeux/bibane.html` (puzzle de glissement, facile pour Amine) (04/12, soir)
 
 Demandé par le papa avec le cahier des charges « Color Block Escape 3D » (`snakeio/Block_Out_Cahier_des_charges_Claude.pdf`, genre Block Out) : « un jeu facile et amusant pour Amine ». Rien du modèle : des **carreaux de zellige qui ont des yeux** (ils regardent vers leur porte, sourient quand on les bouge) glissent dans une cour et rentrent chez eux par la **porte de Sidi Bou Saïd de leur couleur**. Pas de Phaser, TypeScript ni PWA propre (Canvas 2D, modules sans compilation). Titre en arabe dans la page (police Lalezar, comme Hnach) : la calligraphie Ruqaa rendue en image perdait le point du ن.
