@@ -114,6 +114,12 @@ input.code{ width:150px; min-height:56px; border-radius:16px; border:2px solid r
 .modeles button{ min-height:48px; padding:6px 12px; border-radius:12px; background:rgba(255,255,255,.12); font-weight:800; font-size:15px; }
 .compte{ height:8px; border-radius:6px; background:rgba(255,255,255,.15); overflow:hidden; margin:6px 0 10px; }
 .compte i{ display:block; height:100%; background:var(--or); }
+.etapes{ text-align:left; margin:10px auto; padding-left:26px; max-width:560px; font-size:17px; }
+.etapes li{ margin:6px 0; }
+.aide h3{ margin:14px 0 4px; color:var(--or); font-family:'Baloo 2', Nunito; font-size:21px; }
+.aide p, .aide li{ font-size:17px; }
+.aide .ico{ display:inline-flex; align-items:center; justify-content:center; min-width:34px; height:30px; border-radius:9px; background:rgba(255,255,255,.14); padding:0 6px; font-weight:800; }
+#bAideJeu{ cursor:pointer; }
 .tourne{ position:fixed; inset:0; background:var(--nuit); z-index:50; display:none; align-items:center; justify-content:center; text-align:center; padding:20px; font-size:22px; font-weight:800; }
 @media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
 </style>
@@ -135,7 +141,16 @@ input.code{ width:150px; min-height:56px; border-radius:16px; border:2px solid r
       <div class="noms" id="noms"></div>
     </div>
 
+    <div class="carte" style="border-color:rgba(255,201,74,.5)">
+      <div style="font-weight:800; font-size:20px; margin-bottom:4px">🤖 Jouer contre l'ordinateur</div>
+      <p class="petit" style="margin:0 0 8px">Tout seul, avec des robots qui marchent, travaillent, parlent et votent. Un des joueurs est le Farceur.</p>
+      <div class="ligne petit" style="margin-bottom:6px">Combien de robots ? <span class="noms" id="nbRobots"></span></div>
+      <div class="ligne petit" style="margin-bottom:10px">Je veux être : <span class="noms" id="soloRole"></span></div>
+      <div class="ligne"><button class="gros" id="bSolo">▶ Jouer</button><button class="btn" id="bAide">❔ Comment jouer</button></div>
+    </div>
+
     <div class="carte">
+      <div style="font-weight:800; margin-bottom:8px">👨‍👩‍👧 En famille, chacun sur sa tablette</div>
       <div class="ligne">
         <button class="gros" id="bCree">🏮 Créer un salon</button>
         <span class="petit">ou</span>
@@ -179,6 +194,7 @@ input.code{ width:150px; min-height:56px; border-radius:16px; border:2px solid r
     <div class="puce" id="progres"><span id="progTxt">🏮 0 / 0 lanternes</span><div class="barre"><i id="progBar"></i></div></div>
     <div class="puce" id="role">…</div>
     <div class="puce" id="reseau">📶</div>
+    <button class="puce" id="bAideJeu" aria-label="Comment jouer">❔</button>
   </div>
   <div id="taches"></div>
   <div id="joy" aria-label="Se déplacer"><i></i></div>
@@ -194,6 +210,32 @@ input.code{ width:150px; min-height:56px; border-radius:16px; border:2px solid r
   <canvas id="cvRole" width="160" height="200" style="width:120px;height:150px"></canvas>
   <h2 id="roleTitre"></h2><p id="roleTxt" style="font-size:18px"></p>
   <button class="gros" id="bRoleOk">C'est parti !</button>
+</div></div>
+
+<div class="voile" id="vAide"><div class="fen aide">
+  <h2>❔ Comment jouer à Fawanis</h2>
+  <p>La nuit tombe sur la médina. Tous les joueurs sont des <b>Gardiens des lanternes</b>… sauf un, le <b>Farceur</b>, qui se cache parmi eux. Personne ne sait qui c'est !</p>
+  <h3>🕹️ Se déplacer</h3>
+  <p>Pose le doigt sur le <b>rond en bas à gauche</b> et glisse vers où tu veux aller. Sur ordinateur : les flèches (ou Z Q S D). Le <b>gros bouton en bas à droite</b> fait l'action du moment (Espace ou Entrée) : il s'allume en jaune quand tu peux t'en servir.</p>
+  <h3>🏮 Si tu es Gardien</h3>
+  <ol>
+    <li>En haut à gauche, « Mes tâches » : tes <b>2 postes</b>. Des <b>flèches dorées</b> montrent la direction, un <b>cercle doré</b> clignote sur le poste.</li>
+    <li>Arrivé au poste, touche <span class="ico">✨ Faire la tâche</span> : 🔷 recopie le dessin des carreaux, 🏮 règle la flamme sur la marque ▼, ⛲ remplis chaque vasque jusqu'au trait.</li>
+    <li>La barre du haut se remplit : quand elle est pleine, <b>les Gardiens gagnent</b>.</li>
+    <li>Un joueur endormi par terre 😴 ? Approche-toi et touche <span class="ico">🚨 Signaler</span> : réunion !</li>
+    <li>La roue du carrefour clignote en rouge ⚙️ ? Elle est bloquée : vas-y et touche <span class="ico">🔧 Réparer</span>, sinon personne ne peut travailler.</li>
+  </ol>
+  <h3>😜 Si tu es le Farceur</h3>
+  <ol>
+    <li>Fais semblant de travailler : tu as 2 fausses tâches (elles ne comptent pas).</li>
+    <li>Trouve un Gardien <b>tout seul</b>, colle-toi à lui et touche <span class="ico">😴 Farce</span> (après 30 s, puis toutes les 45 s). Attention : si quelqu'un d'autre est dans ta lumière, il t'a vu !</li>
+    <li>Au carrefour du milieu, bloque la roue <span class="ico">⚙️</span> pour faire perdre du temps.</li>
+    <li>Tu gagnes s'il ne reste qu'un seul Gardien réveillé, ou si l'aube arrive (le temps en haut à gauche).</li>
+  </ol>
+  <h3>🔔 Les réunions</h3>
+  <p>Après un signalement, ou si quelqu'un sonne la cloche de la Place, tout le monde se réunit. <b>20 secondes pour parler</b> avec des phrases toutes prêtes (« J'étais au Four », « J'ai vu Salma près du Jardin »…), puis <b>15 secondes pour voter</b> : touche le joueur que tu soupçonnes, ou « Passer ». Celui qui a le plus de voix va dormir. Si c'est le Farceur : les Gardiens ont gagné !</p>
+  <p class="petit">💡 Astuce : écoute qui dit être où. Si un robot dit « J'étais à l'Atelier » mais que tu l'as vu au Four… c'est louche !</p>
+  <div class="ligne" style="justify-content:center"><button class="gros" id="bAideOk">J'ai compris !</button></div>
 </div></div>
 
 <div class="voile" id="vTache"><div class="fen">
@@ -220,7 +262,7 @@ input.code{ width:150px; min-height:56px; border-radius:16px; border:2px solid r
 </div></div>
 
 <script src="../famille.js"></script>
-<script type="module" src="fawanis/jeu.js?v=1"></script>
+<script type="module" src="fawanis/jeu.js?v=2"></script>
 <script src="aide.js" defer></script>
 </body>
 </html>

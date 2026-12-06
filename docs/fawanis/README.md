@@ -4,7 +4,9 @@ Jeu de déduction en famille, fait d'après le cahier des charges « La médina 
 La nuit tombe sur la médina : les **Gardiens** rallument les lanternes en faisant de petits jeux ; un **Farceur** caché fait semblant d'aider, endort les lanternes et bloque la roue de la fontaine. On se réunit, on discute avec des phrases toutes prêtes, on vote.
 
 - De 4 à 8 joueurs, **chacun sur sa tablette** (iPad Safari ou Chrome), une partie privée avec un code de 4 lettres.
-- Une **initiation** de 2 minutes, seul, qui marche même sans serveur.
+- Une **initiation** de 2 minutes, seul, qui marche même sans serveur (Nour, Yasmine et Farès s'y promènent).
+- **🤖 Jouer contre l'ordinateur** (06/12, après la remarque de Salma « les personnages ne bougent pas, je suis toujours Gardien ») : 3 à 7 robots, et on choisit d'être Gardien, Farceur ou au hasard. Même arbitre que le serveur, mais dans la tablette (`jeux/fawanis/local.js`) : les robots marchent (chemins sur une grille de 20 unités), font leurs tâches sans se presser (la première après 60 à 120 s), endorment un Gardien seul s'ils sont le Farceur, bloquent la roue, signalent, sonnent la cloche quand ils sont sûrs ; en réunion ils disent où ils étaient (le Farceur ment), ce qu'ils ont vu, et votent d'après ce qu'ils ont vu et entendu (un robot qui a vu le Farceur endormir quelqu'un le dénonce ; un joueur qui dit « J'étais au Four » alors qu'un robot l'a vu ailleurs devient suspect). Endormi, on voit toute la médina. La partie attend tant que la fenêtre du rôle ou de l'aide est ouverte.
+- Un bouton **❔ Comment jouer** (accueil et en haut de l'écran de jeu) et des étapes numérotées dans la fenêtre du rôle.
 - Aucun personnage protégé : petits personnages en terre cuite dessinés par le jeu (couleur + motif), noms inventés.
 
 ## Les fichiers
@@ -13,6 +15,7 @@ La nuit tombe sur la médina : les **Gardiens** rallument les lanternes en faisa
 |---|---|
 | `jeux/fawanis.html` | la page : écrans Accueil, Salon, Jeu ; fenêtres du rôle, des petits jeux, de la réunion, de la fin |
 | `jeux/fawanis/regles.js` | les règles sans dessin (carte, déplacement, postes, petits jeux, votes, fin de partie), importables en Node |
+| `jeux/fawanis/local.js` | la partie contre l'ordinateur : l'arbitre recopié pour la tablette, les robots, leur mémoire et leurs messages |
 | `jeux/fawanis/jeu.js` | le dessin (Canvas 2D), le joystick et le clavier, les sons (Web Audio), le commentaire (voix), le réseau, l'initiation |
 | `api/fawanis_regles.php` | les **mêmes** règles en PHP (préfixe `fw_`), vérifiées identiques à celles du JS |
 | `api/fawanis.php` | l'**arbitre** : un seul point d'entrée POST JSON ; tout ce qui compte se décide sur le serveur |
@@ -66,6 +69,8 @@ python3 docs/fawanis/test-partie.py      # Playwright, 4 tablettes : code faux, 
                                          # rotation, coupure réseau puis reprise, farce, signal, message, vote, fin, revanche
 python3 -m http.server 8792 &
 python3 docs/fawanis/test-initiation.py  # l'initiation jusqu'au bout
+node docs/fawanis/test-solo.mjs          # 240 parties de robots : elles finissent, personne dans un mur, les deux camps gagnent (30 000 vérifications)
+python3 docs/fawanis/test-solo-page.py   # contre l'ordinateur dans la page : rôle choisi, robots qui bougent, aide, réunion, fin, revanche (paysage et portrait)
 ```
 
 ## Publier (à faire seulement si le papa le demande)

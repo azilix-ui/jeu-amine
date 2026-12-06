@@ -1,5 +1,6 @@
 // Fawanis (فوانيس) — le client : dessin (Canvas 2D), doigts et clavier, réseau (l'arbitre est api/fawanis.php), initiation solo.
 import * as R from './regles.js';
+import { Partie, Marcheur } from './local.js';
 
 const $ = id => document.getElementById(id);
 const API = '../api/fawanis.php';
@@ -87,6 +88,41 @@ class Net {
     finally { this.enCours = false; if (!this.stop) this.t = setTimeout(() => this.poll(), this.file.length ? 0 : this.intervalle()); }
   }
 }
+// ---------- contre l'ordinateur : le même arbitre, dans la tablette (local.js) ----------
+const pauseSolo = () => $('vAide').classList.contains('on') || $('vRole').classList.contains('on');
+class SoloNet {
+  constructor(o) { this.P = new Partie(o); this.stop = false; this.err = 0; this.der = performance.now(); this.it = setInterval(() => this.tic(), 100); }
+  envoie() { if (!this.stop) appliquer(this.P.vue('j1')); }
+  action(act, cb) {
+    let r = null; try { this.P.action('j1', act); } catch (e) { if (!e.fw) throw e; r = { error: e.e, message: e.message }; }
+    if (cb) cb(r); else if (r) { toast('🙈 ' + r.message); SON.non(); }
+    this.envoie();
+  }
+  vite() {}
+  tic() {
+    if (this.stop) { clearInterval(this.it); return; }
+    const now = performance.now(), dt = Math.min(0.25, (now - this.der) / 1000); this.der = now;
+    if (document.hidden || pauseSolo()) return;
+    const S = this.P.S, j = S.j.j1;
+    if (S.phase === 'jeu' && j.etat === 'actif' && moi.ok && R.libre(moi.x, moi.y)) { j.x = moi.x; j.y = moi.y; j.dx = j.dy = 0; }   // ici, c'est l'écran qui fait marcher le joueur
+    this.P.pas(dt); this.envoie();
+  }
+}
+let soloRobots = store.get('fawanis-robots', 4), soloRole = store.get('fawanis-solo-role', 'hasard');
+function dessineSolo() {
+  const z = $('nbRobots'); z.innerHTML = '';
+  for (let n = 3; n <= 7; n++) { const b = document.createElement('button'); b.textContent = n; b.className = n === soloRobots ? 'on' : ''; b.onclick = () => { soloRobots = n; store.set('fawanis-robots', n); dessineSolo(); SON.tic(); }; z.appendChild(b); }
+  const y = $('soloRole'); y.innerHTML = '';
+  for (const [k, l] of [['hasard', '🎲 Au hasard'], ['gardien', '🏮 Gardien'], ['farceur', '😜 Farceur']]) { const b = document.createElement('button'); b.textContent = l; b.className = k === soloRole ? 'on' : ''; b.onclick = () => { soloRole = k; store.set('fawanis-solo-role', k); dessineSolo(); SON.tic(); }; y.appendChild(b); }
+}
+dessineSolo();
+$('bSolo').onclick = () => {
+  ac(); $('errAcc').textContent = ''; if (!monNom) { $('errAcc').textContent = 'Choisis d\'abord ton prénom (en haut).'; $('noms').scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
+  INIT = null; if (NET) NET.stop = true; V = null; phaseAvant = null; etatAvant = null; finVue = false;
+  for (const k of Object.keys(autres)) delete autres[k];
+  NET = new SoloNet({ nom: monNom, robots: soloRobots, role: soloRole }); NET.envoie();
+};
+
 function reseau(ok) { for (const id of ['reseau', 'reseauSalon']) { const e = $(id); if (!e) continue; e.textContent = ok ? '📶' : '📶 on se reconnecte…'; e.classList.toggle('ko', !ok); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && NET) { NET.err = 0; NET.vite(); } });   // retour de Safari : on se resynchronise tout de suite
 window.addEventListener('pageshow', () => { if (NET) NET.vite(); });
@@ -124,7 +160,7 @@ function appliquer(v) {
   if (ph === 'salon') { ecran('salon'); voile('vFin', false); finVue = false; salonVue(); }
   else ecran('jeu');
   if (ph !== 'salon' && avant !== ph) {
-    if ((avant === 'salon' || avant === null) && (ph === 'jeu')) { eidVu = 0; moi.ok = false; montreRole(); }
+    if ((avant === 'salon' || avant === null || avant === 'fin') && (ph === 'jeu')) { eidVu = 0; moi.ok = false; finVue = false; voile('vFin', false); for (const k of Object.keys(autres)) delete autres[k]; montreRole(); }
     if (ph === 'reunion') { reuCle = ''; voile('vTache', false); SON.cloche(); dit('Réunion ! Tout le monde sur la Place.', 'اِجْتِمَاع ! الْجَمِيعُ إِلَى السَّاحَة'); }
     if (avant === 'reunion' && ph === 'jeu') { voile('vReu', false); moi.ok = false; }
   }
@@ -168,14 +204,17 @@ function salonVue() {
 function montreRole() {
   const f = V.role === 'farceur';
   $('roleTitre').textContent = f ? '😜 Tu es le Farceur !' : '🏮 Tu es un Gardien des lanternes';
-  $('roleTxt').textContent = f ? 'Chut, c\'est un secret ! Fais semblant de travailler, endors les Gardiens (bouton 😴, après 30 s) et bloque la roue des lanternes au grand carrefour. Ne te fais pas démasquer !'
-    : 'Fais tes 2 tâches (suis les flèches dorées) pour rallumer la médina avant l\'aube. Attention : un Farceur se cache parmi vous !';
+  $('roleTxt').innerHTML = f
+    ? '<b>Chut, c\'est un secret !</b><ol class="etapes"><li>🚶 Promène-toi et fais semblant de travailler près des postes.</li><li>👀 Trouve un Gardien <b>tout seul</b> (si quelqu\'un te voit, il le dira !).</li><li>😴 Colle-toi à lui et touche <b>Farce</b> (pas avant 30 s, puis toutes les 45 s).</li><li>⚙️ Au carrefour du milieu, bloque la <b>roue des lanternes</b> : plus personne ne peut travailler.</li><li>🗣️ En réunion, dis un endroit où tu n\'étais pas près de l\'endormi… et accuse quelqu\'un !</li></ol>'
+    : '<b>Rallume la médina avant l\'aube.</b><ol class="etapes"><li>🕹️ Marche avec le rond (en bas à gauche) ou les flèches.</li><li>➡️ Suis les <b>flèches dorées</b> jusqu\'à tes 2 postes (cercles dorés).</li><li>✨ Touche le gros bouton <b>Faire la tâche</b> et réussis le petit jeu.</li><li>😴 Tu vois quelqu\'un endormi ? Approche-toi et touche <b>Signaler</b>.</li><li>👀 Regarde qui se promène sans travailler : c\'est peut-être le Farceur !</li></ol>';
   const c = $('cvRole').getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, 160, 200); dessineFig(c, 80, 180, 62, motifDe(V.moi), null, {});
   voile('vRole', true); SON.lanterne();
   dit(f ? 'Tu es le Farceur. Chut, c\'est un secret !' : 'Tu es un Gardien des lanternes.', f ? 'أَنْتَ الْمُشَاكِس. صَهْ، إِنَّهُ سِرّ !' : 'أَنْتَ حَارِسُ الْفَوَانِيس');
-  clearTimeout(montreRole.t); montreRole.t = setTimeout(() => voile('vRole', false), 9000);
+  clearTimeout(montreRole.t);
 }
 $('bRoleOk').onclick = () => voile('vRole', false);
+$('bAide').onclick = $('bAideJeu').onclick = () => { SON.tic(); voile('vAide', true); };
+$('bAideOk').onclick = () => voile('vAide', false);
 $('role').onclick = () => { if (V && V.role) toast(V.role === 'farceur' ? '😜 Tu es le Farceur (chut !)' : '🏮 Tu es un Gardien'); };
 
 // ---------- le haut de l'écran ----------
@@ -185,11 +224,13 @@ function hud() {
   $('temps').textContent = '🌙 ' + m + ':' + String(s).padStart(2, '0');
   $('progTxt').textContent = `🏮 ${J.progres} / ${J.objectif} lanternes` + (J.panne ? ` · ⚙️ panne ${Math.ceil(J.panne)} s` : '');
   $('progBar').style.width = Math.min(100, 100 * J.progres / Math.max(1, J.objectif)) + '%';
+  if (V.solo) { $('reseau').textContent = '🤖 contre l\'ordinateur'; $('reseau').classList.remove('ko'); }
   $('role').textContent = V.etat !== 'actif' ? '😴 tu dors' : V.role === 'farceur' ? '😜 Farceur' : '🏮 Gardien';
   const T = $('taches'); const liste = V.taches || [];
   T.style.display = liste.length ? '' : 'none';
   T.innerHTML = '<b>Mes tâches</b>' + liste.map(t => `<div class="${t.faite ? 'ok' : ''}">${t.faite ? '✅' : '✨'} ${{ carreaux: 'Les carreaux', lanterne: 'La lanterne', fontaine: 'La fontaine' }[t.type]} · ${R.LIEUX[t.lieu].nom}</div>`).join('');
   $('obsBand').style.display = V.etat !== 'actif' && V.phase === 'jeu' ? 'block' : 'none';
+  if (V.solo) $('obsBand').textContent = '😴 Tu dors… Tu vois toute la médina : regarde qui est le Farceur !';
   $('joy').style.display = $('bAct').parentElement.style.display = V.etat === 'actif' && V.phase !== 'fin' ? '' : 'none';
   $('bFarce').style.display = V.role === 'farceur' && V.etat === 'actif' ? '' : 'none';
 }
@@ -215,7 +256,7 @@ window.addEventListener('keyup', e => { if (CLES[e.code]) { touches.delete(e.cod
 function dirJoueur(brut) {
   let dx = joy.dx, dy = joy.dy; for (const k of touches) { dx += CLES[k][0]; dy += CLES[k][1]; }
   const n = Math.hypot(dx, dy); if (n < 0.15) return brut ? null : [0, 0];
-  if ($('vTache').classList.contains('on') || $('vRole').classList.contains('on')) return brut ? null : [0, 0];
+  if ($('vTache').classList.contains('on') || $('vRole').classList.contains('on') || $('vAide').classList.contains('on')) return brut ? null : [0, 0];
   return n > 1 ? [dx / n, dy / n] : [dx, dy];
 }
 
@@ -530,9 +571,11 @@ requestAnimationFrame(boucle);
 const FAUX = [{ id: 'n', nom: 'Nour', motif: 'points' }, { id: 'y', nom: 'Yasmine', motif: 'vagues' }, { id: 'f', nom: 'Farès', motif: 'chevrons' }];
 $('bInit').onclick = () => {
   ac(); if (!monNom) monNom = 'Amine';
-  INIT = { etape: 0 }; NET = null; moi.x = R.DEPART.x; moi.y = R.DEPART.y; moi.ok = true;
+  INIT = { etape: 0 }; if (NET) NET.stop = true; NET = null; moi.x = R.DEPART.x; moi.y = R.DEPART.y; moi.ok = true;
   for (const k of Object.keys(autres)) delete autres[k];
   autres.n = { x: 700, y: 760, tx: 700, ty: 760 }; autres.y = { x: 900, y: 760, tx: 900, ty: 760 }; autres.f = { x: 800, y: 700, tx: 800, ty: 700 };
+  // Nour, Yasmine et Farès se promènent dans la médina (avant, ils restaient plantés sur la Place)
+  INIT.marche = Object.fromEntries(Object.entries(autres).map(([k, a]) => [k, Object.assign(new Marcheur(a.x, a.y, 0.6), { pause: Math.random() })]));
   V = { phase: 'jeu', moi: 'moi', role: 'gardien', etat: 'actif', code: '—', hote: false,
     joueurs: [{ id: 'moi', nom: monNom, motif: 'rayures', etat: 'actif' }, ...FAUX.map(f => ({ ...f, etat: 'actif' }))],
     jeu: { actif: 0, duree: 120, progres: 0, objectif: 1, panne: null, reunions: 0, reunionsMax: 1, reunionReste: 0, cloche: false, evts: [] },
@@ -548,6 +591,12 @@ function initTic() {
   if (INIT.etape === 1 && R.distance(moi, R.POSTE.atelier1) > R.PORTEE + 20) { INIT.etape = 0; initEtape('↩ Reviens près du poste doré de l\'Atelier.'); }
   const b = $('bAct');
   if (INIT.etape <= 1) { const ok = INIT.etape === 1; b.textContent = ok ? '✨ Faire la tâche' : '·'; b.disabled = !ok; b.classList.toggle('pret', ok); }
+  if (INIT.etape < 3) for (const [k, m] of Object.entries(INIT.marche || {})) {
+    if (m.pause > 0) { m.pause -= .25; continue; }
+    if (m.but && R.distance(m, m.but) < 12) { m.but = null; m.pause = 1.5 + Math.random() * 3; continue; }   // arrivé : il s'arrête un peu
+    if (!m.but) { const L = R.LIEUX[R.ORDRE_LIEUX[Math.floor(Math.random() * 6)]]; m.va({ x: L.x + 60 + Math.random() * (L.w - 120), y: L.y + 60 + Math.random() * (L.h - 120) }); }
+    m.pas(.25); autres[k].tx = m.x; autres[k].ty = m.y;
+  }
   if (INIT.etape === 3 && V.reu) { V.reu.reste = Math.max(0, V.reu.reste - .25); initReuTic(); reunionVue(); }
 }
 function initAction() { if (INIT.etape === 1) ouvreTache(V.taches[0]); }
@@ -574,7 +623,7 @@ function initVote(c) {
     voile('vReu', false); const bien = c === 'f';
     $('fTitre').textContent = bien ? '🎓 Bravo, tu as trouvé !' : '🎓 C\'était Farès !';
     $('fTxt').textContent = (bien ? 'Farès disait être au Jardin, mais Nour n\'y a vu personne et Yasmine l\'a vu près du Four : c\'était lui le Farceur. ' : 'Farès disait être au Jardin, mais Nour n\'y a vu personne et Yasmine l\'a vu près du Four. Écoute bien ce que chacun raconte ! ')
-      + 'Tu sais jouer : crée un salon avec la famille (4 à 8 joueurs).';
+      + 'Tu sais jouer ! Essaie « Jouer contre l\'ordinateur », ou crée un salon avec la famille (4 à 8 joueurs).';
     $('fRoles').innerHTML = ''; for (const p of V.joueurs) $('fRoles').appendChild(carteJoueur(p, p.id === 'f' ? '😜 le Farceur' : '🏮 Gardien'));
     $('bRevanche').style.display = 'none'; $('fInfo').textContent = ''; $('bFinQuitte').textContent = '🏠 Retour'; voile('vFin', true);
     if (bien) SON.gagne(); dit(bien ? 'Bravo, tu as trouvé le Farceur !' : 'C\'était Farès, le Farceur !');
