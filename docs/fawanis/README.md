@@ -70,7 +70,7 @@ python3 docs/fawanis/test-initiation.py  # l'initiation jusqu'au bout
 
 ## Publier (à faire seulement si le papa le demande)
 
-Le cahier des charges laisse la publication hors de la mission : le jeu est **commité dans le dépôt, mais pas poussé**.
+Le cahier des charges laisse la publication hors de la mission : le papa a demandé la publication : **en ligne depuis le 06/12 (version 3.424)**.
 Pour le mettre en ligne : `sh docs/outils/version.sh`, commit, `git push` sur `main` (Hostinger se met à jour en 30 s à 1 min), vider le cache du CDN (connecteur Hostinger, `hosting_cache_clear`, scope `cdn`), puis ouvrir la page en ligne et faire une partie à 4.
 
 ## Ce qui reste à vérifier sur de vraies tablettes

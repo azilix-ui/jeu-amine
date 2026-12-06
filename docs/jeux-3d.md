@@ -630,7 +630,7 @@ D'après le cahier des charges du papa « La médina des lanternes » (`OneDrive
 - **Personnages** : figurines de terre cuite dessinées par le jeu (couleur + motif), pas d'images ComfyUI pour l'instant.
 - **Tests** : `docs/fawanis/test-regles.mjs` (4 473), `croise.mjs` + `croise.php` (7 102 cas JS = PHP), `test-api.mjs` (65), `test-partie.py` (Playwright, 4 tablettes) et `test-initiation.py` : tous passés le 06/12.
 - **Branché** : `famille.php` (GAMES, READABLE, COURSES, COURSE_GAME), `JEUX` de `famille.js` et `JEUX_SITE` d'`index.html`, liens des 3 enfants + bouton des jeux de famille + papier des nouveautés, `fawanisCard` dans Progression, espaces, aide, laissez-passer d'invité (`GA_PASSE_JEUX`).
-- **Pas encore publié** (le cahier laisse la publication hors de la mission) : commité dans le dépôt seulement.
+- **Publié** le 06/12 (13 h 55, version 3.424) à la demande du papa ; vérifié en ligne (page, `window.__fawanis`, arbitre qui répond).
 - **Reste** : essai sur de vrais iPad (WebKit, deux doigts, veille et reprise, son), une vraie partie à 4 pour régler le rythme ; plus tard, des figurines ComfyUI.
 
 ## Bibane (بيبان, « les portes ») — `jeux/bibane.html` (puzzle de glissement, facile pour Amine) (04/12, soir)
