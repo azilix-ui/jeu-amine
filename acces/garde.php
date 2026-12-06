@@ -227,6 +227,7 @@ const GA_PASSE_JEUX = [   // clé => [nom, page, API en plus de voix.php et des 
     'hnach'   => ['Hnach (le serpent lumineux, en ligne)', '/jeux/hnach.html', ['hnach.php']],
     'bibane'  => ['Bibane (les portes)', '/jeux/bibane.html', []],
     'fawanis' => ['Fawanis (la médina des lanternes)', '/jeux/fawanis.html', ['fawanis.php']],
+    'maknine' => ['Maknine (les cerfs-volants)', '/jeux/maknine.html', []],
     'ludo'    => ['Ludo Légendes (en ligne)', '/jeux/ludo-legendes.html', ['ludo.php']],
     'serpent' => ['Serpent Légendes', '/jeux/serpent-legendes.html', []],
     'grimpe'  => ['Grimpe-Glace', '/jeux/grimpe-glace.html', []],

@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#2b6cb0">
+<title>Maknine · مقنين · les cerfs-volants de la médina</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Maknine (مقنين, « le chardonneret »), 06/12 : d'après le cahier des charges du papa « Les Catapotes » (casse-têtes physiques).
+   Dans une médina venteuse, un vrai chardonneret (et un pigeon, plus lourd) part d'une fronde en bois d'olivier pour libérer
+   des cerfs-volants pincés dans des échafaudages de roseau, de terre cuite et de pierre. 12 niveaux, 3 lieux.
+   Code : maknine/regles.js (règles, sans DOM), maknine/monde.js (physique : Matter.js 0.20.0, lib/), maknine/niveaux.js, maknine/jeu.js.
+   Tests : docs/maknine/test-regles.mjs, test-niveaux.mjs, test-page.py. Images ComfyUI : docs/maknine/build_images.py. */
+:root{ --bleu:#1e5aa8; --or:#ffc94a; --encre:#1d2a3a; --ciel:#dff0ff; --sh:0 6px 0 rgba(0,0,0,.18); }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:#9fd0f5; font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; }
+button:focus-visible{ outline:4px solid var(--or); outline-offset:2px; }
+.ecran{ position:fixed; inset:0; display:none; }
+.ecran.on{ display:block; }
+/* l'accueil */
+#accueil{ background:#1b4f8a url(maknine/img/menu.webp) center/cover; overflow:auto; }
+#accueil .boite{ max-width:760px; margin:0 auto; padding:calc(18px + env(safe-area-inset-top)) 18px 30px; display:flex; flex-direction:column; align-items:center; gap:14px; }
+.titre{ text-align:center; color:#fff; text-shadow:0 3px 10px rgba(0,0,0,.6); }
+.titre .ar{ font-family:Lalezar, serif; font-size:clamp(54px, 12vw, 96px); line-height:1; color:var(--or); }
+.titre h1{ font-family:'Baloo 2', Nunito; font-size:clamp(28px, 5vw, 44px); margin:4px 0 0; line-height:1.05; }
+.titre p{ margin:6px 0 0; font-size:17px; }
+.carteb{ background:rgba(255,255,255,.93); border-radius:22px; padding:16px; box-shadow:0 10px 30px rgba(0,0,0,.25); width:100%; }
+.gros{ min-height:60px; padding:0 26px; border-radius:18px; background:var(--or); color:#3a2500; font-weight:800; font-size:22px; box-shadow:var(--sh); }
+.btn{ min-height:48px; min-width:48px; padding:0 14px; border-radius:14px; background:#fff; font-weight:800; font-size:17px; box-shadow:0 3px 0 rgba(0,0,0,.15); }
+.ligne{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; align-items:center; }
+#qui{ display:flex; align-items:center; gap:10px; }
+#qui img{ width:52px; height:52px; border-radius:50%; object-fit:cover; background:#ddd; }
+.haut{ position:fixed; top:calc(10px + env(safe-area-inset-top)); left:calc(10px + env(safe-area-inset-left)); right:calc(10px + env(safe-area-inset-right)); display:flex; gap:8px; align-items:center; z-index:5; pointer-events:none; }
+.haut > *{ pointer-events:auto; }
+.haut .esp{ flex:1; }
+/* la carte des niveaux */
+#carte{ background:linear-gradient(#bfe3ff, #f6e7c8); overflow:auto; }
+#carte .boite{ max-width:980px; margin:0 auto; padding:calc(74px + env(safe-area-inset-top)) 14px 30px; }
+.lieu{ margin-bottom:18px; border-radius:22px; overflow:hidden; box-shadow:0 8px 20px rgba(0,0,0,.18); background-size:cover; background-position:center; }
+.lieu .voile{ background:linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.05)); padding:14px; }
+.lieu h2{ margin:0 0 10px; color:#fff; font-family:'Baloo 2'; font-size:26px; text-shadow:0 2px 6px rgba(0,0,0,.6); }
+.lieu h2 small{ font-family:Lalezar; color:var(--or); margin-inline-start:10px; font-size:24px; }
+.niveaux{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.niv{ min-height:96px; border-radius:16px; background:rgba(255,255,255,.95); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; padding:8px 4px; font-weight:800; box-shadow:0 4px 0 rgba(0,0,0,.18); }
+.niv b{ font-size:26px; font-family:'Baloo 2'; line-height:1; }
+.niv span{ font-size:13px; text-align:center; line-height:1.1; }
+.niv i{ font-style:normal; font-size:18px; letter-spacing:1px; }
+.niv[disabled]{ opacity:.55; filter:grayscale(.7); cursor:not-allowed; }
+@media (max-width:560px){ .niveaux{ grid-template-columns:repeat(2, 1fr); } }
+/* le jeu */
+#jeu{ background:#87c3ee; touch-action:none; }
+#cv{ position:absolute; inset:0; width:100%; height:100%; display:block; touch-action:none; }
+.puce{ min-height:48px; padding:0 14px; border-radius:14px; background:rgba(255,255,255,.92); display:flex; align-items:center; gap:6px; font-weight:800; font-size:17px; box-shadow:0 3px 0 rgba(0,0,0,.15); white-space:nowrap; }
+#oiseaux{ gap:2px; }
+#oiseaux img{ height:30px; }
+#oiseaux img.vide{ opacity:.25; filter:grayscale(1); }
+#vise{ position:fixed; right:calc(10px + env(safe-area-inset-right)); bottom:calc(10px + env(safe-area-inset-bottom)); display:grid; grid-template-columns:repeat(3, 56px); gap:6px; z-index:5; }
+#vise button{ height:56px; border-radius:14px; background:rgba(255,255,255,.92); font-size:22px; font-weight:800; box-shadow:0 3px 0 rgba(0,0,0,.18); }
+#vise .feu{ grid-column:1 / 4; background:var(--or); color:#3a2500; font-size:19px; }
+#vise .lbl{ grid-column:1 / 4; text-align:center; font-weight:800; font-size:14px; background:rgba(255,255,255,.85); border-radius:10px; padding:3px; }
+#vise button[disabled]{ opacity:.45; }
+#aide{ position:fixed; left:50%; top:calc(128px + env(safe-area-inset-top)); transform:translateX(-50%); max-width:min(92vw, 640px); background:rgba(255,255,255,.95); border-radius:16px; padding:10px 14px; font-weight:800; font-size:17px; box-shadow:0 6px 18px rgba(0,0,0,.2); z-index:4; display:none; text-align:center; }
+#aide.on{ display:block; }
+.voileD{ position:fixed; inset:0; background:rgba(10,25,50,.55); display:none; align-items:center; justify-content:center; z-index:20; padding:16px; }
+.voileD.on{ display:flex; }
+.fen{ background:#fff; border-radius:24px; padding:20px; max-width:460px; width:100%; text-align:center; box-shadow:0 20px 50px rgba(0,0,0,.35); max-height:92vh; overflow:auto; }
+.fen h2{ font-family:'Baloo 2'; font-size:30px; margin:0 0 6px; }
+.etoiles{ font-size:46px; letter-spacing:4px; margin:6px 0; }
+.etoiles .e0{ filter:grayscale(1); opacity:.3; }
+.fen .ligne{ margin-top:12px; }
+.fen p{ font-size:17px; }
+@media (prefers-reduced-motion: reduce){ *{ transition:none !important; animation:none !important; } }
+</style>
+</head>
+<body>
+<section class="ecran on" id="accueil">
+  <div class="haut"><a class="btn" href="../" style="display:flex;align-items:center;text-decoration:none;color:inherit">⬅ Le site</a><span class="esp"></span><button class="btn" id="bSonA" aria-label="Couper le son">🔊</button><button class="btn" id="bLangueA">🗣️ العربية</button></div>
+  <div class="boite">
+    <div class="titre"><div class="ar">مقنين</div><h1>Maknine · les cerfs-volants de la médina</h1><p>Le vent a coincé les cerfs-volants des enfants dans les échafaudages. Le chardonneret va les libérer !</p></div>
+    <div class="carteb">
+      <div class="ligne" style="justify-content:space-between">
+        <button id="qui" class="btn" style="min-height:64px"><img id="quiImg" alt=""><span><span style="font-size:13px;display:block;text-align:left">Qui joue ?</span><span id="quiNom">Choisis ton prénom</span></span></button>
+        <button class="gros" id="bJouer">▶ Jouer</button>
+      </div>
+      <p style="margin:12px 0 0;font-size:16px">🐦 Tire le chardonneret vers l'arrière avec le doigt (ou la souris), vise, et lâche ! Sur ordinateur : flèches pour viser, Espace pour lancer.</p>
+    </div>
+  </div>
+</section>
+
+<section class="ecran" id="carte">
+  <div class="haut"><button class="btn" id="bAccueil">⬅ Accueil</button><span class="esp"></span><span class="puce" id="totalEt">⭐ 0 / 36</span></div>
+  <div class="boite" id="lieux"></div>
+</section>
+
+<section class="ecran" id="jeu">
+  <canvas id="cv"></canvas>
+  <div class="haut">
+    <button class="btn" id="bCarte" aria-label="Revenir à la carte">⬅</button>
+    <span class="puce" id="nomNiv">1</span>
+    <span class="puce" id="oiseaux" aria-label="Oiseaux"></span>
+    <span class="puce" id="kites">🪁 0 / 1</span>
+    <span class="esp"></span>
+    <button class="btn" id="bRejoue" aria-label="Recommencer">🔄</button>
+    <button class="btn" id="bSon" aria-label="Couper le son">🔊</button>
+    <button class="btn" id="bLangue">🗣️</button>
+  </div>
+  <div id="aide"></div>
+  <div id="vise" aria-label="Viser avec les boutons">
+    <div class="lbl" id="viseTxt">30° · 75 %</div>
+    <button id="angP" aria-label="Viser plus haut">⤴</button><button id="puiP" aria-label="Plus fort">➕</button><button id="angM" aria-label="Viser plus bas">⤵</button>
+    <button id="puiM" aria-label="Moins fort" style="grid-column:2">➖</button>
+    <button class="feu" id="bFeu">🐦 Lancer !</button>
+  </div>
+</section>
+
+<div class="voileD" id="vFin"><div class="fen">
+  <h2 id="finTitre">Bravo !</h2>
+  <div class="etoiles" id="finEt"></div>
+  <p id="finTxt"></p>
+  <div class="ligne"><button class="gros" id="bSuivant">▶ Niveau suivant</button><button class="btn" id="bRefaire">🔄 Rejouer</button><button class="btn" id="bVersCarte">🗺️ La carte</button></div>
+</div></div>
+
+<script>
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Maknine : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'maknine : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }).catch(function(){}); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__maknine) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script src="../lib/matter-0.20.0.min.js"></script>
+<script src="../famille.js"></script>
+<script src="aide.js" defer></script>
+<script type="module" src="maknine/jeu.js?v=1"></script>
+</body>
+</html>
