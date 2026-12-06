@@ -173,10 +173,12 @@ export function createWorld(THREE, canvas, api){
     } else if(o.type === 'tronc'){ const b = cyl(g, o.h / 2, o.h / 2, w, L('#7a5230'), 0, o.h / 2, 0, 10); b.rotation.z = Math.PI / 2; [1, -1].forEach(s => cyl(g, o.h / 2 + .01, o.h / 2 + .01, .06, L('#d9b98a'), s * w / 2, o.h / 2, 0, 10).rotation.z = Math.PI / 2); }
     else if(o.type === 'haie'){ box(g, w, o.h * .5, .5, L('#7a5230'), 0, o.h * .25, 0); box(g, w, o.h * .55, .7, L('#3f8f4a'), 0, o.h * .75, 0); }
     else if(o.type === 'stere'){ for(let r = 0; r < 3; r++) for(let k = 0; k < Math.floor(w / .34) - r; k++) { const b = cyl(g, o.h / 6, o.h / 6, .9, L(k % 2 ? '#8a5f38' : '#a07040'), -w / 2 + .2 + r * .17 + k * .34, o.h / 6 + r * o.h / 3.4, 0, 7); b.rotation.x = Math.PI / 2; } }
+    else if(o.type === 'table'){ box(g, w, o.h, 1.4, L('#8a5f38'), 0, o.h / 2, .5); box(g, w + .1, .1, 1.5, L('#b98a55'), 0, o.h + .04, .5); }
+    else if(o.type === 'sol'){ [-.9, 0, .9].forEach(dz => { const b = cyl(g, .06, .06, w, new THREE.MeshLambertMaterial({ map:stripeTex('#e8333a', '#ffffff') }), 0, .07, dz, 8); b.rotation.z = Math.PI / 2; }); }
     else if(o.type === 'gue'){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w + 6, 12), new THREE.MeshLambertMaterial({ color:'#5fb6e8', transparent:true, opacity:.85 })); p.rotation.x = -Math.PI / 2; p.position.set(0, .03, 3); g.add(p); [1, -1].forEach(s => box(g, .12, 1.9, .12, L('#f4f4f4'), s * w / 2, .95, 0)); }
     else if(o.type === 'fin'){ [1, -1].forEach(s => box(g, .14, 3, .14, L('#f4f4f4'), s * w / 2, 1.5, 0)); const b = box(g, w, .5, .06, new THREE.MeshLambertMaterial({ map:label('ARRIVÉE', { bg:'#1f3c88', fs:60, w:512, h:96 }) }), 0, 2.9, 0); }
     if(o.rustique){ [1, -1].forEach(s => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 0), L('#3f7f3a')); b.position.set(s * (w / 2 + .6), .45, 0); g.add(b); }); }
-    if(o.type !== 'fin'){ flag(-(w / 2 + .1), '#e8333a'); flag(w / 2 + .1, '#ffffff'); o.num = sprite(label(String(i + 1), { bg:'#1c2340', fs:64, w:96, h:96 }), .9, .9, 0, Math.max(2.6, o.h + 1.7), 0, g); }
+    if(o.type !== 'fin'){ flag(-(w / 2 + .1), '#e8333a'); flag(w / 2 + .1, '#ffffff'); o.num = sprite(label(o.lab || String(i + 1), { bg:o.lab && o.lab[0] === 'D' ? '#1f9a6b' : '#1c2340', fs:o.lab && o.lab.length > 1 ? 54 : 64, w:96, h:96 }), .9, .9, 0, Math.max(2.6, o.h + 1.7), 0, g); }
   }
   function grass(size, col = '#7fbf5f'){ const p = new THREE.Mesh(new THREE.PlaneGeometry(size, size), L(col)); p.rotation.x = -Math.PI / 2; group.add(p); }
   function rect(w, d, col, y = .02, x = 0, z = 0){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), L(col)); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); group.add(p); return p; }
@@ -187,14 +189,20 @@ export function createWorld(THREE, canvas, api){
     fence(-35, -25, 35, -25); fence(35, -25, 35, 25); fence(35, 25, -35, 25); fence(-35, 25, -35, -25);
     for(let i = 0; i < 40; i++){ const a = i / 40 * 6.283, r = 52 + Math.random() * 30; tree(Math.cos(a) * r * 1.2, Math.sin(a) * r, .9 + Math.random() * .8); }
     for(let i = 0; i < 3; i++) for(let k = 0; k < 12; k++) box(group, 1.6, .5, 1, L(['#d7263d', '#1f3c88', '#ffc928'][(i + k) % 3]), -18 + k * 3.2, .5 + i * .7, 28 + i * 1.2);   // la tribune
-    const obs = CSO.slice(0, ep.nb).map(([x, z, a, type], i) => ({ x, z, a, type, w:3.6, h:ep.h * (type === 'oxer' ? .95 : 1) }));
-    return { obs, start:[-29, -19, 1.5708], bounds:[-34, 34, -24, 24], opt:ep.nb * 6.2 + 12, kind:'cso' };
+    const n = Math.min(ep.nb, CSO.length), h0 = ep.h0 || ep.h, haut = i => n > 1 ? h0 + (ep.h - h0) * i / (n - 1) : ep.h;   // 06/12 : de plus en plus haut
+    const obs = CSO.slice(0, n).map(([x, z, a, type], i) => ({ x, z, a, type, w:3.6, h:+(haut(i) * (type === 'oxer' ? .95 : 1)).toFixed(2), lab:String(i + 1) }));
+    // 06/12 (Khayl) : la détente avant le parcours : des barres au sol, un petit croisillon, un petit vertical
+    if(ep.detente){ obs.unshift({ x:-29, z:-12, a:0, type:'sol', w:3.2, h:.12, lab:'D1' }, { x:-29, z:-3, a:0, type:'vertical', w:3.2, h:+(h0 * .7).toFixed(2), lab:'D2', det:true }, { x:-29, z:6, a:0, type:'vertical', w:3.2, h:+h0.toFixed(2), lab:'D3', det:true });
+      return { obs, start:[-29, -21, 0], bounds:[-34, 34, -24, 24], opt:n * 6.2 + 34, kind:'cso' }; }
+    return { obs, start:[-29, -19, 1.5708], bounds:[-34, 34, -24, 24], opt:n * 6.2 + 12, kind:'cso' };
   }
   function courseCross(ep){
     scene.background = new THREE.Color('#b9e3ff'); scene.fog = new THREE.Fog('#b9e3ff', 110, 300); grass(900, '#86c463');
-    const P = t => [Math.cos(t) * (82 + 16 * Math.sin(3 * t)), Math.sin(t) * (60 + 12 * Math.cos(2 * t))], types = ['tronc', 'haie', 'stere'];
-    const obs = []; const n = ep.nb, gue = Math.floor(n / 2);
-    for(let i = 0; i < n; i++){ const t = -1.9 + (i + 1) / (n + 1.2) * 6.0, [x, z] = P(t), [x2, z2] = P(t + .02), a = Math.atan2(x2 - x, z2 - z), type = i === gue ? 'gue' : types[i % 3]; obs.push({ x, z, a, type, w:type === 'gue' ? 7 : 4.6, h:type === 'gue' ? 0 : ep.h * (type === 'tronc' ? .9 : 1) }); }
+    // 06/12 (Khayl, demande d'Essil : « le cross ne pas faire la même chose ») : 4 tracés et 4 suites d'obstacles
+    const V = [[82, 60, 16, 3, 12, 2, 1, ['tronc', 'haie', 'stere'], .5], [95, 55, 10, 2, 18, 3, -1, ['haie', 'table', 'tronc', 'stere'], .33], [75, 70, 20, 4, 8, 2, 1, ['stere', 'tronc', 'table', 'haie'], .66], [100, 50, 14, 3, 14, 1, -1, ['table', 'stere', 'haie', 'tronc'], .4]][(ep.var || 0) % 4];
+    const P = t => [Math.cos(t) * (V[0] + V[2] * Math.sin(V[3] * t)), V[6] * Math.sin(t) * (V[1] + V[4] * Math.cos(V[5] * t))], types = V[7];
+    const obs = []; const n = ep.nb, gue = Math.floor(n * V[8]), gue2 = n >= 12 ? Math.floor(n * .85) : -1;
+    for(let i = 0; i < n; i++){ const t = -1.9 + (i + 1) / (n + 1.2) * 6.0, [x, z] = P(t), [x2, z2] = P(t + .02), a = Math.atan2(x2 - x, z2 - z), type = i === gue || i === gue2 ? 'gue' : types[i % types.length]; obs.push({ x, z, a, type, w:type === 'gue' ? 7 : 4.6, h:type === 'gue' ? 0 : ep.h * (type === 'tronc' ? .9 : type === 'table' ? .95 : 1) }); }
     for(let k = 0; k < 220; k++){ const t = -1.9 + k / 220 * 6.1, [x, z] = P(t); if(k % 2 === 0){ const d = new THREE.Mesh(new THREE.CircleGeometry(1.5, 8), L('#9fd07a')); d.rotation.x = -Math.PI / 2; d.position.set(x, .015, z); group.add(d); } }
     for(let i = 0; i < 150; i++){ const x = (Math.random() - .5) * 320, z = (Math.random() - .5) * 260; let ok = true; for(let k = 0; k < 60; k++){ const [px, pz] = P(-1.9 + k / 60 * 6.1); if(Math.hypot(px - x, pz - z) < 11){ ok = false; break; } } if(ok) tree(x, z, .9 + Math.random() * 1.2); }
     const [sx, sz] = P(-1.9), [sx2, sz2] = P(-1.88);
@@ -247,7 +255,8 @@ export function createWorld(THREE, canvas, api){
     const line = (...pts) => pts, circ = (cx, cz, r, a0, turns, dir) => { const p = []; for(let i = 0; i <= 48 * turns; i++){ const a = a0 + dir * i / 48 * 6.2832; p.push([cx + Math.cos(a) * r, cz + Math.sin(a) * r]); } return p; };
     const halt = (txt) => ({ txt, halt:[0, 0] });
     let M;
-    if(ep.id === 'dres1') M = [
+    if(ep.moves) M = ep.moves.map(m => Object.assign({}, m));   // 06/12 : les leçons de Khayl (essil/khayl/regles.js)
+    else if(ep.id === 'dres1') M = [
       { txt:'Entre en A au trot, tout droit sur la ligne du milieu', g:2, p:line([0, -23], [0, -1]) }, halt('Arrêt en X : immobile 3 secondes, c\'est le salut'),
       { txt:'Pars au pas jusqu\'à C, puis piste à main gauche', g:1, p:line([0, 0], [0, ZT], [T, ZT], [T, 14]) },
       { txt:'De H à E au trot', g:2, p:line([T, 14], [T, 0]) },
@@ -291,19 +300,23 @@ export function createWorld(THREE, canvas, api){
   function openRide(it, ep, o = {}){
     clear(); const c = ep.k === 'cso' ? courseCSO(ep) : ep.k === 'cross' ? courseCross(ep) : ep.k === 'course' ? courseCourse(ep) : ep.k === 'hunter' ? courseHunter(ep) : ep.k === 'western' ? courseWestern(ep) : ep.k === 'balade' ? courseBalade(ep) : courseDressage(ep);
     c.obs.forEach(buildObstacle);
-    const h = makeHorse(THREE, it.def, COAT[it.def.robe]); h.setEquip(it.eq, { rider:true, jacket:o.jacket }); group.add(h.root);
+    const h = makeHorse(THREE, it.def, COAT[it.def.robe]); h.setEquip(it.eq, { rider:true, jacket:o.jacket, cru:!it.eq.selle }); group.add(h.root); h.root.rotation.order = 'YXZ';
+    if(o.prof) prof(o.prof, c.kind);
     const s = it.def.s, form = o.form == null ? 1 : o.form;   // forme : 0.8 à 1.05 selon les soins
     R = { c, ep, h, it, x:c.start[0], z:c.start[1], a:c.start[2], v:0, gait:0, y:0, vy:0, airT:0, airLen:1, steer:0, next:0, pen:0, refus:0, bars:0, t:0, go:false, count:3.4, done:false, stam:100, msgT:0,
-      vmax:[0, 1.7, 3.7, (6.0 + .5 * s[0]) * form], jumpH:(.78 + .17 * s[1]) * (.9 + .1 * form), endu:s[3], tol:.35 + .09 * s[2], mi:0, idx:0, dev:0, devN:0, gOK:0, gN:0, notes:[], haltT:0, falls:[], path:null, camP:new THREE.Vector3(), camL:new THREE.Vector3(), first:true, style:100, sec:0, touches:0, tour:1, tourne:0, prevAng:null };
+      vmax:[0, 1.7, 3.7, (6.0 + .5 * s[0]) * form], jumpH:(.78 + .17 * s[1]) * (.9 + .1 * form), endu:s[3], tol:.35 + .09 * s[2], mi:0, idx:0, dev:0, devN:0, gOK:0, gN:0, notes:[], haltT:0, falls:[], path:null, camP:new THREE.Vector3(), camL:new THREE.Vector3(), first:true, style:100, sec:0, touches:0, tour:1, tourne:0, prevAng:null, etr:'avec', assis:false, mode:null, cabre:0, cabreOK:false, o, eqBase:it.eq };
     if(c.kind === 'dressage') showPath(c.moves[0]);
     h.root.position.set(R.x, 0, R.z); h.root.rotation.y = R.a; start('ride'); rideCam(1); hud();
   }
+  // 06/12 (Khayl) : le moniteur est là, debout au bord de la piste (photo ComfyUI détourée), il regarde toujours la cavalière
+  function prof(src, kind){ const pos = kind === 'dressage' ? [11.6, -2] : kind === 'cso' ? [-31.5, -23] : null; if(!pos) return;
+    new THREE.TextureLoader().load(src, t => { if(!R) return; t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height, s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, transparent:true })); s.center.set(.5, 0); s.scale.set(1.8 * k, 1.8, 1); s.position.set(pos[0], 0, pos[1]); group.add(s); R.profS = s; }); }
   function rideCam(k){ const [fx, fz] = fwd(R.a), t = R.h.def.t, tall = cam.aspect < .8, back = (tall ? 9.5 : 7) * (.7 + .3 * t), hi = (tall ? 4.6 : 3.3) * (.7 + .3 * t);
     v.set(R.x - fx * back, hi + R.y * .5, R.z - fz * back); R.camP.lerp(v, R.first ? 1 : k); v.set(R.x + fx * 5, 1.2 + R.y * .6, R.z + fz * 5); R.camL.lerp(v, R.first ? 1 : k); R.first = false; cam.position.copy(R.camP); cam.lookAt(R.camL); }
   function msg(m, kind){ api.hud({ msg:m, kind }); }
   function hud(){ const c = R.c, o = { time:R.t, pen:R.pen, gait:R.gait, stam:R.stam, kind:c.kind, count:R.go ? 0 : Math.ceil(R.count - .4) };
-    if(c.kind === 'dressage'){ const m = c.moves[R.mi]; o.move = m ? m.txt : ''; o.want = m && m.g; o.mi = R.mi; o.mn = c.moves.length; o.notes = R.notes; }
-    else { o.next = R.next; o.nb = c.obs.length; o.opt = c.opt;
+    if(c.kind === 'dressage'){ const m = c.moves[R.mi]; o.move = m ? m.txt : ''; o.want = m && m.g; o.mi = R.mi; o.mn = c.moves.length; o.notes = R.notes; o.m = m; o.etr = R.etr; o.assis = R.assis; o.mode = R.mode; o.req = m ? manque(m) : []; }
+    else { o.next = R.next; o.nb = c.obs.length; o.opt = c.opt; o.lab = c.obs[R.next] && c.obs[R.next].lab; o.hNext = c.obs[R.next] && c.obs[R.next].h; o.det = c.obs.filter(b => b.lab && b.lab[0] === 'D').length;
       if(c.kind === 'course'){ o.place = place(); o.nb2 = c.rivals.length + 1; o.tour = Math.floor(R.next / OV.nb) + 1; o.tours = c.tours; }
       if(c.kind === 'hunter') o.score = Math.max(0, R.style);
       if(c.kind === 'western') o.pen = R.touches * 5; const t = c.obs[R.next]; if(t){ const dx = t.x - R.x, dz = t.z - R.z; o.dist = Math.hypot(dx, dz); let d = Math.atan2(dx, dz) - R.a; while(d > Math.PI) d -= 6.2832; while(d < -Math.PI) d += 6.2832; o.dir = d; } }
@@ -316,6 +329,7 @@ export function createWorld(THREE, canvas, api){
   function refuse(o, why){ const [fx, fz] = fwd(o.a), side = ((R.x - o.x) * fx + (R.z - o.z) * fz) < 0 ? -1 : 1; R.x = o.x + fx * 3.6 * side; R.z = o.z + fz * 3.6 * side; R.v = 0; R.gait = 1; R.y = 0; R.vy = 0; api.sfx('refus');
     if(why === 'ordre'){ msg('Ce n\'est pas le bon obstacle : cherche le n° ' + (R.next + 1), 'warn'); return; }
     if(why === 'envers'){ msg('À l\'envers ! Le fanion rouge doit être à ta droite', 'warn'); return; }
+    if(o.det){ msg('Refus à la détente : reprends de l\'élan, au galop, bien droit', 'warn'); return; }
     R.refus++; const k = R.c.kind; R.pen += k === 'cross' ? 20 : 4; if(k === 'hunter') R.style -= 15; msg(k === 'hunter' ? 'Refus : − 15 au style' : k === 'cross' ? 'Refus : 20 points' : 'Refus : 4 points', 'bad');
     if(R.refus >= 3) end(true); }
   function end(elim){ if(R.done) return; R.done = true; R.gait = Math.min(R.gait, 1); const c = R.c; let res = { kind:c.kind, time:R.t, elim:!!elim };
@@ -331,10 +345,14 @@ export function createWorld(THREE, canvas, api){
     if(!R.go){ R.count -= dt; if(R.count <= .4){ R.go = true; api.sfx('cloche'); if(c.kind !== 'dressage') R.gait = 2; } h.update(dt, { gait:0 }); rideCam(1); hud(); return; }
     if(!R.done) R.t += dt;
     // l'allure et la vitesse
-    const target = R.vmax[R.gait], acc = R.v < target ? 3.6 : 6; R.v += Math.max(-acc * dt, Math.min(acc * dt, target - R.v));
+    const target = R.cabre > 0 ? 0 : R.gait === 2 && R.mode ? (R.mode === 'ras' ? 2.5 : 4.9) : R.vmax[R.gait], acc = R.v < target ? 3.6 : 6; R.v += Math.max(-acc * dt, Math.min(acc * dt, target - R.v));
     if(R.gait === 3 && !R.done){ R.stam -= dt * (7.5 - R.endu) * (c.kind === 'cross' ? 1 : c.kind === 'course' ? .35 : .55); if(R.stam <= 0){ R.stam = 0; R.gait = 2; msg('Ton cheval est fatigué : il repasse au trot', 'warn'); } } else R.stam = Math.min(100, R.stam + dt * (R.gait === 2 ? 5 : 11));
-    const turn = (R.v < .3 ? 1.3 : 1.9 - R.v * .07) * (R.y > 0 ? .25 : 1); R.a += R.steer * turn * dt;
+    const mv = c.kind === 'dressage' && !R.done ? c.moves[R.mi] : null, lat = mv && mv.lat && R.v > .2;
+    const turn = (R.v < .3 ? 1.3 : 1.9 - R.v * .07) * (R.y > 0 ? .25 : 1);
+    if(lat){ let d = mv.cap - R.a; while(d > Math.PI) d -= 6.2832; while(d < -Math.PI) d += 6.2832; R.a += d * Math.min(1, dt * 2.5); }   // en cession, le cheval reste presque droit…
+    else if(R.cabre <= 0) R.a += R.steer * turn * dt;
     const [fx, fz] = fwd(R.a), px = R.x, pz = R.z; R.x += fx * R.v * dt; R.z += fz * R.v * dt;
+    if(lat){ R.x += Math.cos(R.a) * R.steer * 1.35 * dt; R.z -= Math.sin(R.a) * R.steer * 1.35 * dt; }   // … et glisse de côté avec la jambe
     if(c.kind === 'course'){ const t = Math.atan2(R.z / OV.b, R.x / OV.a), [cx, cz] = ovP(t), dx = R.x - cx, dz = R.z - cz, d = Math.hypot(dx, dz), lim = OV.lw / 2 - .6; if(d > lim){ R.x = cx + dx / d * lim; R.z = cz + dz / d * lim; R.v = Math.min(R.v, 3); } }
     const b = c.bounds; if(R.x < b[0] || R.x > b[1] || R.z < b[2] || R.z > b[3]){ R.x = Math.max(b[0], Math.min(b[1], R.x)); R.z = Math.max(b[2], Math.min(b[3], R.z)); if(c.kind === 'cso') R.v = Math.min(R.v, 2); }
     // le saut
@@ -345,12 +363,14 @@ export function createWorld(THREE, canvas, api){
       if(o.type === 'tonneau') continue;
       if(o.type === 'balise' || o.type === 'fin'){ if(isNext && forward && Math.abs(lat) < o.w / 2){ R.next++; if(R.next >= c.obs.length) end(false); else if(c.kind === 'course' && R.next % OV.nb === 0){ msg(R.next / OV.nb === c.tours - 1 ? 'Dernier tour !' : 'Tour ' + (R.next / OV.nb + 1), 'good'); api.sfx('cloche'); } } continue; }
       if(o.type === 'gue'){ if(isNext && forward && Math.abs(lat) < o.w / 2){ R.next++; api.sfx('plouf'); msg('Splash ! Le gué est passé', 'good'); } continue; }
+      if(o.type === 'sol'){ if(isNext && forward && Math.abs(lat) < o.w / 2 + .3){ R.next++; api.sfx('ok'); msg('Les barres au sol : bien rythmé ! Maintenant le croisillon', 'good'); if(o.num) o.num.material.opacity = .35; } continue; }
       if(Math.abs(lat) > o.w / 2){ refuse(o, isNext ? 'chandelier' : 'ordre'); break; }
       const need = o.h * (o.type === 'oxer' ? 1.08 : 1);
       if(R.y < need * .5){ refuse(o, isNext ? (forward ? 'refus' : 'envers') : 'ordre'); break; }
       if(!isNext){ continue; } if(!forward){ refuse(o, 'envers'); break; }
-      if(R.y < need - .04){ if(o.bars.length){ R.bars++; R.pen += 4; if(c.kind === 'hunter') R.style -= 10; msg('Une barre tombe : 4 points', 'bad'); api.sfx('barre'); o.bars.forEach(bm => R.falls.push({ m:bm, vy:0 })); } else msg('Ouf, ça touche !', 'warn'); }
-      else { msg(['Sans faute !', 'Joli saut !', 'Bravo !'][Math.floor(Math.random() * 3)], 'good'); api.sfx('ok'); }
+      if(R.y < need - .04 && o.det){ msg('La barre tombe… ce n\'est que la détente : on s\'applique pour la suite', 'warn'); api.sfx('barre'); o.bars.forEach(bm => R.falls.push({ m:bm, vy:0 })); }
+      else if(R.y < need - .04){ if(o.bars.length){ R.bars++; R.pen += 4; if(c.kind === 'hunter') R.style -= 10; msg('Une barre tombe : 4 points', 'bad'); api.sfx('barre'); o.bars.forEach(bm => R.falls.push({ m:bm, vy:0 })); } else msg('Ouf, ça touche !', 'warn'); }
+      else { msg(o.det ? (o.lab === 'D3' ? 'Détente finie : place au parcours ! Le n° 1' : 'Bonne détente : ' + Math.round(o.h * 100) + ' cm') : ['Sans faute', 'Joli saut', 'Bravo'][Math.floor(Math.random() * 3)] + ' : ' + Math.round(o.h * 100) + ' cm !', 'good'); api.sfx('ok'); }
       if(o.num) o.num.material.opacity = .35; R.next++; if(R.next >= c.obs.length) end(false);
     }
     // le western : faire le tour du tonneau (presque un tour complet), sans le toucher
@@ -373,21 +393,38 @@ export function createWorld(THREE, canvas, api){
     R.falls.forEach(f => { if(f.m.position.y > .06){ f.vy -= 9.8 * dt; f.m.position.y = Math.max(.06, f.m.position.y + f.vy * dt); f.m.position.z += dt * 1.2; } });
     // le dressage : on suit la figure dessinée au sol, à la bonne allure
     if(c.kind === 'dressage' && !R.done){ const m = c.moves[R.mi];
-      if(m && m.halt){ const dist = Math.hypot(R.x - m.halt[0], R.z - m.halt[1]); R.haltD = Math.min(R.haltD == null ? 99 : R.haltD, dist);
+      if(m && m.halt && m.act){ const dist = Math.hypot(R.x - m.halt[0], R.z - m.halt[1]); R.haltD = Math.min(R.haltD == null ? 99 : R.haltD, dist);
+        const ici = R.v < .15 && dist < 3.5, fait = m.act === 'cabre' ? R.cabreOK && R.cabre <= 0 : R.etr === m.act;
+        if(ici){ R.haltT += dt; if(R.haltT >= 1 && fait) note(Math.max(5, 10 - Math.max(0, dist - .5) * 2)); } else { if(R.haltD < 3 && dist > 8) note(3); }
+        api.hud({ halt:Math.min(1, R.haltT) }); }
+      else if(m && m.halt){ const dist = Math.hypot(R.x - m.halt[0], R.z - m.halt[1]); R.haltD = Math.min(R.haltD == null ? 99 : R.haltD, dist);
         if(R.v < .15 && dist < 3){ R.haltT += dt; if(R.haltT >= 3) note(Math.max(4, 10 - Math.max(0, dist - .5) * 2.4)); } else { R.haltT = 0; if(R.haltD < 3 && dist > 7) note(3); }
         api.hud({ halt:R.haltT / 3 }); }
       else if(m){ let best = 1e9, bi = R.idx; for(let k = R.idx; k < Math.min(m.d.length, R.idx + 14); k++){ const dd = Math.hypot(R.x - m.d[k][0], R.z - m.d[k][1]); if(dd < best){ best = dd; bi = k; } } R.idx = bi;
-        if(R.v > .3){ R.dev += Math.min(best, 4) * dt; R.devN += dt; R.gN += dt; if(R.gait === m.g) R.gOK += dt; }
+        if(R.v > .3){ R.dev += Math.min(best, 4) * dt; R.devN += dt; R.gN += dt; if(R.gait === m.g && !manque(m).length) R.gOK += dt; }
         if(R.idx >= m.d.length - 3 || (best > 13 && R.devN > 4)){ const avg = R.devN ? R.dev / R.devN : 4, gf = R.gN ? R.gOK / R.gN : 0; note(best > 13 ? 3 : 10 - Math.max(0, avg - R.tol) * 3.4 - (1 - gf) * 5); } }
     }
-    h.root.position.set(R.x, R.y, R.z); h.root.rotation.y = R.a; h.update(dt, { gait:R.v < .2 ? 0 : R.v < 2.6 ? 1 : R.v < 5 ? 2 : 3, air, speedK:R.v < 2.6 ? R.v / 1.7 : R.v < 5 ? R.v / 3.7 : R.v / 7 });
+    let ck = 0; if(R.cabre > 0){ R.cabre -= dt; ck = Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - R.cabre / 2.4))); if(R.cabre <= 0) api.sfx('ok'); }
+    const tk = h.def.t || 1; h.root.position.set(R.x - fx * .55 * ck * tk, R.y + .62 * ck * tk, R.z - fz * .55 * ck * tk); h.root.rotation.y = R.a; h.root.rotation.x = -.78 * ck;
+    h.update(dt, { gait:R.v < .2 ? 0 : R.v < 2.6 ? 1 : R.v < 5 ? 2 : 3, air:ck > .12 ? .5 * ck : air, speedK:R.v < 2.6 ? R.v / 1.7 : R.v < 5 ? R.v / 3.7 : R.v / 7, assis:R.assis });
     const st = R.v < .2 ? 0 : R.v < 2.6 ? 1 : R.v < 5 ? 2 : 3; R.beat = (R.beat || 0) + dt * [0, 3, 5.2, 6.8][st]; if(st && R.y <= 0 && R.beat >= 1){ R.beat = 0; api.sfx('sabot' + st); }
     rideCam(Math.min(1, dt * 4.5)); hud();
   }
   // la place pendant la course : les balises passées + la part du chemin vers la suivante
   function place(){ const c = R.c, o = c.obs[R.next]; if(!o) return 1 + c.rivals.filter(v => v.fini).length; const D = 6.2832 / OV.nb, tp = Math.atan2(R.z / OV.b, R.x / OV.a); let f = ((tp - (o.t - D)) % 6.2832 + 6.2832) % 6.2832; f = f > D * 1.5 ? 0 : Math.min(1, f / D); const me = R.next + f; return 1 + c.rivals.filter(v => v.prog > me).length; }
+  // ce qui manque pour réussir la figure : les étriers, le trot assis, le rassembler…, la jambe en cession
+  function manque(m){ const L = [];
+    if(m.etr && R.etr !== m.etr) L.push({ sans:'Enlève tes étriers', avec:'Reprends tes étriers', etriv:'Pieds dans les étrivières' }[m.etr]);
+    if(m.g === 2 && m.assis === true && !R.assis) L.push('Trot assis'); if(m.g === 2 && m.assis === false && R.assis) L.push('Trot enlevé');
+    if(m.mode !== undefined && (R.mode || null) !== m.mode) L.push(m.mode === 'ras' ? 'Rassemble' : m.mode === 'all' ? 'Allonge' : 'Trot de travail (ni rassemblé ni allongé)');
+    if(m.lat && R.v > .2 && Math.sign(R.steer) !== m.lat) L.push(m.lat > 0 ? 'Garde ◀ appuyé (jambe droite)' : 'Garde ▶ appuyé (jambe gauche)');
+    return L; }
+  function setEtr(v){ if(!R || R.done) return; R.etr = v; R.h.setEquip(R.eqBase, { rider:true, jacket:R.o.jacket, cru:!R.eqBase.selle, etriers:v }); api.sfx('tap'); }
+  function cabrer(){ if(!R || R.done || R.cabre > 0) return false; if(R.v > .3){ msg('Arrête-toi d\'abord : la pesade se demande à l\'arrêt', 'warn'); return false; }
+    R.cabre = 2.4; api.sfx('cabre'); const m = R.c.moves && R.c.moves[R.mi]; if(m && m.act === 'cabre' && Math.hypot(R.x - m.halt[0], R.z - m.halt[1]) < 3.5) R.cabreOK = true; return true; }
   function note(n){ n = Math.round(Math.max(0, Math.min(10, n)) * 2) / 2; R.notes.push(n); msg('Note : ' + String(n).replace('.', ',') + ' / 10', n >= 7 ? 'good' : n >= 5 ? 'warn' : 'bad'); api.sfx(n >= 7 ? 'ok' : 'tap');
-    R.mi++; R.idx = 0; R.dev = R.devN = R.gOK = R.gN = 0; R.haltT = 0; R.haltD = null; const m = R.c.moves[R.mi]; showPath(m); if(!m) end(false); }
+    R.mi++; R.idx = 0; R.dev = R.devN = R.gOK = R.gN = 0; R.haltT = 0; R.haltD = null; R.cabreOK = false; const m = R.c.moves[R.mi]; showPath(m); if(!m) end(false); }
 
-  return { __cam:cam, openStable, select, harness, refreshEquip, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stable:() => ST, openRide, setGait, gaitBy:d => R && setGait(R.gait + d), jump, steer:s => { if(R) R.steer = s; }, ride:() => R, stop, resize, mode:() => mode };
+  return { __cam:cam, openStable, select, harness, refreshEquip, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stable:() => ST, openRide, setGait, gaitBy:d => R && setGait(R.gait + d), jump, steer:s => { if(R) R.steer = s; }, ride:() => R, stop, resize, mode:() => mode,
+    setEtr, setAssis:b => { if(R){ R.assis = !!b; api.sfx('tap'); } }, setMode:m => { if(R){ R.mode = m || null; api.sfx('tap'); } }, cabrer };
 }

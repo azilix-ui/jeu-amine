@@ -33,4 +33,27 @@ r = K.achete(r.sac, 200, 'sac'); t(r.ok, 'le sac'); r = K.achete(r.sac, r.pieces
 t(K.achete({}, 1000, 'grandsac').raison === 'besoin', 'grand sac après le sac'); t(K.achete({}, 5, 'bombe').raison === 'pieces', 'pas assez');
 t(K.etoiles({ rank:0 }) === 3 && K.etoiles({ rank:3 }) === 0 && K.etoiles({ rank:0, elim:true }) === 0, 'étoiles');
 t(K.niveau(0) === 1 && K.niveau(6) === 2 && K.niveau(40) === 3, 'niveaux');
+// 06/12 : les cours paient plus, la remise à zéro, la détente et les hauteurs, le cross varié
+t(K.gain(3) === 130 && K.gain(0) === 40 && K.PRIX_RESET === 100, 'gains');
+const cs = K.epreuve('saut', 2, { sauts:4 }); t(cs.detente && cs.h0 < cs.h && Math.abs(cs.h - 1.05) < .001, 'saut : détente, ça monte avec les cours réussis');
+t(K.epreuve('saut', 1, { sauts:99 }).h <= .7 + .3 + 1e-9, 'saut : pas plus de 30 cm de bonus');
+t(new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(d => K.affiche(K.jourCle(new Date(2026, 5, 1 + d, 12))).cours.filter(c => c.disc === 'cross').map(c => c.ep.var)).flat()).size >= 2, 'cross : plusieurs parcours');
+// les leçons de dressage : 10 leçons, des figures qui s'enchaînent sans trou, dans la carrière
+t(K.LECONS.length === 10 && new Set(K.LECONS.map(l => l.id)).size === 10, '10 leçons');
+for(const l of K.LECONS){ let prev = null;
+  for(const m of l.moves){ const pts = m.p || [m.halt]; t(pts.length >= 1 && pts.every(q => Math.abs(q[0]) <= 9.6 && q[1] >= -23 && q[1] <= 19.6), l.id + ' dans la carrière : ' + m.txt);
+    if(prev) t(Math.hypot(pts[0][0] - prev[0], pts[0][1] - prev[1]) < 2.5, l.id + ' enchaînement : ' + m.txt); prev = pts[pts.length - 1];
+    t(!m.p || [1, 2, 3].includes(m.g), l.id + ' allure'); t(!m.act || m.halt, l.id + ' geste à l\'arrêt'); }
+  t(l.moves[l.moves.length - 1].halt, l.id + ' finit par le salut'); }
+t(K.LECONS.some(l => l.moves.some(m => m.etr === 'sans')) && K.LECONS.some(l => l.moves.some(m => m.etr === 'etriv')) && K.LECONS.some(l => l.cru) && K.LECONS.some(l => l.moves.some(m => m.lat)) && K.LECONS.some(l => l.moves.some(m => m.mode === 'ras')) && K.LECONS.some(l => l.moves.some(m => m.act === 'cabre')), 'tout le programme d\'Essil');
+t(K.leconSuivante([]) === 'L1' && K.leconSuivante(['L1', 'L2']) === 'L3' && K.leconOuverte('L3', ['L1', 'L2']) && !K.leconOuverte('L4', ['L1']), 'leçons pas à pas');
+t(JSON.stringify(K.aSellerLecon('dressage', 'L5')) === '["filet"]' && K.aSellerLecon('dressage', 'L1').includes('selle'), 'à cru : seulement le filet');
+t(K.affiche('2026-12-06', 'Essil', 1, { lecon:'L4' }).cours.filter(c => c.disc === 'dressage').every(c => c.ep.lecon === 'L4'), 'la leçon sur l\'affiche');
+// bénévolat et concours
+t(K.BENEVOLAT.length === 4 && K.BENEVOLAT.every(b => b.paie >= 20), 'bénévolat payé');
+t(K.chevauxANourrir('2026-12-06').length === 5 && K.chevauxANourrir('2026-12-06').every(id => K.ration(K.PAR_ID[id]).granules >= 1), 'rations');
+const cc = K.concours('2026-12-06', 1); t(cc.length === 4 && cc.every(k => k.eng > 0 && k.prix.length === 3 && k.rivaux.length === 7 && k.ep.k), 'concours du jour');
+t(JSON.stringify(K.concours('2026-12-06', 2)) === JSON.stringify(K.concours('2026-12-06', 2)), 'concours déterministes');
+for(let r = 0; r < 4; r++) for(let g = 0; g < 30; g++){ const p = K.place(r, 'g' + g); t(p >= 1 && p <= 8 && (r > 0 || p <= 2) && (r < 3 || p >= 6), 'place ' + r); }
+t(K.prixPlace(1, [100, 50, 20]) === 100 && K.prixPlace(4, [100, 50, 20]) === 20 && K.prixPlace(8, [1, 1, 1]) === 5, 'prix');
 console.log(ko ? `${ko} échec(s), ${ok} réussis` : `Khayl : ${ok} tests réussis ✓`); process.exit(ko ? 1 : 0);

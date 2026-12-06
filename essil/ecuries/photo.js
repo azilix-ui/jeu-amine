@@ -42,6 +42,9 @@ export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : {
     const level = it.dirt;
     if(it.sueur) ['epaule', 'flanc', 'dos', 'encolure'].forEach(a => add('sueur', a));
     if(level <= .02) return S;
+    // 06/12 (Khayl, bénévolat) : le pansage complet d'un cheval très sale
+    if(it.complet){ [0, 1, 2, 3].forEach(i => add('pied', 'sabot' + i)); ['epaule', 'flanc', 'croupe', 'cuisse', 'dos'].forEach(a => add('boue', a)); add('poussiere', 'canon'); add('poussiere', 'jarret');
+      add('terne', 'encolure'); add('terne', 'chanfrein'); add('yeux', 'oeil'); add('yeux', 'naseau'); add('noeud', 'criniere1'); add('noeud', 'criniere2'); add('noeud', 'queue'); return S; }
     // 21/11 (demande d'Essil : un pansage par jour, et plus court) : 2 pieds, 2 ou 3 taches de boue, une de chaque autre
     [0, 2].forEach(i => add('pied', 'sabot' + i));
     ['epaule', 'flanc', 'croupe'].slice(0, level > .5 ? 3 : 2).forEach(a => add('boue', a));
@@ -129,12 +132,22 @@ export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : {
 
   /* ---------- les gestes ---------- */
   const PT = { down:false, x:0, y:0, moved:0, hint:0, pet:0, lus:0 };
-  canvas.addEventListener('pointerdown', e => { if(!on) return; e.preventDefault(); try{ canvas.setPointerCapture(e.pointerId); }catch(_){} PT.down = true; PT.x = e.clientX; PT.y = e.clientY; PT.moved = 0; const r = canvas.getBoundingClientRect(); if(ST.sel >= 0) ST.ptr = [e.clientX - r.left, e.clientY - r.top]; });
+  canvas.addEventListener('pointerdown', e => { if(!on) return; e.preventDefault(); try{ canvas.setPointerCapture(e.pointerId); }catch(_){} PT.down = true; PT.x = e.clientX; PT.y = e.clientY; PT.moved = 0; const r = canvas.getBoundingClientRect(); if(ST.sel >= 0) ST.ptr = [e.clientX - r.left, e.clientY - r.top];
+    if(O.zoom && ST.sel >= 0 && ST.tool) zoomSur(e.clientX - r.left, e.clientY - r.top); });
+  // 06/12 (Khayl) : toucher une tache avec la bonne brosse ouvre le zoom (essil/khayl/zoom.js) ; on y nettoie en détail
+  function zoomSur(px, py){ const s = ST, P = placeSoin(), it = s.list[s.sel], reach = Math.max(40, P.h * .1); let best = null, bd = 1e9;
+    s.spots.forEach(p => { if(p.hp <= 0) return; const a = ancre(it.def.id, p.a), [sx, sy] = pt(P, [a[0] + p.j[0], a[1] + p.j[1]]), d = Math.hypot(sx - px, sy - py); if(d < reach && d < bd){ bd = d; best = p; } });
+    if(!best) return; const bons = ALT[best.kind] || [best.need];
+    if(!bons.includes(s.tool)){ PT.hint = performance.now(); api.spot({ wrong:best.kind, need:best.need, tool:s.tool }); PT.down = false; return; }
+    PT.down = false; s.ptr = null;
+    O.zoom({ kind:best.kind, ancre:best.a, horse:it, tool:s.tool }, () => { if(!ST || best.hp <= 0) return; const a = ancre(it.def.id, best.a), [sx, sy] = pt(placeSoin(), a); best.hp = 0; fx('etoile', sx, sy, 6, 20);
+      const next = best.kind === 'boue' ? 'poussiere' : best.kind === 'pied' ? 'corne' : null; if(next){ best.kind = next; best.need = NEED[next]; best.hp = 1; }
+      api.spot({ done:best, left:s.spots.filter(q => q.hp > 0).length, horse:it }); }); }
   canvas.addEventListener('pointermove', e => {
     if(!on || !PT.down) return; const s = ST, dx = e.clientX - PT.x, dy = e.clientY - PT.y, mv = Math.hypot(dx, dy); PT.x = e.clientX; PT.y = e.clientY; PT.moved += mv;
     if(s.sel < 0){ s.tx = Math.max(0, Math.min((s.list.length - 1) * espace(), s.tx - dx)); s.camX = s.tx; return; }
     const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; s.ptr = [px, py];
-    if(!s.tool) return; const P = placeSoin(), it = s.list[s.sel], reach = Math.max(34, P.h * .085);
+    if(!s.tool || (O.zoom && s.spots.some(q => q.hp > 0))) return; const P = placeSoin(), it = s.list[s.sel], reach = Math.max(34, P.h * .085);
     let hit = false, wrong = null;
     s.spots.forEach(p => { if(p.hp <= 0) return; const a = ancre(it.def.id, p.a); const [sx, sy] = pt(P, [a[0] + p.j[0], a[1] + p.j[1]]); if(Math.hypot(sx - px, sy - py) > reach) return;
       const bons = ALT[p.kind] || [p.need]; if(!bons.includes(s.tool)){ wrong = wrong || p; return; }
@@ -156,5 +169,7 @@ export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : {
   canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', () => { PT.down = false; if(ST) ST.ptr = null; });
   function feed(){ if(ST && ST.sel >= 0) ST.eat = 2.2; }
   const spotsLeft = () => { const s = ST; if(!s || s.sel < 0) return {}; const c = {}; s.spots.forEach(p => { if(p.hp > 0) c[p.need] = (c[p.need] || 0) + 1; }); return c; };
-  return { openStable, select, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stop, resize, stable:() => ST, harness(){}, refreshEquip(){} };
+  // pour les tests : où est la prochaine tache à l'écran, et quelle brosse il faut
+  const prochaineTache = () => { const s = ST; if(!s || s.sel < 0) return null; const p = s.spots.find(q => q.hp > 0); if(!p) return null; const it = s.list[s.sel], a = ancre(it.def.id, p.a), [x, y] = pt(placeSoin(), [a[0] + p.j[0], a[1] + p.j[1]]), r = canvas.getBoundingClientRect(); return { x:r.left + x, y:r.top + y, need:p.need, kind:p.kind }; };
+  return { openStable, select, feed, spotsLeft, prochaineTache, setTool:t => { if(ST) ST.tool = t; }, stop, resize, stable:() => ST, harness(){}, refreshEquip(){} };
 }

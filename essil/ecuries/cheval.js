@@ -93,8 +93,9 @@ export function makeHorse(THREE, def, coat){
       add(tack, new THREE.BoxGeometry(.2, .1, .1), m, 0, 1.72, .27).rotation.x = -.35;      // pommeau
       add(tack, new THREE.BoxGeometry(.3, .12, .09), m, 0, 1.73, -.2).rotation.x = .45;     // troussequin
       [1, -1].forEach(s => { const q = add(tack, new THREE.BoxGeometry(.03, .5, .4), m, s * .355, 1.4, .1); q.rotation.z = s * .12; q.rotation.x = .1;
+        if(o.etriers === 'sans'){ add(tack, new THREE.BoxGeometry(.012, .3, .03), L('#3a2a20'), s * .2, 1.66, .34).rotation.z = s * 1.1; ring(tack, L('#c9ced6'), .055, .012, -s * .12, 1.62, .36, 0, 0); return; }   // 06/12 : les étriers croisés devant la selle
         add(tack, new THREE.BoxGeometry(.012, .42, .03), L('#3a2a20'), s * .385, 1.3, .12);                                   // étrivière
-        ring(tack, L('#c9ced6'), .055, .012, s * .39, 1.05, .12, 0, Math.PI / 2); });                                          // étrier
+        if(o.etriers !== 'etriv') ring(tack, L('#c9ced6'), .055, .012, s * .39, 1.05, .12, 0, Math.PI / 2); });                // étrier
       const sg = add(tack, new THREE.CylinderGeometry(.35, .35, .08, 18, 1, true, -1.9, 3.8), L('#3a2a20'), 0, 1.27, .22); sg.rotation.x = Math.PI / 2; sg.material.side = THREE.DoubleSide;   // sangle
     }
     // guêtres et cloches
@@ -127,6 +128,8 @@ export function makeHorse(THREE, def, coat){
         const th = add(rider, new THREE.BoxGeometry(.13, .44, .15), white, s * .26, 1.6, .14); th.rotation.x = -.95; th.rotation.z = s * .22;
         add(rider, new THREE.BoxGeometry(.1, .44, .11), boot, s * .37, 1.24, .22).rotation.x = .12; add(rider, new THREE.BoxGeometry(.09, .07, .2), boot, s * .38, 1.03, .28); });
       hands = new THREE.Object3D(); hands.position.set(0, .12, .41); torso.add(hands);
+      rider.position.y = o.cru ? -.07 : 0;   // à cru : assise plus bas, sur le dos du cheval
+      if(o.etriers === 'sans' || o.etriers === 'etriv') rider.children.forEach(c => { if(c.position.y < 1.3) c.position.y -= .06; });   // la jambe plus longue
     }
   }
 
@@ -152,7 +155,7 @@ export function makeHorse(THREE, def, coat){
     neck.rotation.x = .62 + nod + eat * 1.25 + (st.gait === 3 ? .12 : 0) + (st.eat ? Math.sin(idle * 9) * .03 : 0); head.rotation.x = .3 - nod * .5 - eat * .1;
     tail.rotation.x = (g ? .25 + (st.gait - 1) * .22 : .05) + Math.sin(idle * 2.1) * .05; tail.rotation.z = Math.sin(idle * (g ? 5 : 1.3)) * (g ? .12 : .18);
     ears[0].rotation.z = -.2 + Math.sin(idle * 1.9) * .08; ears[1].rotation.z = .2 + Math.sin(idle * 2.3 + 1) * .08;
-    const torso = rider.userData.torso; if(torso && rider.visible){ torso.rotation.x = air != null ? .55 * Math.sin(Math.PI * air) + .15 : (st.gait === 3 ? .16 + pitch * -.5 : st.gait === 2 ? .06 : 0); torso.position.y = 1.74 + (st.gait === 2 ? Math.max(0, Math.sin(ph * Math.PI * 4)) * .05 : 0); }
+    const torso = rider.userData.torso; if(torso && rider.visible){ torso.rotation.x = air != null ? .55 * Math.sin(Math.PI * air) + .15 : (st.gait === 3 ? .16 + pitch * -.5 : st.gait === 2 ? .06 : 0); torso.position.y = 1.74 + (st.gait === 2 && !st.assis ? Math.max(0, Math.sin(ph * Math.PI * 4)) * .05 : 0); }
     if(reins && bitL){
       body.updateWorldMatrix(true, true); const p = reins.geometry.attributes.position, inv = body.matrixWorld.clone().invert();
       bitL.getWorldPosition(v1).applyMatrix4(inv); bitR.getWorldPosition(v2).applyMatrix4(inv);
