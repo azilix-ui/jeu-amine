@@ -210,6 +210,13 @@
     var NAT = window.speechSynthesis || null, natSpeak = NAT ? NAT.speak.bind(NAT) : null, natCancel = NAT ? NAT.cancel.bind(NAT) : null;
     var off = false; try{ off = VRAI && VRAI.getItem('famille-voix') === 'off'; }catch(e){}
     var file = [], cur = null, jeton = 0, ecoute = [];
+    // 10/12 : sur iPad, la voix de la tablette (le secours quand api/voix.php refuse, par exemple au plafond du mois) ne parle
+    // que si la page l'a « réveillée » pendant un toucher. On lui fait dire un espace muet au premier toucher de chaque page.
+    var natReveil = false;
+    function reveilNat(){ if(natReveil || !natSpeak || !window.SpeechSynthesisUtterance) return; natReveil = true;
+      try{ var z = new SpeechSynthesisUtterance(' '); z.volume = 0; z.lang = 'fr-FR'; natSpeak(z); }catch(e){} }
+    ['touchend', 'click', 'keydown'].forEach(function(t){ document.addEventListener(t, reveilNat, true); });
+    window.addEventListener('pageshow', function(){ natReveil = false; });
     if(!window.SpeechSynthesisUtterance){   // tablette sans voix : une phrase toute simple qui sait dire « fini »
       window.SpeechSynthesisUtterance = function(t){ var et = document.createElement('span'); et.text = t || ''; et.lang = 'fr-FR'; et.rate = 1; et.volume = 1; return et; };
     }
@@ -222,7 +229,12 @@
     function suivant(){ cur = file.shift() || null; if(!cur) return; var it = cur, j = jeton, i = 0, urls = it.urls;
       if(file[0]) FamilleSon.precharge(file[0].urls[0]);
       var secours = function(){ if(j !== jeton) return;   // le serveur n'a pas pu : la voix de la tablette
-        if(natSpeak){ it.u.addEventListener('end', function(){ if(j === jeton && cur === it) suivant(); }, { once:true }); it.u.addEventListener('error', function(){ if(j === jeton && cur === it) suivant(); }, { once:true }); try{ natSpeak(it.u); }catch(e){ suivant(); } }
+        if(natSpeak){ var parti = false; it.u.addEventListener('start', function(){ parti = true; }, { once:true });
+          it.u.addEventListener('end', function(){ if(j === jeton && cur === it) suivant(); }, { once:true }); it.u.addEventListener('error', function(){ if(j === jeton && cur === it) suivant(); }, { once:true });
+          // 10/12 : sur iPad, une voix de la tablette qui ne démarre jamais bloquait toutes les phrases suivantes : au bout de 4 s, on passe
+          setTimeout(function(){ if(!parti && j === jeton && cur === it){ suivant(); fire(it.u, 'end'); } }, 4000);
+          setTimeout(function(){ if(j === jeton && cur === it){ suivant(); fire(it.u, 'end'); } }, 5000 + it.t.length * 110);   // et une voix qui ne finit jamais
+          try{ natSpeak(it.u); }catch(e){ suivant(); } }
         else { suivant(); fire(it.u, 'end'); } };
       var un = function(){ if(j !== jeton) return; if(i >= urls.length){ suivant(); fire(it.u, 'end'); return; }
         var k = i++; if(urls[k + 1]) FamilleSon.precharge(urls[k + 1]);
