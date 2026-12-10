@@ -1,0 +1,43 @@
+# 10/12 : « les enfants aiment plus de décors et de meubles, avec aussi des décors de Noël » (demande du papa).
+# Mêmes champs que catalogue.py : id, nom, catégorie, hauteur, où, format, prompt. Images : ComfyUI __t2i(__fpb(prompt, bleu)),
+# préfixe mai10/<id>, graines 6100 et suivantes ; puis python3 docs/maison/build.py <dossier mai10>.
+N = [
+ # --- Noël (onglet 🎄 Noël en décembre, et ✨ Nouveautés) ---
+ ('sapin_blanc', 'le sapin blanc', 'noel', 300, 'sol', 'T', 'a white snowy artificial Christmas tree decorated with silver and pale blue baubles and warm fairy lights, a silver star on top, in a white pot'),
+ ('sapin_petit', 'le petit sapin', 'noel', 110, 'sol', 'T', 'a small tabletop Christmas tree in a red pot with tiny red and gold baubles and a gold star'),
+ ('cheminee_noel', 'la cheminée de Noël', 'noel', 260, 'sol', 'L', 'a cosy white stone fireplace with a warm crackling fire, a pine garland with red bows on the mantel, three red Christmas stockings and candles'),
+ ('traineau', 'le traîneau', 'noel', 150, 'sol', 'L', 'a red wooden Christmas sleigh with golden curled runners, full of wrapped presents'),
+ ('pile_cadeaux', 'la pile de cadeaux', 'noel', 120, 'sol', 'L', 'a pile of colourful wrapped Christmas presents with shiny ribbons and bows, red, gold, green and blue'),
+ ('renne_peluche', 'le renne en peluche', 'noel', 130, 'sol', 'C', 'a cute soft brown plush reindeer toy with small antlers and a red knitted scarf, sitting'),
+ ('pere_noel', 'le Père Noël en peluche', 'noel', 140, 'sol', 'C', 'a soft plush Santa Claus doll with a red suit, white beard and red hat with a white pompom, sitting'),
+ ('casse_noisette', 'le soldat de bois', 'noel', 150, 'sol', 'T', 'a wooden toy soldier figure painted red, blue and gold with a tall black hat, standing'),
+ ('maison_pain_epices', 'la maison en pain d’épices', 'noel', 90, 'sol', 'C', 'a gingerbread house decorated with white icing, colourful candies and candy canes on the roof'),
+ ('sucres_orge', 'les sucres d’orge', 'noel', 90, 'sol', 'C', 'a glass jar full of red and white striped candy canes'),
+ ('boule_neige', 'la boule à neige', 'noel', 70, 'sol', 'C', 'a glass snow globe with a tiny snowy village and a Christmas tree inside, on a wooden base'),
+ ('bougies_noel', 'les bougies de Noël', 'noel', 70, 'sol', 'L', 'a Christmas table centrepiece with three lit red candles, pine branches, pine cones and red berries'),
+ ('chaussettes_noel', 'les chaussettes de Noël', 'mur', 120, 'mur', 'L', 'three Christmas stockings, red, green and white, with snowflakes, hanging side by side from a little wooden rail'),
+ ('etoile_lumiere', 'l’étoile lumineuse', 'noel', 110, 'plafond', 'C', 'a big glowing golden star lamp made of warm light bulbs, hanging'),
+ ('luge', 'la luge', 'noel', 90, 'sol', 'L', 'a wooden children sledge with red metal runners and a red cushion'),
+ ('village_noel', 'le village de Noël', 'noel', 90, 'sol', 'L', 'a miniature snowy Christmas village decoration with three little lit houses, tiny pine trees and a church'),
+ ('lutin_peluche', 'le lutin en peluche', 'noel', 110, 'sol', 'C', 'a cute plush Christmas elf doll with a green suit, a red and green striped hat and pointy ears, sitting'),
+ # --- de nouveaux meubles ---
+ ('canape_angle', 'le canapé d’angle', 'salon', 190, 'sol', 'L', 'a big comfortable light grey corner sofa with many colourful cushions'),
+ ('lampe_arc', 'le lampadaire arc', 'salon', 300, 'sol', 'T', 'a modern arc floor lamp with a curved brass arm, a white marble base and a round shade, glowing'),
+ ('table_marbre', 'la table en marbre', 'salon', 70, 'sol', 'L', 'a round low coffee table with a white marble top and golden legs, with a vase of flowers and books on it'),
+ ('strelitzia', 'l’oiseau de paradis', 'salon', 260, 'sol', 'T', 'a tall bird of paradise plant with big green leaves and orange flowers in a white ceramic pot'),
+ ('lit_mezzanine', 'le lit mezzanine', 'chambre', 300, 'sol', 'L', 'a white wooden children loft bed with a ladder and a small blue slide, a desk and a shelf underneath'),
+ ('neon_coeur', 'le néon cœur', 'mur', 90, 'mur', 'C', 'a pink neon light sign shaped like a heart, glowing'),
+ ('etagere_peluches', 'l’étagère aux peluches', 'chambre', 200, 'sol', 'T', 'a white wooden shelf full of soft toys: a teddy bear, a bunny, a little horse, a unicorn and a camel'),
+ ('lampe_lune', 'la lampe lune', 'chambre', 90, 'sol', 'C', 'a glowing round moon lamp on a little wooden stand'),
+ ('coussin_etoile', 'le coussin étoile', 'chambre', 80, 'sol', 'C', 'a big soft yellow star shaped floor cushion'),
+ ('frigo_retro', 'le frigo rétro', 'cuisine', 260, 'sol', 'T', 'a retro pastel mint green refrigerator with rounded corners and a chrome handle'),
+ ('ilot_cuisine', 'l’îlot de cuisine', 'cuisine', 160, 'sol', 'L', 'a white kitchen island with a wooden top, a bowl of oranges, and two high wooden stools'),
+ ('maisonnette', 'la maisonnette', 'jardin', 260, 'sol', 'L', 'a small colourful wooden children playhouse with a blue door, a window with flowers and a red roof'),
+ ('potager', 'le potager', 'jardin', 110, 'sol', 'L', 'a raised wooden vegetable garden bed with lettuces, tomatoes, carrots and herbs'),
+ ('nichoir', 'le nichoir', 'jardin', 150, 'sol', 'T', 'a wooden birdhouse on a pole with a little blue bird on its roof'),
+ ('lampions', 'les lampions', 'jardin', 110, 'plafond', 'L', 'a string of colourful round paper lanterns and warm lights hanging in a curve'),
+ ('banc_zellige', 'le banc en zellige', 'tunisie', 120, 'sol', 'L', 'a white masonry bench covered with blue and yellow Tunisian zellige tiles and blue cushions'),
+ ('chaise_sidi', 'la chaise de Sidi Bou Saïd', 'tunisie', 150, 'sol', 'T', 'a blue and white painted wooden chair in the style of Sidi Bou Said, with a woven seat'),
+ ('fontaine_murale', 'la fontaine murale', 'mur', 160, 'mur', 'T', 'a small Tunisian wall fountain covered with blue and green zellige tiles, a brass tap and a little basin'),
+]
+BLEU = {'strelitzia', 'potager', 'lutin_peluche', 'frigo_retro', 'sapin_petit'}   # ce qui est vert part sur fond bleu
