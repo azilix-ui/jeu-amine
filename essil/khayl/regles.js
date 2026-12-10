@@ -66,18 +66,23 @@ export function epreuve(disc, niv, o = {}){
 }
 const AMIS = ['Yasmine', 'Rania', 'Malek', 'Ines', 'Youssef', 'Lina', 'Adam', 'Sarra', 'Aziz', 'Nour', 'Eya', 'Omar', 'Farah', 'Hamza'];
 // le cheval qui va bien avec la discipline : les chevaux du club, pas trop petits pour Essil
-function chevalPour(r, disc, deja){
+// 10/12 : Salma et Amine ont aussi leur Khayl ; poneys pour eux, des cours plus simples pour Amine (5 ans)
+export function profil(joueur){ const j = (joueur || '').toLowerCase();
+  if(j === 'amine') return { tMin:0, tMax:.87, disc:['balade', 'saut'], nivMax:1, petit:true };
+  if(j === 'salma') return { tMin:0, tMax:.96, nivMax:2 };
+  return { tMin:.8, tMax:9 }; }
+function chevalPour(r, disc, deja, P = profil()){
   const k = { saut:1, cross:3, dressage:2, balade:3 }[disc];
-  const ok = TOUS.filter(h => h.club && h.t >= .8 && !deja.has(h.id) && h.s[k] >= 3);
+  const ok = TOUS.filter(h => h.club && h.t >= P.tMin && h.t <= P.tMax && !deja.has(h.id) && h.s[k] >= 3);
   return pick(r, ok.length ? ok : TOUS.filter(h => h.club && !deja.has(h.id)));
 }
 // l'affiche du jour : la même pour un joueur et un jour (le niveau du joueur règle la difficulté)
 export function affiche(cle, joueur = 'Essil', niv = 1, o = {}){
-  const r = rng('khayl:' + cle + ':' + joueur), deja = new Set(), cours = [];
+  const r = rng('khayl:' + cle + ':' + joueur), deja = new Set(), cours = [], P = profil(joueur); if(P.nivMax) niv = Math.min(niv, P.nivMax);
   for(const c of [1, 2]){
-    const m = MONITEURS[Math.floor(r() * MONITEURS.length)];
-    let disc = pick(r, m.aime); if(c === 2 && cours[0].disc === disc) disc = m.aime.find(d => d !== disc) || disc;
-    const ch = chevalPour(r, disc, deja); deja.add(ch.id);
+    const m = MONITEURS[Math.floor(r() * MONITEURS.length)], aime = P.disc ? m.aime.filter(d => P.disc.includes(d)).concat(P.disc).filter((d, i, a) => a.indexOf(d) === i) : m.aime;
+    let disc = pick(r, aime); if(c === 2 && cours[0].disc === disc) disc = aime.find(d => d !== disc) || disc;
+    const ch = chevalPour(r, disc, deja, P); deja.add(ch.id);
     const autres = []; const noms = [...AMIS].sort(() => r() - .5).slice(0, 5);
     for(const a of noms){ const h = chevalPour(r, disc, deja); deja.add(h.id); autres.push({ n:a, cheval:h.id }); }
     cours.push({ c, moniteur:m.id, disc, niv, cheval:ch.id, autres, ep:epreuve(disc, niv, { var:hash(cle + ':' + c) % 4, sauts:o.sauts, lecon:o.lecon }) });

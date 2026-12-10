@@ -448,6 +448,7 @@ html.explo .explo-note{display:flex;align-items:center;gap:12px;background:#e1f4
         <h3 class="rub">Mes jeux</h3>
         <ul>
   <li><a href="jeux/ma-houma.html"><span>🏘️</span>Ma Houma<em>Nouveau</em></a></li>
+  <li><a href="jeux/khayl.html"><span>🐎</span>Khayl, le centre équestre<em>Nouveau</em></a></li>
   <li><a href="jeux/les-ecuries.html"><span>🐴</span>Les Écuries<em>Nouveau</em></a></li>
   <li><a href="jeux/legende-du-jasmin-3.html"><span>🌼</span>La Légende du Jasmin<em>Nouveau</em></a></li>
   <li><a href="jeux/atelier-du-jasmin.html"><span>🎨</span>L'Atelier du Jasmin<em>Nouveau</em></a></li>
@@ -490,6 +491,7 @@ html.explo .explo-note{display:flex;align-items:center;gap:12px;background:#e1f4
   <li><a href="amine/la-nuit-d-amine-2.html"><span>🧛</span>La Nuit d'Amine 2</a></li>
   <li><a href="jeux/legende-du-jasmin-3.html"><span>🌼</span>La Légende du Jasmin</a></li>
   <li><a href="jeux/ma-houma.html"><span>🏘️</span>Ma Houma<em>Nouveau</em></a></li>
+  <li><a href="jeux/khayl.html"><span>🐎</span>Khayl, les poneys<em>Nouveau</em></a></li>
   <li><a href="jeux/atelier-du-jasmin.html"><span>🎨</span>L'Atelier du Jasmin<em>Nouveau</em></a></li>
         </ul>
         <h3 class="rub">Se cultiver</h3>
@@ -553,6 +555,7 @@ html.explo .explo-note{display:flex;align-items:center;gap:12px;background:#e1f4
 <script>
 // Le mur des nouveautés (14/11) : à compléter ici à chaque nouveauté (la plus récente en premier). « pour » : tous, explo, ou des prénoms.
 const NOUVEAUTES = [
+  { d:'10/12', e:'🐎', t:'Khayl pour Salma et Amine', x:'Le centre équestre est ouvert à toute la famille : chacun ses poneys, ses cours, ses pièces et ses flots. Pour Amine : balades et petits sauts. Et le bouton du saut devient orange puis vert : on saute au vert !', l:'jeux/khayl.html', p:'#e6f3ff', pin:'#1f3c88', pour:['Salma', 'Amine', 'Essil', 'explo'] },
   { d:'06/12', e:'🐴', t:'Khayl : bénévolat, leçons et concours', x:'Pour Essil : aider au centre et être payée (crottins, sable de la carrière, nourrir, pansage complet), le pansage en zoom (le dessous du sabot !), seller pour de vrai, 10 leçons de dressage (sans étriers, à cru, cession à la jambe, pesade…), la détente du CSO, et les concours avec des flots.', l:'essil/khayl.html', p:'#e6f3ff', pin:'#1f3c88', pour:['Essil', 'explo'] },
   { d:'06/12', e:'🐦', t:'Maknine مقنين : les cerfs-volants de la médina', x:'Un vrai chardonneret (et un pigeon costaud) part de la fronde pour libérer les cerfs-volants coincés dans les échafaudages de roseau, de terre cuite et de pierre. 12 niveaux : l’Atelier des potiers, le Souk aux tissus, les Terrasses.', l:'jeux/maknine.html', p:'#d8f0ff', pin:'#e0533a' },
   { d:'06/12', e:'🏮', t:'Fawanis فوانيس : la médina des lanternes', x:'Un jeu de déduction en famille, 4 à 8 joueurs chacun sur sa tablette : les Gardiens rallument les lanternes, un Farceur caché les endort… Réunion, indices, vote ! Tout seul : « 🤖 Jouer contre l’ordinateur » avec des robots !', l:'jeux/fawanis.html', p:'#ffe9b8', pin:'#2f6fbf' },
@@ -735,7 +738,7 @@ const NOUVEAUTES = [
   // 17/11 (demande du papa) : qui est connecté (pastilles vertes ou rouges sur les avatars) et, pour chaque enfant, la page
   // où il est et si son temps de jeu est en train de décompter (une page de jeu, pas la nuit, pas de temps fini).
   let ETATS = {}, PRES = null;
-  const JEUX_SITE = /^\/(jeux\/(serpent-legendes|ludo-legendes|grimpe-glace|legende-du-jasmin(-2|-3|-4)?|jasmin-stage[23]|medina-express|ma-houma|zarbia|koora|chkobba|bilot|3arka|kassar|khyout|yajour|kelma|tebni|serpent-arene|hnach|hkeyti|bibane|fawanis|maknine|les-ecuries|atelier-du-jasmin)|essil\/les-ecuries|essil\/khayl|essil\/concours-(vrai|epreuves)|amine\/(serpentin|la-nuit-d-amine(-2)?))\.html$/;   // les pages qui comptent dans le temps de jeu : copie de JEUX dans famille.js (à garder pareil)
+  const JEUX_SITE = /^\/(jeux\/(serpent-legendes|ludo-legendes|grimpe-glace|legende-du-jasmin(-2|-3|-4)?|jasmin-stage[23]|medina-express|ma-houma|zarbia|koora|chkobba|bilot|3arka|kassar|khyout|yajour|kelma|tebni|serpent-arene|hnach|hkeyti|bibane|fawanis|maknine|khayl|les-ecuries|atelier-du-jasmin)|essil\/les-ecuries|essil\/khayl|essil\/concours-(vrai|epreuves)|amine\/(serpentin|la-nuit-d-amine(-2)?))\.html$/;   // les pages qui comptent dans le temps de jeu : copie de JEUX dans famille.js (à garder pareil)
   const sansAccent = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   function decompte(e){ if(!e) return false; if(e.libre) return false; const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), nuit = hm(e.nuit), matin = hm(e.matin);
     const dort = nuit > matin ? (m >= nuit || m < matin) : (m >= nuit && m < matin), d = e.demande, t = e.now || Date.now() / 1000, grace = d && d.statut === 'oui' ? (d.maj + d.min * 60) - t : 0;

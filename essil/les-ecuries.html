@@ -163,7 +163,8 @@ body.g3 #gl{display:block}
 .pad{display:flex;gap:10px;align-items:flex-end}
 .cb{width:84px;height:84px;border-radius:50%;background:rgba(255,248,233,.9);box-shadow:0 6px 0 rgba(28,35,64,.3);font-size:36px;display:grid;place-items:center;color:var(--navy2);touch-action:none}
 .cb.dn{transform:translateY(4px);box-shadow:0 2px 0 rgba(28,35,64,.3);background:var(--gold)}
-.cb.jump{width:104px;height:104px;background:var(--gold);font-size:46px}
+.cb.jump{width:104px;height:104px;background:var(--gold);font-size:46px;transition:background .12s,transform .12s}
+.cb.jump.pret{background:#ff9f1c}.cb.jump.go{background:#22c55e;transform:scale(1.12);box-shadow:0 0 0 6px rgba(34,197,94,.35),0 6px 0 rgba(0,0,0,.25)}
 .cb.sm{width:66px;height:66px;font-size:28px}
 .gaits{display:flex;flex-direction:column;align-items:center;gap:6px}
 #gaitL{background:rgba(28,35,64,.85);color:#fff;border-radius:14px;padding:4px 12px;font-family:var(--display);font-size:19px;min-width:92px;text-align:center}

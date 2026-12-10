@@ -25,6 +25,8 @@ const OUT = {}; [...OUTILS, ...BROSSES].forEach(o => { OUT[o.id] = Object.assign
 /* ---------- le joueur et sa sauvegarde ---------- */
 let player = null, S = null;
 const key = () => 'khayl:' + player;
+const garcon = () => /^(amine|anis|nour|far[eè]s)$/i.test(player || '');   // 10/12 : Amine aussi a son Khayl (« prêt », « inscrit »)
+const e_ = (m, f) => garcon() ? m : f;
 const fresh = () => ({ pieces:80, sac:{}, fait:{}, reussis:0, friand:{ cle:'', par:{} }, prep:null, coeurs:{}, n:0, t:0,
   dresOK:[], lecChoix:null, sauts:0, benev:{ cle:'', fait:{} }, conc:{}, flots:{ or:0, argent:0, bronze:0 }, libre:'' });   // 06/12 : leçons de dressage, bénévolat, concours
 function save(){ S.t = Date.now(); store.set(key(), S); }
@@ -177,7 +179,7 @@ function valide(e, msg){ S.prep.ok[e] = 1; save(); sfx('ok'); if(msg) toast(msg)
 function tenue(){ const co = coursPrep(), L = K.tenue(co.disc);
   modal(`<h2>⛑️ Ta tenue</h2><p style="text-align:center">${L.map(x => S.sac[x] ? `✅ ${K.MATERIEL[x].n} (la tienne !)` : `🔁 ${K.MATERIEL[x].n} prêtée par le club`).join('<br>')}</p>
     <p style="text-align:center;color:var(--mist);font-size:15px">${['gants', 'boots', 'bottes', 'chaps', 'pantalon', 'polo'].filter(x => S.sac[x]).length ? 'Tu as aussi ta tenue à toi : ' + ['gants', 'boots', 'bottes', 'chaps', 'pantalon', 'polo'].filter(x => S.sac[x]).map(x => K.BT[x].n.toLowerCase()).join(', ') + '. Bonus de style !' : 'Astuce : achète tes affaires au Souk du Cavalier.'}</p>
-    <div class="row c"><button class="pill go" id="tOk">Je suis prête ⛑️</button></div>`);
+    <div class="row c"><button class="pill go" id="tOk">Je suis ${e_('prêt', 'prête')} ⛑️</button></div>`);
   $('tOk').onclick = () => { closeModal(); valide('tenue', 'Bombe attachée : en selle !'); renderPrep(); }; }
 
 /* ---------- seller, le licol, la couverture : pour de vrai, sur la photo du cheval (harnache.js, 06/12) ---------- */
@@ -362,8 +364,9 @@ function rideHud(o){
     set('dit', o.mi, () => { if(o.move && o.mi > 0) dit(o.move); });
     set('b', o.etr + (o.assis ? 'A' : 'E') + (o.mode || ''), () => { $('ract').querySelectorAll('[data-etr]').forEach(b => b.classList.toggle('on', b.dataset.etr === o.etr)); $('ract').querySelectorAll('[data-assis]').forEach(b => { b.classList.toggle('on', !!o.assis); b.textContent = o.assis ? '🪑 Trot assis ✓' : '🪑 Trot assis'; }); $('ract').querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', (b.dataset.mode || null) === (o.mode || null))); }); }
   else { set('p', o.kind + o.pen, () => $('rPen').innerHTML = `${o.pen}<small>points</small>`);
+    set('ap', o.appel || 0, v => { const b = $('bJ'); b.classList.toggle('go', v === 2); b.classList.toggle('pret', v === 1); });
     set('n', o.kind + o.next, () => { $('rNext').innerHTML = o.lab ? `${o.lab}<small>${o.lab[0] === 'D' ? 'détente' : 'obstacle sur ' + (o.nb - (o.det || 0))}</small>` : `${Math.min(o.next + 1, o.nb)} / ${o.nb}<small>${o.kind === 'balade' ? 'balise' : 'obstacle'}</small>`;
-      const x = rideCtx, m = x && x.moniteur && MON[x.moniteur]; if(o.kind === 'cso' && o.lab) prof(m ? msrc(m.id) : null, o.lab[0] === 'D' ? { D1:'Détente : les barres au sol, au trot, bien au milieu', D2:'Détente : le petit croisillon, au galop', D3:'Détente : le petit vertical, et on part sur le parcours' }[o.lab] : `Obstacle ${o.lab}${o.hNext ? ' : ' + Math.round(o.hNext * 100) + ' cm' : ''}. Bien droit, et appuie quand le bouton est vert !`); });
+      const x = rideCtx, m = x && x.moniteur && MON[x.moniteur]; if(o.kind === 'cso' && o.lab) prof(m ? msrc(m.id) : null, o.lab[0] === 'D' ? { D1:'Détente : les barres au sol, au trot, bien au milieu', D2:'Détente : le petit croisillon, au galop', D3:'Détente : le petit vertical, et on part sur le parcours' }[o.lab] : `Obstacle ${o.lab}${o.hNext ? ' : ' + Math.round(o.hNext * 100) + ' cm' : ''}. Bien droit : le bouton 🐎 devient orange à l'approche, puis vert : saute à ce moment-là !`); });
     if(o.dir != null){ $('arrow').firstElementChild.style.transform = `rotate(${(-o.dir * 180 / Math.PI).toFixed(0)}deg)`; } }
   const g = mapX, m = o.map; if(!m) return; const b = m.b, Wm = 264, sc = Math.min(Wm / (b[1] - b[0]), Wm / (b[3] - b[2])) * .94, X = x => Wm / 2 - (x - (b[0] + b[1]) / 2) * sc, Yf = z => Wm - (Wm / 2 + (z - (b[2] + b[3]) / 2) * sc);
   g.clearRect(0, 0, Wm, Wm);
@@ -375,11 +378,11 @@ function rideEnd(res){
   if(rideCtx && rideCtx.type === 'concours') return finConcours(res);
   const co = rideCo, h = H[co.cheval], m = MON[co.moniteur], et = K.etoiles(res), F = S.fait[cle()] = S.fait[cle()] || {}, deja = F[co.c] != null, L = rideCtx && rideCtx.lecon;
   let bonus = '';
-  if(L && et >= 2 && !S.dresOK.includes(L.id)){ S.dresOK.push(L.id); S.lecChoix = null; const n = K.LECONS[K.LECONS.indexOf(L) + 1]; bonus = `<p style="text-align:center;font-size:18px">📘 Leçon réussie ! ${n ? `La prochaine fois : <b>${n.n}</b>` : 'Tu as fini toutes les leçons : bravo, cavalière de dressage !'}</p>`; }
+  if(L && et >= 2 && !S.dresOK.includes(L.id)){ S.dresOK.push(L.id); S.lecChoix = null; const n = K.LECONS[K.LECONS.indexOf(L) + 1]; bonus = `<p style="text-align:center;font-size:18px">📘 Leçon réussie ! ${n ? `La prochaine fois : <b>${n.n}</b>` : `Tu as fini toutes les leçons : ${e_('bravo, cavalier', 'bravo, cavalière')} de dressage !`}</p>`; }
   else if(L && et < 2) bonus = `<p style="text-align:center">On refera cette leçon : il faut 2 étoiles pour passer à la suivante.</p>`;
   if(co.disc === 'saut' && et >= 2 && !deja){ S.sauts = (S.sauts || 0) + 1; if(S.sauts % 2 === 0) bonus = '<p style="text-align:center;font-size:18px">⬆️ Bravo : la prochaine fois, les barres seront 5 cm plus haut !</p>'; }
   const aMoi = ['bombe', 'gants', 'boots', 'bottes', 'chaps', 'pantalon', 'polo', 'gilet'].filter(x => S.sac[x]).length, g = deja ? 0 : K.gain(et, aMoi);
-  if(!deja || et > F[co.c]) F[co.c] = et; if(!deja){ S.n++; if(et >= 2) S.reussis++; } S.prep.ok.cours = 1; save(); if(g) pieces(g);
+  if(!deja || et > F[co.c]) F[co.c] = et; if(!deja){ S.n++; if(et >= 2) S.reussis++; } if(S.prep) S.prep.ok.cours = 1; save(); if(g) pieces(g);
   const bilan = { balade:et >= 3 ? 'Superbe balade, tu as suivi toutes les balises !' : 'Belle balade !', saut:res.pen === 0 && !res.elim ? 'Sans faute ! Quel parcours !' : `${res.pen || 0} points de pénalité : on retravaillera les abords.`, dressage:`${Math.round(res.pct || 0)} % : ${res.pct >= 70 ? 'très précis, bravo !' : 'on continue à travailler la précision.'}`, cross:res.elim ? 'Éliminée… ce n\'est pas grave, on recommencera !' : `${res.pen || 0} points : ${res.pen ? 'pas mal du tout !' : 'parfait !'}` }[co.disc];
   if(et >= 2){ sfx('bravo'); party(); }
   modal(`<h2>${et >= 2 ? '🏅' : '🐴'} Fin du cours</h2><div class="mon-bulle">${moniteurBulle(m.id, bilan)}</div><p style="text-align:center;font-size:30px" class="stars">${etoilesTxt(et)}</p>
@@ -433,8 +436,8 @@ function renderConcours(){ const L = concDuJour();
   $('concL').querySelectorAll('[data-monte]').forEach(b => b.onclick = () => choixCheval(b.dataset.monte)); }
 function inscrit(id){ const k = concDuJour().find(x => x.id === id); if(S.pieces < k.eng){ sfx('ko'); toast(`Il faut ${k.eng} pièces pour l'engagement : fais un cours ou du bénévolat`, 3000); return; }
   modal(`<h2>📝 Inscription</h2><p style="text-align:center"><b>${k.n}</b><br>${k.lieu}<br>Engagement : ${k.eng} 🪙</p><div class="row c"><button class="pill" id="mx">Annuler</button><button class="pill go" id="mok">Je m'inscris</button></div>`);
-  $('mx').onclick = closeModal; $('mok').onclick = () => { pieces(-k.eng); (S.conc[cle()] = S.conc[cle()] || {})[id] = { inscrit:1 }; save(); closeModal(); sfx('ok'); toast('Inscrite ! Ton numéro de dossard : ' + (100 + K.hash(player + id) % 300)); renderConcours(); }; }
-function chevauxConc(k){ const club = K.TOUS.filter(h => h.club); return [...club].sort((a, b) => K.hash(cle() + k.id + a.id) - K.hash(cle() + k.id + b.id)).slice(0, 3); }
+  $('mx').onclick = closeModal; $('mok').onclick = () => { pieces(-k.eng); (S.conc[cle()] = S.conc[cle()] || {})[id] = { inscrit:1 }; save(); closeModal(); sfx('ok'); toast(e_('Inscrit', 'Inscrite') + ' ! Ton numéro de dossard : ' + (100 + K.hash(player + id) % 300)); renderConcours(); }; }
+function chevauxConc(k){ const P = K.profil(player), club = K.TOUS.filter(h => h.club && h.t >= P.tMin && h.t <= P.tMax); return [...club].sort((a, b) => K.hash(cle() + k.id + a.id) - K.hash(cle() + k.id + b.id)).slice(0, 3); }
 function choixCheval(id){ const k = concDuJour().find(x => x.id === id), L = chevauxConc(k);
   modal(`<h2>🐴 Quel cheval ?</h2><p style="text-align:center;margin:0">Le club te prête un cheval pour ${k.n}.</p><div class="pchoix">${L.map(h => `<button data-h="${h.id}"><img src="${hsrc(h.id)}" alt=""><b>${h.n}</b><small>${h.race}</small></button>`).join('')}</div><div class="row c"><button class="pill" id="mx">Annuler</button></div>`);
   $('mx').onclick = closeModal;

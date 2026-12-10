@@ -306,6 +306,7 @@ export function createWorld(THREE, canvas, api){
     R = { c, ep, h, it, x:c.start[0], z:c.start[1], a:c.start[2], v:0, gait:0, y:0, vy:0, airT:0, airLen:1, steer:0, next:0, pen:0, refus:0, bars:0, t:0, go:false, count:3.4, done:false, stam:100, msgT:0,
       vmax:[0, 1.7, 3.7, (6.0 + .5 * s[0]) * form], jumpH:(.78 + .17 * s[1]) * (.9 + .1 * form), endu:s[3], tol:.35 + .09 * s[2], mi:0, idx:0, dev:0, devN:0, gOK:0, gN:0, notes:[], haltT:0, falls:[], path:null, camP:new THREE.Vector3(), camL:new THREE.Vector3(), first:true, style:100, sec:0, touches:0, tour:1, tourne:0, prevAng:null, etr:'avec', assis:false, mode:null, cabre:0, cabreOK:false, o, eqBase:it.eq };
     if(c.kind === 'dressage') showPath(c.moves[0]);
+    if(c.obs && c.obs.length){ const hmax = Math.max(...c.obs.map(b => b.h || 0)); if(hmax > 0) R.jumpH = Math.max(R.jumpH, hmax * 1.12 + .12); }   // 10/12 : chaque cheval peut franchir la plus haute barre (en sautant au bon moment)
     h.root.position.set(R.x, 0, R.z); h.root.rotation.y = R.a; start('ride'); rideCam(1); hud();
   }
   // 06/12 (Khayl) : le moniteur est là, debout au bord de la piste (photo ComfyUI détourée), il regarde toujours la cavalière
@@ -319,9 +320,17 @@ export function createWorld(THREE, canvas, api){
     else { o.next = R.next; o.nb = c.obs.length; o.opt = c.opt; o.lab = c.obs[R.next] && c.obs[R.next].lab; o.hNext = c.obs[R.next] && c.obs[R.next].h; o.det = c.obs.filter(b => b.lab && b.lab[0] === 'D').length;
       if(c.kind === 'course'){ o.place = place(); o.nb2 = c.rivals.length + 1; o.tour = Math.floor(R.next / OV.nb) + 1; o.tours = c.tours; }
       if(c.kind === 'hunter') o.score = Math.max(0, R.style);
+      o.appel = appel();
       if(c.kind === 'western') o.pen = R.touches * 5; const t = c.obs[R.next]; if(t){ const dx = t.x - R.x, dz = t.z - R.z; o.dist = Math.hypot(dx, dz); let d = Math.atan2(dx, dz) - R.a; while(d > Math.PI) d -= 6.2832; while(d < -Math.PI) d += 6.2832; o.dir = d; } }
     o.map = { x:R.x, z:R.z, a:R.a, obs:c.obs.map((b, i) => [b.x, b.z, b.a, i < R.next ? 1 : i === R.next ? 2 : 0, b.w]), b:c.bounds, letters:c.kind === 'dressage' ? LET : null, path:c.kind === 'dressage' && c.moves[R.mi] ? c.moves[R.mi].d : null, halt:c.kind === 'dressage' && c.moves[R.mi] ? c.moves[R.mi].halt : null };
     api.hud(o); }
+  // 10/12 (Khayl : « le bouton ne devient jamais vert ») : le bon moment pour sauter. 2 = maintenant (vert), 1 = bientôt (orange), 0 = rien
+  // Le meilleur appel : le cheval arrive à la barre au plus haut de son saut (la moitié du vol), à ± 1,4 m.
+  function appel(){ const c = R.c, o = c.obs[R.next]; if(!o || !R.go || R.done || R.y > 0 || o.type === 'gue' || o.type === 'sol' || !['cso', 'cross', 'hunter'].includes(c.kind)) return 0;
+    const [nx, nz] = fwd(o.a), d = -((R.x - o.x) * nx + (R.z - o.z) * nz), lat = Math.abs((R.x - o.x) * nz - (R.z - o.z) * nx), [fx, fz] = fwd(R.a);
+    if(d <= 0 || lat > o.w / 2 + .5 || fx * nx + fz * nz < .5 || R.v < 2.2) return 0;
+    const ideal = Math.max(1.2, R.v * Math.sqrt(2 * R.jumpH / 9.8));
+    return Math.abs(d - ideal) <= 1.4 ? 2 : d < ideal + 7 ? 1 : 0; }
   function setGait(g){ if(!R || R.done) return; g = Math.max(0, Math.min(3, g)); if(g === 3 && R.stam < 8){ msg('Ton cheval est fatigué : laisse-le souffler au trot', 'warn'); g = 2; } if(g !== R.gait){ R.gait = g; api.sfx('tap'); } }
   function jump(){ if(!R || R.done || !R.go || R.y > 0) return; if(R.c.kind === 'dressage'){ msg('Pas de saut en dressage 🙂', 'warn'); return; } if(R.v < 2.2){ msg('Il faut de l\'élan : au trot ou au galop !', 'warn'); return; }
     R.vy = Math.sqrt(2 * 9.8 * R.jumpH); R.y = .001; R.airT = 0; R.airLen = 2 * R.vy / 9.8; api.sfx('saut');

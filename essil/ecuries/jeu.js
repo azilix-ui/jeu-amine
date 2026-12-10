@@ -357,6 +357,7 @@ function rideHud(o){
   if(o.msg){ const m = $('rmsg'); m.textContent = o.msg; m.className = 'on ' + (o.kind || ''); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), 1700); return; }
   if(o.halt != null && o.time == null){ if(o.halt > 0) $('rNext').innerHTML = `${Math.min(3, o.halt * 3).toFixed(1).replace('.', ',')} s<small>immobile</small>`; return; }
   const set = (k, v, f) => { if(hudC[k] !== v){ hudC[k] = v; f(v); } };
+  if(o.appel != null) set('ap', o.appel, v => { const b = $('bJ'); b.classList.toggle('go', v === 2); b.classList.toggle('pret', v === 1); });   // 10/12 : le bouton du saut devient orange puis vert
   set('t', o.time.toFixed(1), v => $('rTime').innerHTML = `${v.replace('.', ',')} s<small>${o.opt && o.opt < 900 ? 'temps accordé : ' + Math.round(o.opt) + ' s' : 'temps'}</small>`);
   set('c', o.count, v => $('count').textContent = v > 0 ? v : '');
   set('g', o.gait + '|' + (o.want || 0), () => { const l = $('gaitL'); l.textContent = GA[o.gait]; l.classList.toggle('ko', !!o.want && o.gait !== o.want); });
