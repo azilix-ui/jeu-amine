@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="theme-color" content="#2f3b8f">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Noum · l'infinitif et le groupe sujet</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%98%B4%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap">
+<style>
+/* « Noum » (10/12, demande du papa) pour Salma (CE2), d'après ses leçons C57 « L'infinitif du verbe » et G5 « Le groupe sujet et le
+   groupe verbal ». Noum (نوم, le sommeil) est le verbe en pyjama, inventé ici (pas les mascottes du livre). Code : noum/regles.js
+   (sans dessin, testé : docs/noum/test-regles.mjs) et noum/noum.js. Suivi : cours « salma-noum » ; tickets 🎟️ pour Serpent Légendes. */
+.pyj{ display:inline-flex; align-items:center; gap:6px; padding:4px 14px; border-radius:16px; font:800 clamp(24px, 5vw, 32px) 'Baloo 2'; color:#1c2340;
+  background:repeating-linear-gradient(90deg, #dbe4ff 0 10px, #fff 10px 20px); border:3px solid #6f7fd0; }
+.pyj::after{ content:'💤'; font-size:.7em; }
+.hab{ display:inline-flex; align-items:center; gap:6px; padding:4px 14px; border-radius:16px; font:800 clamp(24px, 5vw, 32px) 'Baloo 2'; color:#fff; background:#d7263d; border:3px solid #9b1428; position:relative; }
+.badge{ display:inline-block; font:800 13px Nunito; border-radius:99px; padding:2px 8px; margin:0 3px; background:#fff3c4; color:#7a5a00; }
+.phrase{ display:flex; flex-wrap:wrap; gap:6px 4px; justify-content:center; align-items:flex-end; margin:10px 0; font:800 clamp(22px, 4.6vw, 30px) Nunito; }
+.mot{ border:0; background:#f1f3fb; border-radius:12px; padding:6px 10px; min-height:52px; font:inherit; color:#1c2340; cursor:pointer; box-shadow:0 3px 0 #2f3b8f22; }
+span.mot{ cursor:default; }
+.mot.choisi{ background:#fff3c4; box-shadow:inset 0 0 0 3px #f2c230; }
+.mot.gs{ background:#dbeafe; box-shadow:inset 0 -5px 0 #2563eb; } .mot.v{ background:#fde2e4; box-shadow:inset 0 0 0 3px #d7263d; border-radius:50%; } .mot.gv{ background:#e6f4ea; box-shadow:inset 0 -5px 0 #1f6b44; } .mot.cc{ background:#f3f4f6; color:#56667e; }
+.groupes{ display:flex; justify-content:center; gap:16px; flex-wrap:wrap; font:800 18px Nunito; } .groupes b{ padding:2px 10px; border-radius:8px; }
+.lettres{ display:flex; justify-content:center; gap:4px; flex-wrap:wrap; }
+.lettres button{ width:clamp(46px, 9vw, 64px); height:clamp(64px, 12vw, 84px); border:3px solid #6f7fd0; border-radius:14px; background:#fff; font:800 clamp(30px, 6vw, 44px) 'Baloo 2'; color:#1c2340; cursor:pointer; }
+.lettres button.term{ background:#d7263d; color:#fff; border-color:#9b1428; } .lettres button.rad{ background:#dbe4ff; }
+.cad{ text-align:center; font:800 clamp(22px, 4.6vw, 30px) Nunito; margin:10px 0; } .cad .trou{ display:inline-block; min-width:140px; border-bottom:4px dashed #d7263d; color:#d7263d; }
+.nuit{ background:linear-gradient(#1b2459, #3b4aa0); border-radius:22px; min-height:220px; padding:12px; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; color:#fff; }
+.nuit .lune{ font-size:60px; line-height:1; } .nuit .ciel{ display:flex; flex-wrap:wrap; justify-content:center; gap:2px; width:150px; margin:8px 0; font-size:24px; min-height:60px; } .nuit .cpt{ font-weight:800; text-align:center; }
+@media (max-width:760px){ .nuit{ min-height:0; flex-direction:row; justify-content:space-between; gap:10px; } .nuit .lune{ font-size:40px; } .nuit .ciel{ width:auto; flex:1; justify-content:flex-start; min-height:0; } }
+.regle{ border:2px solid #b8c2cf; border-radius:18px; padding:12px 16px; font-size:20px; font-weight:800; line-height:1.5; text-align:center; max-width:680px; margin:10px auto; background:#fff; }
+
+
+:root{ --vert:#2f3b8f; --ciel:#5aaedc; --or:#f2c230; --rouge:#d7263d; --bleu:#1d4f7a; --encre:#1c2340; --sable:#f6e7c8; }
+*{ box-sizing:border-box; }
+body{ margin:0; font-family:Nunito, system-ui, sans-serif; color:var(--encre); background:linear-gradient(#dfe3fb, #fbf6ea 60%) fixed; min-height:100vh; }
+.wrap{ max-width:1040px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px 40px; }
+.haut{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill{ display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:0 16px; border-radius:999px; border:0; background:#fff; box-shadow:0 4px 0 #0002; color:var(--vert); font:800 16px Nunito, sans-serif; text-decoration:none; cursor:pointer; }
+.esp{ flex:1; }
+h1{ font-family:'Baloo 2', sans-serif; font-size:clamp(34px, 7vw, 56px); line-height:1; margin:14px 0 2px; color:var(--vert); display:flex; align-items:center; gap:12px; }
+h1 .ar{ font-size:.6em; color:#7a5a00; }
+.sous{ margin:0 0 14px; color:#46566e; font-size:17px; }
+.onglets{ display:flex; gap:10px; margin:6px 0 16px; flex-wrap:wrap; }
+.onglets button{ flex:1 1 200px; min-height:64px; border-radius:20px; border:3px solid transparent; background:#fff; box-shadow:0 5px 0 #0002; font:800 20px 'Baloo 2', sans-serif; color:var(--vert); cursor:pointer; }
+.onglets button.on{ border-color:var(--or); background:#fffbea; }
+.carte{ background:#fff; border-radius:26px; box-shadow:0 8px 0 #2f3b8f22; padding:22px 18px 18px; position:relative; overflow:hidden; }
+.carte::before{ content:''; position:absolute; inset:0 0 auto 0; height:10px; background:repeating-linear-gradient(90deg, #1f6b44 0 18px, #f2c230 18px 36px, #5aaedc 36px 54px, #fff 54px 60px); }
+[hidden]{ display:none !important; }
+.gros{ min-height:60px; padding:0 22px; border:0; border-radius:18px; font:800 19px Nunito, sans-serif; cursor:pointer; box-shadow:0 5px 0 #0003; color:#fff; background:var(--vert); }
+.gros.or{ background:var(--or); color:#2a1f05; } .gros.bleu{ background:var(--bleu); } .gros.blanc{ background:#fff; color:var(--vert); } .gros.rouge{ background:var(--rouge); }
+.gros:disabled{ opacity:.45; cursor:default; }
+.actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; justify-content:center; }
+/* la leçon */
+.diapo{ min-height:380px; }
+.diapo h2{ font-family:'Baloo 2', sans-serif; color:var(--vert); margin:4px 0 10px; font-size:clamp(24px, 4vw, 32px); }
+.fleche{ margin:10px 0; font-size:19px; line-height:1.45; } .fleche b{ color:var(--rouge); }
+.etape{ border-radius:14px; padding:4px 8px; transition:background .3s; }
+.etape.lit{ background:#fffbea; box-shadow:inset 4px 0 0 var(--or); }
+.deux{ display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:700px){ .deux{ grid-template-columns:1fr; } }
+.nav{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap; }
+.points{ display:flex; gap:8px; } .points i{ width:14px; height:14px; border-radius:50%; background:#d6daf0; } .points i.on{ background:var(--vert); }
+/* le jeu */
+.niveaux{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; }
+.niveau{ text-align:left; border:0; border-radius:22px; padding:16px; background:#f4f5fc; box-shadow:0 6px 0 #2f3b8f22; cursor:pointer; font:inherit; color:inherit; min-height:130px; }
+.niveau b{ display:block; font:800 22px 'Baloo 2', sans-serif; color:var(--vert); }
+.niveau .et{ color:#e0a100; font-size:24px; letter-spacing:2px; }
+.niveau.ferme{ opacity:.5; cursor:default; }
+.partie{ display:grid; grid-template-columns:1fr 180px; gap:16px; align-items:start; }
+@media (max-width:760px){ .partie{ grid-template-columns:1fr; } }
+.enonce{ background:#eef0fb; border-radius:16px; padding:12px 16px; font-size:20px; font-weight:800; line-height:1.45; }
+.prog{ height:12px; border-radius:99px; background:#e4e6f5; overflow:hidden; margin:4px 0 10px; } .prog i{ display:block; height:100%; background:var(--or); transition:width .4s; }
+.question{ font:800 21px Nunito, sans-serif; color:var(--vert); margin:14px 0 8px; text-align:center; }
+.suite{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; font:800 clamp(24px, 5vw, 34px) 'Baloo 2'; margin:8px 0; }
+.suite span{ background:#f4f8fc; border-radius:14px; padding:2px 14px; } .suite span.q{ color:var(--rouge); border:3px dashed var(--rouge); background:#fff; } .suite i{ color:#8a96a6; font-style:normal; font-size:.7em; }
+.rep{ min-width:150px; min-height:64px; border-radius:16px; border:3px solid var(--ciel); display:inline-grid; place-items:center; padding:0 10px; background:#fff; font:800 clamp(30px, 6vw, 44px) 'Baloo 2'; color:var(--vert); }
+.ligne-rep{ display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; font:800 clamp(28px, 6vw, 42px) 'Baloo 2'; }
+.pave{ display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; margin-top:10px; max-width:520px; margin-inline:auto; }
+.pave button{ min-height:58px; border-radius:14px; border:0; background:#eef0fb; font:800 26px 'Baloo 2', sans-serif; color:var(--vert); box-shadow:0 4px 0 #2f3b8f22; cursor:pointer; }
+.pave button.ok{ background:var(--vert); color:#fff; grid-column:span 2; font-size:20px; }
+.choix{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.choix .gros{ flex:1 1 200px; min-height:72px; font-size:21px; }
+.faux{ background:#f3d5d9 !important; color:#9b1428 !important; text-decoration:line-through; }
+.chiffres{ display:flex; gap:10px; justify-content:center; }
+.chiffres button{ width:clamp(64px, 14vw, 92px); height:clamp(84px, 18vw, 116px); border-radius:18px; border:3px solid var(--vert); background:#fff; font:800 clamp(44px, 9vw, 64px) 'Baloo 2'; color:var(--encre); cursor:pointer; box-shadow:0 5px 0 #0002; }
+.attente button:not(#quitte):not(#relis){ pointer-events:none; opacity:.55; }
+.aide{ margin-top:10px; background:#fff4f4; border-radius:14px; padding:10px 14px; color:#9b1428; font-weight:800; font-size:18px; }
+.expl{ margin-top:10px; background:#eef6fd; border-radius:14px; padding:10px 14px; color:var(--bleu); font-weight:800; font-size:18px; }
+.bravo{ margin-top:10px; background:#e9f8ef; border-radius:14px; padding:10px 14px; color:var(--vert); font-weight:800; font-size:19px; text-align:center; }
+.voler{ position:fixed; z-index:40; transition:transform .9s cubic-bezier(.3,.7,.3,1); pointer-events:none; }
+.fin{ text-align:center; } .fin .et{ font-size:56px; color:#e0a100; letter-spacing:6px; }
+.toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--vert); color:#fff; padding:14px 20px; border-radius:16px; font-weight:800; font-size:18px; box-shadow:0 8px 24px #0004; z-index:50; }
+@media (prefers-reduced-motion:reduce){ .pl.neuve, .pl.part, .change, .voler{ animation:none; transition:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="haut"><a class="pill" href="./">← Mon espace</a><span class="esp"></span><span class="pill" id="tickets">🎟️ 0</span><button class="pill" id="voix" aria-pressed="true">🔊 Voix</button></div>
+  <h1>😴 Noum <span class="ar" lang="ar">نوم</span></h1>
+  <p class="sous">Le verbe en <b>pyjama</b> (l'infinitif), le <b>groupe sujet</b> et le <b>groupe verbal</b>.</p>
+  <div class="onglets"><button id="o-lecon" class="on">📘 La leçon</button><button id="o-jeu">🌙 Le jeu de Noum</button></div>
+  <section class="carte" id="z-lecon"><div class="diapo" id="diapo"></div>
+    <div class="nav"><button class="gros blanc" id="prec">← Avant</button><div class="points" id="points"></div><button class="gros blanc" id="rejoue">🔊 Réécouter</button><button class="gros or" id="suiv">Suivant →</button></div></section>
+  <section class="carte" id="z-jeu" hidden><div id="jeu"></div></section>
+</div>
+<script src="../famille.js"></script>
+<script type="module" src="noum/noum.js"></script>
+</body></html>
