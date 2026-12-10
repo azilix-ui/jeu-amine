@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="theme-color" content="#1f6b44">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<title>Mia · ajouter ou retrancher 100</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%90%AA%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@600;800&display=swap">
+<style>
+/* « Mia » (10/12, demande du papa) pour Salma (CE2), d'après la leçon CM 3 de sa classe : « Ajouter 100 ou retrancher 100 ».
+   « 100 c'est 1 centaine. Pour ajouter 100 à un nombre, j'ajoute 1 à son chiffre des centaines. Je ne touche pas au reste. »
+   La leçon racontée (les ovales et la flèche « +1c » de la fiche, le tableau des centaines, les plaques de 100), puis le jeu
+   en 4 niveaux : chaque bonne réponse charge un sac de 100 dattes sur Mia, le chameau. Code : mia/regles.js (sans dessin, testé :
+   docs/mia/test-regles.mjs) et mia/mia.js. Suivi : cours « salma-mia » ; tickets 🎟️ pour Serpent Légendes. */
+:root{ --vert:#1f6b44; --ciel:#5aaedc; --or:#f2c230; --rouge:#d7263d; --bleu:#1d4f7a; --encre:#1c2340; --sable:#f6e7c8; }
+*{ box-sizing:border-box; }
+body{ margin:0; font-family:Nunito, system-ui, sans-serif; color:var(--encre); background:linear-gradient(#dff3fb, #fbf3e2 60%) fixed; min-height:100vh; }
+.wrap{ max-width:1040px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px 40px; }
+.haut{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+.pill{ display:inline-flex; align-items:center; gap:6px; min-height:48px; padding:0 16px; border-radius:999px; border:0; background:#fff; box-shadow:0 4px 0 #0002; color:var(--vert); font:800 16px Nunito, sans-serif; text-decoration:none; cursor:pointer; }
+.esp{ flex:1; }
+h1{ font-family:'Baloo 2', sans-serif; font-size:clamp(34px, 7vw, 56px); line-height:1; margin:14px 0 2px; color:var(--vert); display:flex; align-items:center; gap:12px; }
+h1 .ar{ font-size:.6em; color:#7a5a00; }
+.sous{ margin:0 0 14px; color:#46566e; font-size:17px; }
+.onglets{ display:flex; gap:10px; margin:6px 0 16px; flex-wrap:wrap; }
+.onglets button{ flex:1 1 200px; min-height:64px; border-radius:20px; border:3px solid transparent; background:#fff; box-shadow:0 5px 0 #0002; font:800 20px 'Baloo 2', sans-serif; color:var(--vert); cursor:pointer; }
+.onglets button.on{ border-color:var(--or); background:#fffbea; }
+.carte{ background:#fff; border-radius:26px; box-shadow:0 8px 0 #1f6b4422; padding:22px 18px 18px; position:relative; overflow:hidden; }
+.carte::before{ content:''; position:absolute; inset:0 0 auto 0; height:10px; background:repeating-linear-gradient(90deg, #1f6b44 0 18px, #f2c230 18px 36px, #5aaedc 36px 54px, #fff 54px 60px); }
+[hidden]{ display:none !important; }
+.gros{ min-height:60px; padding:0 22px; border:0; border-radius:18px; font:800 19px Nunito, sans-serif; cursor:pointer; box-shadow:0 5px 0 #0003; color:#fff; background:var(--vert); }
+.gros.or{ background:var(--or); color:#2a1f05; } .gros.bleu{ background:var(--bleu); } .gros.blanc{ background:#fff; color:var(--vert); } .gros.rouge{ background:var(--rouge); }
+.gros:disabled{ opacity:.45; cursor:default; }
+.actions{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; justify-content:center; }
+/* la fiche : les deux ovales et la flèche « +1c » */
+.fiche{ display:grid; grid-template-columns:var(--w) auto var(--w); --w:clamp(118px, 22vw, 170px); align-items:center; justify-content:center; column-gap:12px; margin:34px auto 4px; font:800 clamp(30px, 6vw, 46px) 'Baloo 2', sans-serif; color:var(--encre); }
+.fiche .arc{ grid-column:1 / 4; grid-row:1; height:50px; margin:0 calc(var(--w) / 2) -6px; border:3px solid #8a96a6; border-bottom:0; border-radius:60px 60px 0 0; position:relative; }
+.fiche .arc b{ position:absolute; left:50%; top:-26px; transform:translateX(-50%); background:#fff; border:2px solid #b8c2cf; border-radius:8px; padding:0 12px; font:800 26px 'Baloo 2'; color:#56667e; white-space:nowrap; }
+.fiche .arc.lit b{ color:#fff; background:var(--vert); border-color:var(--vert); } .fiche .arc.lit.moins b{ background:var(--rouge); border-color:var(--rouge); }
+.fiche .ov{ grid-row:2; border:3px solid #56667e; border-radius:50%; min-height:1.75em; display:grid; place-items:center; background:#fff; white-space:nowrap; }
+.fiche .op{ grid-row:2; white-space:nowrap; }
+.fiche .q{ color:var(--rouge); border-style:dashed; }
+.c{ border-radius:8px; padding:0 2px; transition:background .3s, color .3s; }
+.c.lit{ background:var(--or); color:#2a1f05; box-shadow:0 0 0 3px #f2c23055; }
+.regle{ border:2px solid #b8c2cf; border-radius:18px; padding:12px 16px; font-size:20px; font-weight:800; line-height:1.5; text-align:center; max-width:640px; margin:10px auto; }
+/* le tableau des centaines */
+.tab{ border-collapse:separate; border-spacing:4px; margin:10px auto; font:800 34px 'Baloo 2', sans-serif; }
+.tab th{ font:800 15px Nunito, sans-serif; padding:4px 12px; border-radius:10px; color:#fff; }
+.tab th.m{ background:#8b5cf6; } .tab th.cc{ background:var(--vert); } .tab th.d{ background:var(--ciel); } .tab th.u{ background:#f28c28; }
+.tab td{ background:#f4f8fc; border-radius:12px; text-align:center; min-width:62px; padding:2px 8px; transition:background .3s; }
+.tab td.lit{ background:var(--or); }
+.change{ display:inline-block; animation:tourne .6s both; } @keyframes tourne{ from{ transform:rotateX(90deg); opacity:0; } }
+/* les plaques de 100, barres de 10, cubes de 1 */
+.plaques{ display:flex; flex-wrap:wrap; gap:6px; align-items:flex-end; justify-content:center; margin:10px 0; min-height:60px; }
+.pl{ width:52px; height:52px; border:2px solid #155234; border-radius:4px; background-color:#5fbf8a; background-image:repeating-linear-gradient(0deg, transparent 0 4.8px, #15523466 4.8px 5.2px), repeating-linear-gradient(90deg, transparent 0 4.8px, #15523466 4.8px 5.2px); }
+.pl.neuve{ background-color:var(--or); border-color:#9a7400; animation:arrive .8s both; }
+.pl.part{ background-color:#f3c3ca; border-color:var(--rouge); opacity:.5; animation:part 1s both; }
+@keyframes arrive{ from{ transform:translateY(-60px) scale(.4); opacity:0; } } @keyframes part{ to{ transform:translateY(-40px) rotate(-12deg); opacity:.25; } }
+.ba{ width:8px; height:52px; border:1.5px solid #1d5e86; border-radius:2px; background:#8fd0f2; background-image:repeating-linear-gradient(0deg, transparent 0 4.8px, #1d5e8666 4.8px 5.2px); }
+.un{ width:8px; height:8px; border:1.5px solid #a65a08; border-radius:2px; background:#ffb15c; }
+.legende{ text-align:center; color:#46566e; font-weight:800; }
+/* la leçon */
+.diapo{ min-height:380px; }
+.diapo h2{ font-family:'Baloo 2', sans-serif; color:var(--vert); margin:4px 0 10px; font-size:clamp(24px, 4vw, 32px); }
+.fleche{ margin:10px 0; font-size:19px; line-height:1.45; } .fleche b{ color:var(--rouge); }
+.etape{ border-radius:14px; padding:4px 8px; transition:background .3s; }
+.etape.lit{ background:#fffbea; box-shadow:inset 4px 0 0 var(--or); }
+.deux{ display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:700px){ .deux{ grid-template-columns:1fr; } }
+.nav{ display:flex; justify-content:space-between; align-items:center; gap:10px; margin-top:16px; flex-wrap:wrap; }
+.points{ display:flex; gap:8px; } .points i{ width:14px; height:14px; border-radius:50%; background:#cfe5d8; } .points i.on{ background:var(--vert); }
+/* le jeu */
+.niveaux{ display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:14px; }
+.niveau{ text-align:left; border:0; border-radius:22px; padding:16px; background:#f4faf6; box-shadow:0 6px 0 #1f6b4422; cursor:pointer; font:inherit; color:inherit; min-height:130px; }
+.niveau b{ display:block; font:800 22px 'Baloo 2', sans-serif; color:var(--vert); }
+.niveau .et{ color:#e0a100; font-size:24px; letter-spacing:2px; }
+.niveau.ferme{ opacity:.5; cursor:default; }
+.partie{ display:grid; grid-template-columns:1fr 180px; gap:16px; align-items:start; }
+@media (max-width:760px){ .partie{ grid-template-columns:1fr; } }
+.chameau{ background:linear-gradient(#bfe3f7, #f6e2b6 70%); border-radius:22px; min-height:220px; padding:10px; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; }
+.chameau .mia{ font-size:72px; line-height:1; }
+.chameau .sacs{ display:flex; flex-wrap:wrap-reverse; justify-content:center; gap:3px; width:150px; }
+.sac{ display:inline-grid; place-items:center; width:42px; height:34px; border-radius:12px 12px 8px 8px; background:#b9844a; border:2px solid #7a5025; color:#fff3d6; font:800 14px 'Baloo 2'; box-shadow:inset 0 -5px 0 #0002; }
+.chameau .cpt{ font-weight:800; color:var(--vert); margin-top:6px; text-align:center; }
+@media (max-width:760px){ .chameau{ min-height:0; flex-direction:row; justify-content:space-between; gap:10px; } .chameau .mia{ font-size:44px; } .chameau .sacs{ width:auto; flex:1; justify-content:flex-start; } }
+.enonce{ background:#eef8f2; border-radius:16px; padding:12px 16px; font-size:20px; font-weight:800; line-height:1.45; }
+.prog{ height:12px; border-radius:99px; background:#e3efe8; overflow:hidden; margin:4px 0 10px; } .prog i{ display:block; height:100%; background:var(--or); transition:width .4s; }
+.question{ font:800 21px Nunito, sans-serif; color:var(--vert); margin:14px 0 8px; text-align:center; }
+.suite{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; align-items:center; font:800 clamp(24px, 5vw, 34px) 'Baloo 2'; margin:8px 0; }
+.suite span{ background:#f4f8fc; border-radius:14px; padding:2px 14px; } .suite span.q{ color:var(--rouge); border:3px dashed var(--rouge); background:#fff; } .suite i{ color:#8a96a6; font-style:normal; font-size:.7em; }
+.rep{ min-width:150px; min-height:64px; border-radius:16px; border:3px solid var(--ciel); display:inline-grid; place-items:center; padding:0 10px; background:#fff; font:800 clamp(30px, 6vw, 44px) 'Baloo 2'; color:var(--vert); }
+.ligne-rep{ display:flex; justify-content:center; align-items:center; gap:10px; flex-wrap:wrap; font:800 clamp(28px, 6vw, 42px) 'Baloo 2'; }
+.pave{ display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; margin-top:10px; max-width:520px; margin-inline:auto; }
+.pave button{ min-height:58px; border-radius:14px; border:0; background:#eef6f1; font:800 26px 'Baloo 2', sans-serif; color:var(--vert); box-shadow:0 4px 0 #1f6b4422; cursor:pointer; }
+.pave button.ok{ background:var(--vert); color:#fff; grid-column:span 2; font-size:20px; }
+.choix{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; }
+.choix .gros{ flex:1 1 200px; min-height:72px; font-size:21px; }
+.faux{ background:#f3d5d9 !important; color:#9b1428 !important; text-decoration:line-through; }
+.chiffres{ display:flex; gap:10px; justify-content:center; }
+.chiffres button{ width:clamp(64px, 14vw, 92px); height:clamp(84px, 18vw, 116px); border-radius:18px; border:3px solid var(--vert); background:#fff; font:800 clamp(44px, 9vw, 64px) 'Baloo 2'; color:var(--encre); cursor:pointer; box-shadow:0 5px 0 #0002; }
+.attente button:not(#quitte):not(#relis){ pointer-events:none; opacity:.55; }
+.aide{ margin-top:10px; background:#fff4f4; border-radius:14px; padding:10px 14px; color:#9b1428; font-weight:800; font-size:18px; }
+.expl{ margin-top:10px; background:#eef6fd; border-radius:14px; padding:10px 14px; color:var(--bleu); font-weight:800; font-size:18px; }
+.bravo{ margin-top:10px; background:#e9f8ef; border-radius:14px; padding:10px 14px; color:var(--vert); font-weight:800; font-size:19px; text-align:center; }
+.voler{ position:fixed; z-index:40; transition:transform .9s cubic-bezier(.3,.7,.3,1); pointer-events:none; }
+.fin{ text-align:center; } .fin .et{ font-size:56px; color:#e0a100; letter-spacing:6px; }
+.toast{ position:fixed; left:50%; bottom:24px; transform:translateX(-50%); background:var(--vert); color:#fff; padding:14px 20px; border-radius:16px; font-weight:800; font-size:18px; box-shadow:0 8px 24px #0004; z-index:50; }
+@media (prefers-reduced-motion:reduce){ .pl.neuve, .pl.part, .change, .voler{ animation:none; transition:none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="haut"><a class="pill" href="./">← Mon espace</a><span class="esp"></span><span class="pill" id="tickets">🎟️ 0</span><button class="pill" id="voix" aria-pressed="true">🔊 Voix</button></div>
+  <h1>🐪 Mia <span class="ar" lang="ar">مية</span></h1>
+  <p class="sous">Ajouter <b>100</b> ou retrancher <b>100</b> : 100, c'est <b>1 centaine</b> !</p>
+  <div class="onglets"><button id="o-lecon" class="on">📘 La leçon</button><button id="o-jeu">🐪 Le jeu de Mia</button></div>
+  <section class="carte" id="z-lecon"><div class="diapo" id="diapo"></div>
+    <div class="nav"><button class="gros blanc" id="prec">← Avant</button><div class="points" id="points"></div><button class="gros blanc" id="rejoue">🔊 Réécouter</button><button class="gros or" id="suiv">Suivant →</button></div></section>
+  <section class="carte" id="z-jeu" hidden><div id="jeu"></div></section>
+</div>
+<script src="../famille.js"></script>
+<script type="module" src="mia/mia.js"></script>
+</body></html>
