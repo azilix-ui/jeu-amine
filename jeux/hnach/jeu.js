@@ -20,9 +20,16 @@ export const ACC = {
   noeud:{ n:3, t:'Nœud', src:IMG + 'a_noeud.webp' }, casquette:{ n:4, t:'Casquette', src:IMG + 'a_casquette.webp' }, paille:{ n:5, t:'Chapeau de paille', src:MAISON + 'c_paille.webp' },
   bonnet:{ n:0, noel:true, t:'Bonnet de Noël', src:IMG + 'a_bonnet.webp' }, couronne:{ n:8, t:'Couronne', src:IMG + 'a_couronne.webp' },
 };
-export const THEMES = { medina:{ n:'🌙 La médina la nuit', bord:'#3fa7ff' }, tozeur:{ n:'🌴 L\'oasis de Tozeur', bord:'#7bd84a' }, sahara:{ n:'✨ Le ciel du Sahara', bord:'#b15cff' } };
+export const THEMES = { noel:{ n:'🎄 La médina sous la neige', bord:'#ff5a5a', noel:true }, medina:{ n:'🌙 La médina la nuit', bord:'#3fa7ff' }, tozeur:{ n:'🌴 L\'oasis de Tozeur', bord:'#7bd84a' }, sahara:{ n:'✨ Le ciel du Sahara', bord:'#b15cff' } };
 const FAM = { essil:'Essil', salma:'Salma', amine:'Amine', anis:'Anis', imen:'Imen', nour:'Nour', yasmine:'Yasmine', fares:'Farès' };
-const noelSaison = () => { const d = new Date(), m = d.getMonth(); return m === 11 || (m === 0 && d.getDate() <= 6); };
+const noelSaison = () => { const d = new Date(), m = d.getMonth(); return /[?&]noel=1/.test(location.search) || (!/[?&]noel=0/.test(location.search) && (m === 11 || (m === 0 && d.getDate() <= 6))); };
+/* 10/12 : Hnach à Noël (du 1er décembre au 6 janvier) : l'arène « La médina sous la neige » (sol ComfyUI sol_noel), la neige qui tombe,
+   une guirlande qui clignote sur le bord, des sapins dehors, les grelots, et les bonus déguisés (sucres d'orge, cadeau). */
+const estNoel = () => G && G.theme === 'noel';
+const NOEL_IMG = { bonbons:MAISON + 'sucres_orge.webp', pasteque:MAISON + 'pile_cadeaux.webp' }, NOEL_NOM = { bonbons:['Les sucres d’orge', '🍭'], pasteque:['Le paquet cadeau', '🎁'] };
+const imgBonus = k => IM[(estNoel() && NOEL_IMG[k]) || IMG + 'b_' + k + '.webp'];
+const SAPINS = [MAISON + 'sapin_blanc.webp', MAISON + 'sapin_petit.webp'];
+if(noelSaison()) document.body.classList.add('noel');
 const BOTS = ['Am Salah', 'Khalti Fatma', 'Hédi', 'Leïla', 'Béchir', 'Rim', 'Moncef', 'Zohra', 'Taher', 'Fella', 'Slim', 'Najet', 'Habib', 'Sonia', 'Kamel', 'Hela',
   'Ridha', 'Mongia', 'Lotfi', 'Wafa', 'Chokri', 'Samia', 'Fethi', 'Dorra', 'Nabil', 'Aziza', 'Mourad', 'Jamila', 'Sami', 'Nadia'];
 const CHAPEAUX = ['🎩', '👒', '🧢', '👑', '🎓', '🤠', '🪖', '⛑️', '🎀', '🌼'];
@@ -62,14 +69,14 @@ let sonOn = store.get('hnach-son', true);
 function ton(f, d, type = 'sine', v = .1, f2 = 0, t0 = 0){ if(!sonOn) return; const a = ac(); if(!a) return; const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .05); }
 const BRUIT = {}; let sonsCharges = false;
 const SONS = new URL('../sons/', import.meta.url).href, HOUMA = new URL('../houma/son.php', import.meta.url).href;
-function chargeSon(k, url){ const a = ac(); if(!a) return; fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => a.decodeAudioData(b, ok, ko))).then(buf => { BRUIT[k] = buf; if(k === 'amb' && G && !G.W.fini) ambiance(true); }).catch(() => {}); }
+function chargeSon(k, url){ const a = ac(); if(!a) return; fetch(url).then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => new Promise((ok, ko) => { const p = a.decodeAudioData(b, ok, ko); if(p && p.catch) p.catch(() => {}); })).then(buf => { BRUIT[k] = buf; if(k === 'amb' && G && !G.W.fini) ambiance(true); }).catch(() => {}); }
 function sons(){ if(sonsCharges) return; sonsCharges = true;
   chargeSon('miam', SONS + 'jasmin-piece.mp3'); chargeSon('gros', SONS + 'jasmin-gemme.mp3'); chargeSon('tombe', SONS + 'jasmin-ecrase.mp3'); chargeSon('perdu', SONS + 'jasmin-chute.mp3');
   chargeSon('victoire', SONS + 'jasmin-victoire.mp3'); chargeSon('bonus', SONS + 'jasmin-bonus.mp3'); chargeSon('nait', SONS + 'jasmin-portail.mp3'); chargeSon('boost', SONS + 'jasmin-saut.mp3');
-  for(const [k, n] of [['aimant', 'aimant1'], ['feux', 'feux1'], ['hoho', 'hoho1'], ['gel', 'gel1'], ['ballon', 'ballon1'], ['pouet', 'pouet1'], ['vent', 'vent1'], ['gobe', 'gobe1'], ['amb', 'hnachamb1']]) chargeSon(k, HOUMA + '?n=' + n); }
+  for(const [k, n] of [['aimant', 'aimant1'], ['feux', 'feux1'], ['hoho', 'hoho1'], ['gel', 'gel1'], ['ballon', 'ballon1'], ['pouet', 'pouet1'], ['vent', 'vent1'], ['gobe', 'gobe1'], ['amb', 'hnachamb1'], ['ambNoel', 'noelzar1'], ['grelot', 'grelot1']]) chargeSon(k, HOUMA + '?n=' + n); }
 let ambS = null;
-function ambiance(on){ const a = AC; if(ambS){ try{ ambS.stop(); }catch(e){} ambS = null; } if(!on || !sonOn || !a || !BRUIT.amb) return;
-  ambS = a.createBufferSource(); const g = a.createGain(); g.gain.value = .16; ambS.buffer = BRUIT.amb; ambS.loop = true; ambS.connect(g); g.connect(a.destination); ambS.start(); }
+function ambiance(on){ const a = AC; if(ambS){ try{ ambS.stop(); }catch(e){} ambS = null; } const B = estNoel() && BRUIT.ambNoel ? BRUIT.ambNoel : BRUIT.amb; if(!on || !sonOn || !a || !B) return;
+  ambS = a.createBufferSource(); const g = a.createGain(); g.gain.value = .16; ambS.buffer = B; ambS.loop = true; ambS.connect(g); g.connect(a.destination); ambS.start(); }
 addEventListener('pointerdown', () => { const a = ac(); if(!a) return; try{ const b = a.createBuffer(1, 1, 22050), s = a.createBufferSource(); s.buffer = b; s.connect(a.destination); s.start(); }catch(e){} }, true);
 function bruit(k, v = .8, vit = 1, max = 3){ if(!sonOn) return true; const a = ac(), b = BRUIT[k]; if(!a || !b) return false; const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime, m = Math.min(b.duration / vit, max);
   g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + Math.max(0, m - .2)); g.gain.linearRampToValueAtTime(0, t + m); s.buffer = b; s.playbackRate.value = vit; s.connect(g); g.connect(a.destination); s.start(t); s.stop(t + m + .05); return true; }
@@ -160,7 +167,9 @@ function menu(){
   $('who').innerHTML = joueur ? `<img src="${AV}${joueur.toLowerCase()}.webp" alt="" onerror="this.remove()">${esc(joueur)}` : 'Qui joue ?';
   $('niveau').innerHTML = joueur ? `<b>Niveau ${s.niveau}</b><div class="barre"><i style="width:${Math.min(100, s.xp / xpNiveau(s.niveau) * 100)}%"></i></div><small>${s.xp} / ${xpNiveau(s.niveau)} XP</small>` : '';
   document.querySelectorAll('.mode').forEach(b => b.classList.toggle('on', b.dataset.m === mode));
-  $('themes').innerHTML = Object.entries(THEMES).map(([k, t]) => `<button class="pill${s.theme === k ? ' on' : ''}" data-th="${k}">${t.n}</button>`).join('');
+  if(joueur && noelSaison() && !s.noelVu){ s.noelVu = 1; s.theme = 'noel'; sauve(); }
+  if(s.theme === 'noel' && !noelSaison()) s.theme = 'medina';
+  $('themes').innerHTML = Object.entries(THEMES).filter(([k, t]) => !t.noel || noelSaison()).map(([k, t]) => `<button class="pill${s.theme === k ? ' on' : ''}" data-th="${k}">${t.n}</button>`).join('');
   if(joueur){ missions();
     $('missions').innerHTML = s.mis.l.map(id => { const m = POOL.find(x => x[0] === id), v = Math.min(m[3], s.mis.p[id] || 0), ok = s.mis.ok.includes(id);
       return `<li class="${ok ? 'ok' : ''}"><span class="e">${m[1]}</span><span>${esc(m[2])}<div class="barre"><i style="width:${v / m[3] * 100}%"></i></div></span><b>${ok ? '✅ +40 XP' : Math.floor(v) + ' / ' + m[3]}</b></li>`; }).join('');
@@ -236,7 +245,7 @@ function nouvellePartie(){
   montre('-'); document.body.classList.add('jeu'); document.body.dataset.mode = mode; $('modal').classList.remove('on');
   $('aide').style.opacity = 1; setTimeout(() => { $('aide').style.opacity = 0; }, 6000);
   G.cam.x = G.moi.x; G.cam.y = G.moi.y; last = performance.now(); SON.nait(); dit('go', '', true);
-  const th = sv ? sv.theme : 'medina'; G.sol = charge(IMG + 'sol_' + th + '.webp'); G.bord = THEMES[th].bord; G.motifSol = null;
+  const th = sv && THEMES[sv.theme] && (!THEMES[sv.theme].noel || noelSaison()) ? sv.theme : 'medina'; G.theme = th; G.sol = charge(IMG + 'sol_' + th + '.webp'); G.bord = THEMES[th].bord; G.motifSol = null; if(th === 'noel'){ Object.values(NOEL_IMG).concat(SAPINS).forEach(charge); G.neige = []; } if(ambS) ambiance(true);
   if(sv){ sv.parties++; sauve(); }
   if(!raf) raf = requestAnimationFrame(boucle);
 }
@@ -263,7 +272,7 @@ function partieEnLigne(c){
   W_.events.length = 0;
   montre('-'); document.body.classList.add('jeu'); document.body.dataset.mode = c.mode; $('modal').classList.remove('on');
   G.cam.x = G.moi.x; G.cam.y = G.moi.y; last = performance.now();
-  const th = sv ? sv.theme : 'medina'; G.sol = charge(IMG + 'sol_' + th + '.webp'); G.bord = THEMES[th].bord; G.motifSol = null;
+  const th = sv && THEMES[sv.theme] && (!THEMES[sv.theme].noel || noelSaison()) ? sv.theme : 'medina'; G.theme = th; G.sol = charge(IMG + 'sol_' + th + '.webp'); G.bord = THEMES[th].bord; G.motifSol = null; if(th === 'noel'){ Object.values(NOEL_IMG).concat(SAPINS).forEach(charge); G.neige = []; } if(ambS) ambiance(true);
   message('3… 2… 1…', 2000); setTimeout(() => { if(G && G.net){ message('C\'est parti ! 🐍', 1600); SON.nait(); dit('go', '', true); } }, 2200);
   if(sv){ sv.parties++; sauve(); }
   if(!raf) raf = requestAnimationFrame(boucle);
@@ -323,7 +332,7 @@ function evenements(){
         else { dit('perdu', '', true); setTimeout(() => fin(pq), 1300); } } }
     else if(e.k === 'mange' && e.s === moi){ G.st.perles++; SON.miam(e.v >= 3); }
     else if(e.k === 'bonus'){ const B = BONUS[e.b];
-      if(e.s === moi){ G.st.bonus++; G.st['b_' + e.b] = 1; SON.bonus(e.b); message(B.e + ' ' + B.n + ' ! ' + aideBonus(e.b), 2600); dit('bonus', B.n, true, BONUS_AR[e.b]); G.fx.push({ k:'eclat', x:moi.x, y:moi.y, t:0, e:B.e }); }
+      if(e.s === moi){ G.st.bonus++; G.st['b_' + e.b] = 1; SON.bonus(e.b); const NN = estNoel() && NOEL_NOM[e.b]; message((NN ? NN[1] + ' ' + NN[0] : B.e + ' ' + B.n) + ' ! ' + aideBonus(e.b), 2600); if(NN) bruit('grelot', .5); dit('bonus', B.n, true, BONUS_AR[e.b]); G.fx.push({ k:'eclat', x:moi.x, y:moi.y, t:0, e:B.e }); }
       else if(e.s.bot && Math.random() < .5) bulle(e.s, e.b === 'pasteque' ? 'Miam, la pastèque !' : 'Des bonbons !', e.s.x, e.s.y); }
     else if(e.k === 'bouclier' && e.s === moi){ message('🛡️ Le bouclier t\'a sauvé !', 2200); SON.bonus('bouclier'); }
     else if(e.k === 'encercle'){ G.fx.push({ k:'lasso', pts:e.boucle, t:0, c:e.s.skin.c[0] }); if(e.s === moi) SON.bonus('chameau'); }
@@ -404,6 +413,7 @@ function dessine(dt){
   ctx.restore();
   // le bord : une ligne lumineuse ; dehors, la nuit (ou la tempête de sable)
   ctx.lineWidth = 14; ctx.strokeStyle = W_.zone && W_.R < W_.R0 ? '#ffb347' : G.bord; ctx.globalAlpha = .55 + Math.sin(W_.t * 3) * .15; ctx.beginPath(); ctx.arc(0, 0, W_.R, 0, 6.2832); ctx.stroke(); ctx.globalAlpha = 1;
+  if(estNoel()) decorNoel(W_, vx0, vy0, vx1, vy1);
   if(W_.zone && W_.R < W_.R0 - 1){ ctx.save(); ctx.beginPath(); ctx.rect(vx0, vy0, vx1 - vx0, vy1 - vy0); ctx.arc(0, 0, W_.R, 0, 6.2832, true); ctx.fillStyle = 'rgba(214,150,70,.55)'; ctx.fill('evenodd');
     ctx.strokeStyle = 'rgba(255,220,160,.35)'; ctx.lineWidth = 3; for(let i = 0; i < 40; i++){ const a = i / 40 * 6.28 + W_.t * .4, rr = W_.R + 30 + (i * 37 % 200); ctx.beginPath(); ctx.arc(0, 0, rr, a, a + .25); ctx.stroke(); } ctx.restore(); }
   // les perles
@@ -412,7 +422,7 @@ function dessine(dt){
     const z = (5 + Math.sqrt(p.v) * 4) * (1 + Math.sin(t * 3 + p.ph) * .12) * (p.s === 3 ? 1.3 : 1); ctx.drawImage(PERLE[p.c], p.x - z * 1.6, p.y - z * 1.6, z * 3.2, z * 3.2); }
   // les bonus (rigolo)
   for(const b of W_.bonus){ if(b.x < vx0 - 60 || b.x > vx1 + 60 || b.y < vy0 - 60 || b.y > vy1 + 60) continue;
-    const bob = Math.sin(t * 3 + b.id) * 6, rr = 34, im = IM[IMG + 'b_' + b.k + '.webp'];
+    const bob = Math.sin(t * 3 + b.id) * 6, rr = 34, im = imgBonus(b.k);
     ctx.drawImage(lueur('#ffe14d'), b.x - rr * 1.9, b.y - rr * 1.9 + bob, rr * 3.8, rr * 3.8);
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.arc(b.x, b.y + bob, rr, 0, 6.29); ctx.fill(); ctx.strokeStyle = 'rgba(255,255,255,.7)'; ctx.lineWidth = 3; ctx.stroke();
     if(pret(im)){ const z = rr * 1.5; ctx.drawImage(im, b.x - z / 2, b.y - z / 2 + bob, z, z); } else { ctx.font = '40px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(BONUS[b.k].e, b.x, b.y + bob); } }
@@ -443,7 +453,25 @@ function dessine(dt){
     ctx.fillStyle = 'rgba(255,255,255,.95)'; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x - w / 2, y - 34 / S, w, 30 / S, 12 / S) : ctx.rect(x - w / 2, y - 34 / S, w, 30 / S); ctx.fill();
     ctx.fillStyle = '#1b1b2f'; ctx.fillText(b.txt, x, y - 9 / S); }
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  if(estNoel() && !reduit) neige(dt);
   miniCarte();
+}
+const GUIRL = ['#ff4d4d', '#ffd23f', '#4dd2ff', '#7dff8a', '#ff9de0'];
+function decorNoel(W_, vx0, vy0, vx1, vy1){
+  const R = W_.R, t = W_.t, n = Math.max(60, Math.round(R * 6.2832 / 70));
+  for(let i = 0; i < n; i++){ const a = i / n * 6.2832, x = Math.cos(a) * (R + 2), y = Math.sin(a) * (R + 2); if(x < vx0 - 30 || x > vx1 + 30 || y < vy0 - 30 || y > vy1 + 30) continue;
+    const on = ((i + Math.floor(t * 2)) % 3) !== 0; ctx.globalAlpha = on ? 1 : .35; ctx.drawImage(lueur(GUIRL[i % GUIRL.length]), x - 22, y - 22, 44, 44); }
+  ctx.globalAlpha = 1;
+  const m = Math.max(24, Math.round(R / 90));
+  for(let i = 0; i < m; i++){ const a = (i + .5) / m * 6.2832, d = R + 120 + (i % 3) * 70, x = Math.cos(a) * d, y = Math.sin(a) * d, im = IM[SAPINS[i % 2]];
+    if(!pret(im) || x < vx0 - 200 || x > vx1 + 200 || y < vy0 - 260 || y > vy1 + 60) continue;
+    const h = i % 2 ? 150 : 230, w = h * im.width / im.height; ctx.drawImage(im, x - w / 2, y - h, w, h); }
+}
+function neige(dt){
+  const N = G.neige || (G.neige = []); while(N.length < 90) N.push({ x:Math.random() * W, y:Math.random() * H - H, v:30 + Math.random() * 60, r:1.5 + Math.random() * 3, ph:Math.random() * 6 });
+  ctx.fillStyle = 'rgba(255,255,255,.85)';
+  for(const f of N){ f.y += f.v * dt; f.x += Math.sin(G.W.t * 1.2 + f.ph) * 12 * dt; if(f.y > H + 5){ f.y = -5; f.x = Math.random() * W; }
+    ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 6.2832); ctx.fill(); }
 }
 // un serpent : le corps de la queue à la tête (un disque par point), la tête, les yeux, l'accessoire, les effets
 function dessineSerpent(x, s, r, a_, ox = 0, oy = 0, t = 0){
@@ -474,7 +502,7 @@ function dessineSerpent(x, s, r, a_, ox = 0, oy = 0, t = 0){
   // les effets
   if(s.effet === 'bouclier'){ x.strokeStyle = 'rgba(120,220,255,.8)'; x.lineWidth = 4; x.beginPath(); x.arc(hx, hy, HR * 2 + Math.sin(t * 6) * 3, 0, 6.29); x.stroke(); }
   if(s.effet === 'aimant'){ x.strokeStyle = 'rgba(255,90,90,.45)'; x.lineWidth = 3; for(let k = 0; k < 3; k++){ const u = ((t * 1.5 + k / 3) % 1); x.beginPath(); x.arc(hx, hy, 170 * (1 - u), 0, 6.29); x.stroke(); } }
-  const bi = s.effet && IM[IMG + 'b_' + s.effet + '.webp'];
+  const bi = s.effet && imgBonus(s.effet);
   if(ballon && pret(bi)){ x.globalAlpha = 1; x.strokeStyle = '#fff'; x.lineWidth = 2; x.beginPath(); x.moveTo(hx, hy); x.lineTo(hx + 10, hy - HR * 4); x.stroke(); const z = HR * 3; x.drawImage(bi, hx + 10 - z / 2, hy - HR * 4 - z * .9, z, z); }
   else if(s.effet === 'chameau' && pret(bi)){ const z = HR * 2.6; x.drawImage(bi, hx - z / 2, hy - HR - z, z, z); }
   else if(s.effet === 'escargot' || s.effet === 'feux' || s.effet === 'the' || s.effet === 'harissa'){ if(pret(bi)){ const z = HR * 1.5; x.drawImage(bi, hx + HR * .6, hy - HR * 2.4, z, z); } }

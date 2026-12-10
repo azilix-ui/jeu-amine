@@ -180,12 +180,21 @@ export function createWorld(THREE, canvas, api){
     if(o.rustique){ [1, -1].forEach(s => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(.55, 0), L('#3f7f3a')); b.position.set(s * (w / 2 + .6), .45, 0); g.add(b); }); }
     if(o.type !== 'fin'){ flag(-(w / 2 + .1), '#e8333a'); flag(w / 2 + .1, '#ffffff'); o.num = sprite(label(o.lab || String(i + 1), { bg:o.lab && o.lab[0] === 'D' ? '#1f9a6b' : '#1c2340', fs:o.lab && o.lab.length > 1 ? 54 : 64, w:96, h:96 }), .9, .9, 0, Math.max(2.6, o.h + 1.7), 0, g); }
   }
-  function grass(size, col = '#7fbf5f'){ const p = new THREE.Mesh(new THREE.PlaneGeometry(size, size), L(col)); p.rotation.x = -Math.PI / 2; group.add(p); }
-  function rect(w, d, col, y = .02, x = 0, z = 0){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), L(col)); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); group.add(p); return p; }
+  /* 10/12 : les décors « en vrai » autour des concours (photos ComfyUI, essil/khayl/img/pano_*.webp) : un grand cylindre
+     tout autour de la piste, l'horizon à hauteur des yeux ; l'herbe et le sable de la carrière ont une vraie texture. */
+  const DECOR = new URL('../khayl/img/', import.meta.url).href, TX = {};
+  function tex(nom, rep){ const k = nom + rep; if(!TX[k]){ const t = new THREE.TextureLoader().load(DECOR + nom + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rep, rep); t.anisotropy = 4; TX[k] = t; } return TX[k]; }
+  const LT = (nom, rep, teinte) => new THREE.MeshLambertMaterial({ color:teinte || '#ffffff', map:tex(nom, rep) });
+  function pano(nom, R = 200){ const t = tex(nom, 1); t.repeat.set(-3, 1);   // -3 : vu de l'intérieur, l'image n'est pas à l'envers
+    t.wrapT = THREE.ClampToEdgeWrapping;
+    const haut = 2 * Math.PI * R / 3 / 1.825; if(scene.fog){ scene.fog.near = R * .7; scene.fog.far = R * 1.8; } const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, haut, 64, 1, true), new THREE.MeshBasicMaterial({ map:t, side:THREE.BackSide, fog:false }));
+    m.position.y = 3; m.rotation.y = Math.random() * 6.28; m.userData.garde = true; group.add(m); return m; }
+  function grass(size, col = '#7fbf5f'){ const p = new THREE.Mesh(new THREE.PlaneGeometry(size, size), col === '#c9b27a' ? L(col) : LT('t_herbe', size / 6, '#e8f5dc')); p.rotation.x = -Math.PI / 2; group.add(p); }
+  function rect(w, d, col, y = .02, x = 0, z = 0){ const sable = col === '#e3cf9f' || col === '#d9b47a'; const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), sable ? LT('t_sable', 1, col === '#d9b47a' ? '#f0d2a0' : '#ffffff') : L(col)); if(sable){ p.material.map = p.material.map.clone(); p.material.map.repeat.set(w / 8, d / 8); p.material.map.needsUpdate = true; } p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); group.add(p); return p; }
 
   const CSO = [[-10, -14, 1.5708, 'vertical'], [12, -14, 1.5708, 'oxer'], [25, 0, 0, 'vertical'], [10, 14, -1.5708, 'vertical'], [-10, 8, -2.2, 'oxer'], [-22, -7, 3.1416, 'vertical'], [-9, -3, .35, 'vertical'], [0, 11, 1.0, 'oxer'], [15, 6, 2.4, 'vertical'], [25, -11, 3.1416, 'oxer'], [1, -20, -1.5708, 'oxer'], [-21, 17, 1.5708, 'vertical'], [21, 19, 1.5708, 'oxer']];   // 10/12 : 3 de plus pour les cours plus longs de Khayl
   function courseCSO(ep){
-    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 90, 220); grass(500); rect(70, 50, '#e3cf9f');
+    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 90, 220); grass(500); rect(70, 50, '#e3cf9f'); pano('pano_club');
     fence(-35, -25, 35, -25); fence(35, -25, 35, 25); fence(35, 25, -35, 25); fence(-35, 25, -35, -25);
     for(let i = 0; i < 40; i++){ const a = i / 40 * 6.283, r = 52 + Math.random() * 30; tree(Math.cos(a) * r * 1.2, Math.sin(a) * r, .9 + Math.random() * .8); }
     for(let i = 0; i < 3; i++) for(let k = 0; k < 12; k++) box(group, 1.6, .5, 1, L(['#d7263d', '#1f3c88', '#ffc928'][(i + k) % 3]), -18 + k * 3.2, .5 + i * .7, 28 + i * 1.2);   // la tribune
@@ -197,7 +206,7 @@ export function createWorld(THREE, canvas, api){
     return { obs, start:[-29, -19, 1.5708], bounds:[-34, 34, -24, 24], opt:n * 6.2 + 12, kind:'cso' };
   }
   function courseCross(ep){
-    scene.background = new THREE.Color('#b9e3ff'); scene.fog = new THREE.Fog('#b9e3ff', 110, 300); grass(900, '#86c463');
+    scene.background = new THREE.Color('#b9e3ff'); scene.fog = new THREE.Fog('#b9e3ff', 110, 300); grass(900, '#86c463'); pano('pano_campagne', 280);
     // 06/12 (Khayl, demande d'Essil : « le cross ne pas faire la même chose ») : 4 tracés et 4 suites d'obstacles
     const V = [[82, 60, 16, 3, 12, 2, 1, ['tronc', 'haie', 'stere'], .5], [95, 55, 10, 2, 18, 3, -1, ['haie', 'table', 'tronc', 'stere'], .33], [75, 70, 20, 4, 8, 2, 1, ['stere', 'tronc', 'table', 'haie'], .66], [100, 50, 14, 3, 14, 1, -1, ['table', 'stere', 'haie', 'tronc'], .4]][(ep.var || 0) % 4];
     const P = t => [Math.cos(t) * (V[0] + V[2] * Math.sin(V[3] * t)), V[6] * Math.sin(t) * (V[1] + V[4] * Math.cos(V[5] * t))], types = V[7];
@@ -215,7 +224,7 @@ export function createWorld(THREE, canvas, api){
   const OV = { a:55, b:32, lw:12, nb:8 };
   const ovP = (t, d = 0) => [(OV.a + d) * Math.cos(t), (OV.b + d) * Math.sin(t)];
   function courseCourse(ep){
-    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 120, 300); grass(600, '#8cc66a');
+    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 120, 300); grass(600, '#8cc66a'); pano('pano_plage', 240);
     for(let k = 0; k < 160; k++){ const t = k / 160 * 6.2832, [x, z] = ovP(t); const d = new THREE.Mesh(new THREE.CircleGeometry(7.2, 10), L('#c9a877')); d.rotation.x = -Math.PI / 2; d.position.set(x, .015, z); group.add(d); }
     const lice = (d, col) => { const m = L(col); for(let k = 0; k < 120; k++){ const t0 = k / 120 * 6.2832, t1 = (k + 1) / 120 * 6.2832, [x0, z0] = ovP(t0, d), [x1, z1] = ovP(t1, d), len = Math.hypot(x1 - x0, z1 - z0), r = box(group, .1, .08, len, m, (x0 + x1) / 2, 1.0, (z0 + z1) / 2); r.rotation.y = Math.atan2(x1 - x0, z1 - z0); if(k % 3 === 0) box(group, .1, 1.05, .1, m, x0, .5, z0); } };
     lice(-OV.lw / 2, '#ffffff'); lice(OV.lw / 2, '#ffffff');
@@ -236,7 +245,7 @@ export function createWorld(THREE, canvas, api){
     const c = courseCSO(ep); c.obs.forEach(o => { o.rustique = true; }); c.kind = 'hunter'; c.opt = ep.nb * 7 + 14; return c; }
   // le western : le barrel racing, trois tonneaux en trèfle
   function courseWestern(ep){
-    scene.background = new THREE.Color('#ffe2b0'); scene.fog = new THREE.Fog('#ffe2b0', 90, 220); grass(400, '#c9b27a'); rect(40, 52, '#d9b47a');
+    scene.background = new THREE.Color('#ffe2b0'); scene.fog = new THREE.Fog('#ffe2b0', 90, 220); grass(400, '#c9b27a'); rect(40, 52, '#d9b47a'); pano('pano_campagne', 180);
     const brun = '#7a4a22'; fence(-20, -26, 20, -26, brun); fence(20, -26, 20, 26, brun); fence(20, 26, -20, 26, brun); fence(-20, 26, -20, -26, brun);
     for(let i = 0; i < 26; i++){ const a = i / 26 * 6.283, r = 36 + Math.random() * 24; const c = cyl(group, .5, .7, 3 + Math.random() * 3, L('#5f8f3a'), Math.cos(a) * r, 1.8, Math.sin(a) * r * 1.2, 7); }
     for(let i = 0; i < 2; i++) for(let k = 0; k < 10; k++) box(group, 1.6, .5, 1, L(['#b3541e', '#e8c07a'][(i + k) % 2]), -15 + k * 3.2, .5 + i * .7, -30 - i * 1.2);
@@ -246,7 +255,7 @@ export function createWorld(THREE, canvas, api){
   // dressage : carrière de 20 × 40. Quand on entre en A et qu'on regarde C, K-E-H sont à gauche (+X), F-B-M à droite.
   const LET = { A:[0, -20], K:[10, -14], E:[10, 0], H:[10, 14], C:[0, 20], M:[-10, 14], B:[-10, 0], F:[-10, -14], X:[0, 0] };
   function courseDressage(ep){
-    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 80, 200); grass(400); rect(20, 40, '#e3cf9f');
+    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 80, 200); grass(400); rect(20, 40, '#e3cf9f'); pano('pano_club', 180);
     fence(-10, -20, -10, 20, '#ffffff', .4); fence(10, -20, 10, 20, '#ffffff', .4); fence(-10, 20, 10, 20, '#ffffff', .4); fence(-10, -20, -1.5, -20, '#ffffff', .4); fence(1.5, -20, 10, -20, '#ffffff', .4);
     Object.entries(LET).forEach(([k, [x, z]]) => { if(k === 'X') return; const ox = x === 0 ? 0 : Math.sign(x) * 1.2, oz = x === 0 ? Math.sign(z) * 1.2 : 0; box(group, .7, .8, .7, L('#ffffff'), x + ox, .4, z + oz); sprite(label(k, { fg:'#1c2340', fs:80, w:96, h:96 }), .9, .9, x + ox, 1.3, z + oz); });
     box(group, 3, 2.4, 2.4, L('#b4235a'), 0, 1.2, 25); box(group, 3.4, .2, 2.8, L('#ffffff'), 0, 2.5, 25);                                   // la cabane du juge

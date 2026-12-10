@@ -33,6 +33,9 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
 .ecran.on{ display:block; }
 #menu{ background:#0b1230 url(hnach/img/menu.webp) center/cover; }
 @media (orientation:portrait){ #menu{ background-image:url(hnach/img/menu_p.webp); } }
+/* 10/12 : à Noël, la médina sous la neige */
+body.noel #menu, body.noel #salon{ background-image:url(hnach/img/menu_noel.webp) !important; }
+@media (orientation:portrait){ body.noel #menu, body.noel #salon{ background-image:url(hnach/img/menu_noel_p.webp) !important; } }
 #menu::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(5,8,25,.15), rgba(5,8,25,.75)); pointer-events:none; }
 .boite{ position:relative; max-width:860px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 30px; }
 .haut{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
