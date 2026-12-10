@@ -139,7 +139,7 @@ export function avance(W, s, dt){
 }
 
 /* ---------- la grille des corps (les collisions et les machines) ---------- */
-function rangeCorps(W){
+export function rangeCorps(W){
   const G = W.gC; G.clear();
   for(const s of W.serpents){ if(!s.vivant) continue; const c = s.corps, r = rayon(s.masse);
     for(let j = 2; j < c.length; j += 2){ const k = cle(c[j], c[j + 1]); let l = G.get(k); if(!l) G.set(k, l = []); l.push(s, c[j], c[j + 1], r, j); } }
@@ -153,7 +153,7 @@ export const allies = (a, b) => a.eq >= 0 && a.eq === b.eq;
 const fantome = s => s.effet === 'ballon' || s.invinc > 0;
 
 // la tête d'un serpent touche-t-elle quelque chose ? (ce qui compte : le bord, la tempête, les corps des autres)
-function touche(W, s){
+export function touche(W, s){
   const r = rayon(s.masse);
   if(Math.hypot(s.x, s.y) + r * .6 >= W.R) return { bord:true };
   if(fantome(s)) return null;
@@ -223,7 +223,7 @@ export function pas(W, dt = CFG.pas){
   rangeCorps(W);
   // on trouve toutes les chutes avant de retirer qui que ce soit (pas d'avantage selon l'ordre)
   const chutes = [];
-  for(const s of W.serpents){ if(!s.vivant) continue; const c = touche(W, s); if(c) chutes.push([s, c]); }
+  for(const s of W.serpents){ if(!s.vivant || s.distant) continue; const c = touche(W, s); if(c) chutes.push([s, c]); }   // 10/12 : un serpent « distant » (conduit par une autre tablette) décide lui-même de sa chute
   const tombent = new Set();
   for(const [s, c] of chutes){
     // le bouclier absorbe un choc avec un autre serpent (pas le bord) : on est remis à une place sûre tout près
@@ -236,7 +236,7 @@ export function pas(W, dt = CFG.pas){
   for(const s of tombent){ tombe(W, s, s._par || null, s._pq || 'tete'); s._par = s._pq = null; }
   // 04/12 (demande du papa) : le serpent du joueur qui fait une boucle autour d'un autre serpent le fait tomber
   if(W.tick % 4 === 0) for(const s of W.serpents) if(s.vivant && !s.bot) encercle(W, s);
-  for(const s of W.serpents) if(s.vivant) mange(W, s, dt);
+  for(const s of W.serpents) if(s.vivant && !s.distant) mange(W, s, dt);
   // les perles : on garde la densité (sans dépasser le plafond) ; les vieilles perles de chute s'en vont doucement
   if(W.tick % 15 === 0){ const cible = Math.min(CFG.maxPerles, Math.round(Math.PI * W.R * W.R * CFG.densite));
     for(const p of W.perles.values()){ if(Math.hypot(p.x, p.y) > W.R - 10) retirePerle(W, p); else if(p.s && W.t - p.ne > 75 && W.perles.size > cible) retirePerle(W, p); }
@@ -276,3 +276,31 @@ function finPartie(W){
     W.events.push({ k:'fin', gagnant:W.gagnant }); }
 }
 export const classement = W => W.serpents.filter(s => s.vivant).sort((a, b) => b.masse - a.masse || a.id - b.id);
+
+/* 10/12 (Salma : « je suis défavorisée en ligne ») : chez un invité, sa tablette décide pour son propre serpent, comme dans l'Arène.
+   Avant, l'hôte décidait de tout avec une copie du serpent de l'invité qui avait 0,3 à 1 s de retard : l'invité passait sur des perles
+   sans les avoir, et tombait sur des corps qu'il avait évités. joueLocal : la chute, les perles, les bonus de ce serpent-là. */
+export function joueLocal(W, s, dt){
+  const r = { mg:[], bo:[], mort:null, bc:false, tb:null };
+  if(!s.vivant) return r;
+  if(s.invinc > 0) s.invinc -= dt;
+  if(s.effet && W.t >= s.effetFin){ W.events.push({ k:'finBonus', s, b:s.effet }); s.effet = null; }
+  const c = touche(W, s);
+  if(c){
+    if(!c.bord && s.effet === 'bouclier'){ s.effet = null; const pl = placeSure(W, 120); Object.assign(s, { x:pl.x, y:pl.y, a:pl.a, vise:pl.a, invinc:1.2 }); departDroit(s); W.events.push({ k:'bouclier', s }); r.bc = true; }
+    else if(c.tete && W.doux && c.par.bot) r.tb = c.par.id;   // en « doux », c'est la machine qui tombe (l'hôte la fait tomber)
+    else { s.vivant = false; s.boost = false; s.mortT = W.t; const par = c.bord ? null : c.par, pq = c.bord ? (W.zone && W.R < W.R0 ? 'tempete' : 'bord') : c.tete ? 'tete' : 'corps';
+      r.mort = { par:par ? par.id : null, pq }; W.events.push({ k:'tombe', s, par, pourquoi:pq }); return r; }
+  }
+  const rr = rayon(s.masse) + CFG.captation * (s.effet === 'chameau' ? 4 : 1);
+  if(s.effet === 'aimant') perlesProches(W, s.x, s.y, 170, p => { const dx = s.x - p.x, dy = s.y - p.y, d = Math.hypot(dx, dy); if(d < 170 && d > 1){ const k = Math.min(1, 380 * dt / d); bougePerle(W, p, p.x + dx * k, p.y + dy * k); } });
+  const pris = [];
+  perlesProches(W, s.x, s.y, rr + 12, p => { if(Math.hypot(p.x - s.x, p.y - s.y) < rr + 3 + p.v * .4 && !(p.s === 2 && W.t - p.ne < .6)) pris.push(p); });
+  for(const p of pris){ retirePerle(W, p); s.masse += p.v; s.mange++; r.mg.push(p.id); W.events.push({ k:'mange', s, v:p.v, sorte:p.s }); }
+  if(s.masse > s.meilleur) s.meilleur = s.masse;
+  for(let i = W.bonus.length - 1; i >= 0; i--){ const b = W.bonus[i];
+    if(Math.hypot(b.x - s.x, b.y - s.y) < rayon(s.masse) + 34){ W.bonus.splice(i, 1); r.bo.push(b.id); s.bonusPris++;
+      if(b.k === 'pasteque') s.masse += 30; else if(b.k !== 'bonbons'){ s.effet = b.k; s.effetFin = W.t + BONUS[b.k].d; }   // les bonbons : c'est l'hôte qui pose les perles
+      W.events.push({ k:'bonus', s, b:b.k }); } }
+  return r;
+}

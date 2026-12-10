@@ -1,6 +1,6 @@
 /* Hnach (حنش) : le dessin, les commandes, les menus, la personnalisation, les missions, les trophées, la partie contre la machine.
    Règles : regles.js (testées en Node : docs/hnach/test-regles.mjs) ; machine : ia.js. */
-import { CFG, MODES, BONUS, nouveauMonde, ajouteSerpent, renait, pas, rayon, classement, score, scoreEquipe, avance, departDroit, posePerle, retirePerle } from './regles.js';
+import { CFG, MODES, BONUS, nouveauMonde, ajouteSerpent, renait, pas, rayon, classement, score, scoreEquipe, avance, departDroit, posePerle, retirePerle, rangeCorps, joueLocal, tombe, prendBonus } from './regles.js';
 import { Reseau } from './reseau.js';
 import { pensent } from './ia.js';
 
@@ -254,7 +254,7 @@ function partieEnLigne(c){
     if(M.equipes) sk.c = [eq ? '#ff4d6d' : '#3fa7ff', ...sk.c.slice(0, 3)];
     const sn = ajouteSerpent(W_, Object.assign(place(i), { id:i, nom:j.nom, skin:sk, eq, invinc:2.5 })); sn.client = j.client; sn.n = 0;
     if(j.visage){ sn.visage = j.visage; charge(sn.visage); }
-    if(j.client === c.moi) G.moi = sn; });
+    if(j.client === c.moi) G.moi = sn; else if(c.hote) sn.distant = true; });   // 10/12 : chez l'hôte, le serpent d'un autre joueur est conduit (et décidé) par sa tablette
   const ordre = BOTS.map((b, i) => BOTS[(i * 7 + c.graine) % BOTS.length]);
   for(let i = 0; i < c.bots; i++){ const eq = M.equipes ? ((c.joueurs.length + i) % 2) : -1; let sk = skinBot(i + c.graine % 30);
     if(M.equipes) sk = { c:eq ? ['#ff4d6d', '#ffd23f'] : ['#3fa7ff', '#ffffff'], motif:'anneaux', yeux:'ronds', acc:'aucun' };
@@ -270,7 +270,7 @@ function partieEnLigne(c){
   return G;
 }
 const NET = new Reseau({
-  joueur:() => joueur, montre, message, modal, SON, posePerle, retirePerle,
+  joueur:() => joueur, montre, message, modal, SON, posePerle, retirePerle, tombe, prendBonus,
   moiInfo:() => ({ client:NET.client, nom:joueur || 'Moi', tete:joueur ? AV + joueur.toLowerCase() + '.webp' : '', skin:sv ? sv.skin : neuf().skin,
     visage:sv && sv.skin.visage && joueur ? AV + 'reel/' + joueur.toLowerCase().replace('è', 'e') + '.webp' : null }),
   menu:() => { document.body.classList.remove('jeu'); menu(); },
@@ -292,7 +292,10 @@ function boucle(t){
     commandes(); G.acc += dt;
     if(G.net && !G.net.pret()){ G.acc = 0; }   // en ligne : « 3, 2, 1 » le temps que toutes les tablettes soient là
     else if(G.net && !G.net.hote){   // en ligne, chez un invité : on conduit son serpent, les autres suivent ce que dit l'hôte
-      while(G.acc >= CFG.pas){ G.acc -= CFG.pas; G.W.t += CFG.pas; G.net.avant(); for(const s of G.W.serpents) if(s.vivant && (s === G.moi || s.cible)) avance(G.W, s, CFG.pas); evenements(); if(!G || G.fini) break; } }
+      while(G.acc >= CFG.pas){ G.acc -= CFG.pas; G.W.t += CFG.pas; G.net.avant(); for(const s of G.W.serpents) if(s.vivant && (s === G.moi || s.cible)){ avance(G.W, s, CFG.pas); if(s !== G.moi && s.invinc > 0) s.invinc -= CFG.pas; }
+        // 10/12 : ma tablette décide pour mon serpent (perles, bonus, chute), comme chez l'hôte : plus de retard qui désavantage l'invité
+        if(G.moi.vivant && !G.W.fini){ rangeCorps(G.W); G.net.local(joueLocal(G.W, G.moi, CFG.pas)); }
+        evenements(); if(!G || G.fini) break; } }
     else while(G.acc >= CFG.pas){ G.acc -= CFG.pas; if(G.net) G.net.avant(); pensent(G.W, CFG.pas); pas(G.W, CFG.pas); if(G.net) G.net.capture(G.W.events); evenements(); renaissances(); if(!G || G.fini) break; }
   }
   try{ if(G) dessine(dt); if(G && t - hudT > 250){ hudT = t; hud(); } }

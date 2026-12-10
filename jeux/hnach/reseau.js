@@ -92,12 +92,13 @@ export class Reseau {
     while(this.enJeu){
       const t0 = performance.now(), G = this.G; let msg;
       if(this.hote) msg = this.pret() ? this.etat() : null;
-      else { const m = G.moi; msg = m.vivant ? { p:[r1(m.x), r1(m.y), r2(m.a), m.veutBoost ? 1 : 0, m.n || 0] } : {}; if(this.demande){ msg.rq = 1; this.demande = false; } }
+      else { const m = G.moi; msg = m.vivant ? { p:[r1(m.x), r1(m.y), r2(m.a), m.veutBoost ? 1 : 0, m.n || 0, r1(m.masse)] } : {}; if(this.demande){ msg.rq = 1; this.demande = false; }
+        const L = this.loc; if(L && (L.mg.length || L.bo.length || L.mort || L.bc || L.tb.length)){ msg.l = L; this.loc = null; } }
       if(this.sortants.length){ msg = msg || {}; msg.x = this.sortants; this.sortants = []; }
       try{ const r = await post({ action:'sync', code:this.code, client:this.client, since:this.since, msgs:msg || {} });
         this.okT = performance.now(); if(this.lent){ this.lent = false; this.o.message('📶 Connexion revenue !', 1500); }
         if(this.since === 0) this.since = r.id; else { this.since = r.id; const now = performance.now(); r.msgs.forEach(m => { this.vuT[m.c] = now; this.recoit(m.c, m.m); }); } }
-      catch(err){ if(msg && msg.x) this.sortants = msg.x.concat(this.sortants); if(this.hote && msg && msg.e) this.rattrape(msg); }
+      catch(err){ if(msg && msg.x) this.sortants = msg.x.concat(this.sortants); if(msg && msg.l) this.local(msg.l); if(this.hote && msg && msg.e) this.rattrape(msg); }
       const okIci = performance.now() - (this.okT || 0) < 2500;
       if(this.enJeu && !okIci && !this.lent && performance.now() - (this.okT || 0) > 4000){ this.lent = true; this.o.message('📶 Connexion difficile… on réessaie', 3000); }
       if(this.enJeu && okIci) for(const c of this.ordre){ if(c !== this.client && !this.partis.has(c) && performance.now() - (this.vuT[c] || 0) > 15000) this.parti(c, true); }
@@ -134,12 +135,24 @@ export class Reseau {
     if(this.ev.length > 300) this.ev = this.ev.filter(x => x.k !== 'mg').slice(-200);
   }
   serpent(id){ return this.G.W.serpents.find(s => s.id === id); }
+  // 10/12 : l'invité garde ce que son serpent a fait (perles, bonus, chute), envoyé avec sa position ; rien n'est perdu si l'envoi rate
+  local(r){ const L = this.loc || (this.loc = { mg:[], bo:[], mort:null, bc:0, tb:[], n:0 });
+    L.mg.push(...r.mg); L.bo.push(...r.bo); if(r.mort){ L.mort = r.mort; L.n = r.n ?? (this.G.moi.n || 0); } if(r.bc) L.bc = 1; if(r.tb != null) L.tb.push(...[].concat(r.tb)); }
   recoit(c, m){
     if(!m) return; const G = this.G, W = G.W, now = performance.now();
     for(const x of m.x || []) if(x.k === 'part') this.parti(x.client);
     if(this.hote){   // la position d'un serpent conduit par une autre tablette
       if(m.rq) this.toutDemande = true;
-      if(m.p){ const s = W.serpents.find(q => q.client === c && !q.bot); if(s && s.vivant && (m.p[4] || 0) === (s.n || 0)) s.rep = { x:m.p[0], y:m.p[1], a:m.p[2], b:m.p[3], t:now }; }
+      const s = W.serpents.find(q => q.client === c && !q.bot);
+      if(m.p && s && s.vivant && (m.p[4] || 0) === (s.n || 0)){ s.rep = { x:m.p[0], y:m.p[1], a:m.p[2], b:m.p[3], t:now }; if(m.p[5] > 0) s.masse = m.p[5]; }
+      // 10/12 : ce que la tablette de l'invité a décidé pour son serpent
+      const L = m.l; if(L && s){
+        for(const id of L.mg || []){ const p = W.perles.get(id); if(p) this.o.retirePerle(W, p); }
+        for(const id of L.bo || []){ const i = W.bonus.findIndex(b => b.id === id); if(i >= 0){ const b = W.bonus.splice(i, 1)[0]; const ms = s.masse; this.o.prendBonus(W, s, b.k); if(b.k === 'pasteque') s.masse = ms; } }
+        if(L.bc){ s.effet = null; }
+        for(const id of L.tb || []){ const b = this.serpent(id); if(b && b.vivant && b.bot) this.o.tombe(W, b, s, 'tete'); }
+        if(L.mort && s.vivant && (L.n || 0) === (s.n || 0)){ s.cible = null; s.rep = null; this.o.tombe(W, s, L.mort.par != null ? this.serpent(L.mort.par) : null, L.mort.pq); }
+      }
       return;
     }
     if(c !== this.host || !m.s) return;
@@ -152,14 +165,17 @@ export class Reseau {
     W.t = m.t; W.R = m.R; W.score = m.sc || W.score;
     W.escargot = m.es ? { par:this.serpent(m.es[0]) || {}, eq:m.es[1], fin:W.t + m.es[2] } : null; W.feux = m.fx ? { par:this.serpent(m.fx[0]) || {}, fin:W.t + m.fx[1] } : null;
     for(const [id, x, y, a, masse, b, viv, eff, effR, n, kills, best] of m.s){ const s = this.serpent(id); if(!s) continue;
-      s.masse = masse; s.kills = kills; s.meilleur = Math.max(s.meilleur || 0, best); s.effet = eff || null; s.effetFin = W.t + effR;
+      s.kills = kills;
+      // 10/12 : mon serpent, c'est ma tablette qui le conduit (masse, bonus, chute) ; l'hôte ne le fait renaître que s'il a changé de vie
+      if(s === G.moi){ if(viv && (n || 0) !== (s.n || 0)){ s.n = n; s.masse = masse; s.effet = null; this.o.teleporte(s, x, y, a); this.o.renaitMoi(); } continue; }
+      s.masse = masse; s.meilleur = Math.max(s.meilleur || 0, best); s.effet = eff || null; s.effetFin = W.t + effR;
       const renait = viv && (!s.vivant || (n || 0) !== (s.n || 0));
-      if(s === G.moi){ if(renait){ s.n = n; this.o.teleporte(s, x, y, a); this.o.renaitMoi(); } else if(!viv && s.vivant) s.vivant = false; continue; }
       s.boost = !!b; s.veutBoost = !!b; s.n = n;
       if(renait) this.o.teleporte(s, x, y, a); else if(!viv) s.vivant = false;
       if(viv) s.net = { x, y, a, t:now }; }
     for(const e of m.e || []){ const s = e.id != null ? this.serpent(e.id) : null;
-      if(e.k === 'to' && s){ s.vivant = false; W.events.push({ k:'tombe', s, par:e.par != null ? this.serpent(e.par) : null, pourquoi:e.pq }); }
+      if(s && s === G.moi && (e.k !== 'to' || !s.vivant)) continue;   // 10/12 : déjà montré par ma tablette (sauf une chute que l'hôte a vue : l'encerclement)
+      if(e.k === 'to' && s){ s.vivant = false; if(s === G.moi) s.mortT = W.t; W.events.push({ k:'tombe', s, par:e.par != null ? this.serpent(e.par) : null, pourquoi:e.pq }); }
       else if(e.k === 'mg' && s) W.events.push({ k:'mange', s, v:e.v });
       else if(e.k === 'bo' && s) W.events.push({ k:'bonus', s, b:e.b });
       else if(e.k === 'bc' && s) W.events.push({ k:'bouclier', s });
@@ -188,7 +204,7 @@ export class Reseau {
     const j = (this.room.joueurs.find(x => x.client === c) || {});
     if(c === this.host){ this.o.message(`${j.nom || 'Le créateur'} ${silence ? 'ne répond plus' : 'a quitté la partie'} : elle s'arrête.`, 4000); setTimeout(() => this.finPartie(true), 1500); return; }
     const q = this.G.W.serpents.find(s => s.client === c && !s.bot);
-    if(q){ q.nom = (j.nom || q.nom) + ' 🤖'; q.bot = true; q.niveau = 'normal'; q.ia = null; q.cible = null; q.rep = null; q.net = null; }
+    if(q){ q.nom = (j.nom || q.nom) + ' 🤖'; q.bot = true; q.distant = false; q.niveau = 'normal'; q.ia = null; q.cible = null; q.rep = null; q.net = null; }
     this.o.message(`${j.nom || 'Un joueur'} ${silence ? 'ne répond plus' : 'a quitté la partie'} : la machine prend sa place 🤖`, 3500);
   }
   finPartie(sansHote){ if(!this.G || this.G.fini) return; const W = this.G.W; W.fini = true; W.gagnant = null; this.o.fin(sansHote ? 'La partie s\'est arrêtée.' : null); }
