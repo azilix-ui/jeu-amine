@@ -15,7 +15,7 @@ N = [
  ('sucres_orge', 'les sucres d’orge', 'noel', 90, 'sol', 'C', 'a glass jar full of red and white striped candy canes'),
  ('boule_neige', 'la boule à neige', 'noel', 70, 'sol', 'C', 'a glass snow globe with a tiny snowy village and a Christmas tree inside, on a wooden base'),
  ('bougies_noel', 'les bougies de Noël', 'noel', 70, 'sol', 'L', 'a Christmas table centrepiece with three lit red candles, pine branches, pine cones and red berries'),
- ('chaussettes_noel', 'les chaussettes de Noël', 'mur', 120, 'mur', 'L', 'three Christmas stockings, red, green and white, with snowflakes, hanging side by side from a little wooden rail'),
+ ('chaussettes_noel', 'les chaussettes de Noël', 'mur', 120, 'mur', 'L', 'three Christmas stockings, red, gold and white, with snowflakes, hanging side by side from a little wooden rail'),
  ('etoile_lumiere', 'l’étoile lumineuse', 'noel', 110, 'plafond', 'C', 'a big glowing golden star lamp made of warm light bulbs, hanging'),
  ('luge', 'la luge', 'noel', 90, 'sol', 'L', 'a wooden children sledge with red metal runners and a red cushion'),
  ('village_noel', 'le village de Noël', 'noel', 90, 'sol', 'L', 'a miniature snowy Christmas village decoration with three little lit houses, tiny pine trees and a church'),
@@ -38,6 +38,6 @@ N = [
  ('lampions', 'les lampions', 'jardin', 110, 'plafond', 'L', 'a string of colourful round paper lanterns and warm lights hanging in a curve'),
  ('banc_zellige', 'le banc en zellige', 'tunisie', 120, 'sol', 'L', 'a white masonry bench covered with blue and yellow Tunisian zellige tiles and blue cushions'),
  ('chaise_sidi', 'la chaise de Sidi Bou Saïd', 'tunisie', 150, 'sol', 'T', 'a blue and white painted wooden chair in the style of Sidi Bou Said, with a woven seat'),
- ('fontaine_murale', 'la fontaine murale', 'mur', 160, 'mur', 'T', 'a small Tunisian wall fountain covered with blue and green zellige tiles, a brass tap and a little basin'),
+ ('fontaine_murale', 'la fontaine murale', 'mur', 160, 'mur', 'T', 'a small Tunisian wall fountain covered with blue and yellow zellige tiles, a brass tap and a little basin'),
 ]
-BLEU = {'strelitzia', 'potager', 'lutin_peluche', 'frigo_retro', 'sapin_petit'}   # ce qui est vert part sur fond bleu
+BLEU = {'strelitzia', 'potager', 'lutin_peluche', 'frigo_retro', 'sapin_petit', 'luge', 'neon_coeur', 'lit_mezzanine', 'etagere_peluches'}   # les 4 derniers refaits sur fond bleu (graines 6200+) : le vert déteignait   # ce qui est vert part sur fond bleu
