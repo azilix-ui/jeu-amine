@@ -45,6 +45,7 @@ famille.js             module commun : « Qui joue ? », scores, classements, su
 version.js             la version du site affichée en bas de l'accueil (« Version 3.<n> · mise à jour du … »), refaite par `sh docs/outils/version.sh` avant chaque commit
 site.js                chargé par toutes les pages : appli installable (service worker) + journal des visites
 manifest.webmanifest, sw.js, icons/   l'application à installer sur l'écran d'accueil (voir docs/serveur.md)
+sommaire.html          (10/12) le **sommaire des cours** pour les parents (lien en bas de l'accueil, mot de passe parent) : chaque cours de chaque enfant par matière, sa logique et son état (pas commencé, commencé x / y, terminé) ; le catalogue est `COURS` dans sommaire.js : **y ajouter chaque nouveau cours**
 progression.html       tableau de bord des parents (mot de passe parent), avec le journal des visites et l'onglet Réglages (temps d'écran, joueurs)
 reseau/                **Mechmoum** (25/11) : le réseau privé de la famille façon Instagram (publications, reels, stories, messages, administration, PWA) ; interface Next.js compilée (source : docs/reseau/front, `sh docs/reseau/construit.sh`), serveur PHP + SQLite dans reseau/api/ (base famille-data/reseau/) ; voir docs/reseau.md
 mur.html               le mur de la famille (messages, dessins, photos ; 21/11 : 🎬 le studio vidéo et 📱 le fil façon Instagram), + api/mur.php, mur/studio.js, mur/musique/ (musiques libres + liste.js ; les musiques ElevenLabs sont dans famille-data/mur-musique)
@@ -77,7 +78,7 @@ package.json, build.js  copie le site dans dist/ si Hostinger lance un « build 
 ### Ajouter un cours ou un jeu
 1. Fichier dans le dossier de l'enfant (`salma/…`) ou dans `jeux/` s'il est pour toute la famille ; nom simple, sans accents.
 2. En tête de page, le bloc commun (manifeste, icône Apple, `<script src="/site.js" defer>`) copié d'une autre page ; pastille de retour en haut, `<script src="../famille.js">` et `Famille.track('<cours>', '<Prénom>', ['<clé localStorage>'])`.
-3. Déclarer le cours dans `COURSES` de `api/famille.php` (et dans `READABLE` s'il doit se relire sur une autre tablette), puis une carte dans `progression.html`.
+3. Déclarer le cours dans `COURSES` de `api/famille.php` (et dans `READABLE` s'il doit se relire sur une autre tablette), puis une carte dans `progression.html` et une ligne dans `COURS` de `sommaire.js` (logique + règle « terminé »).
 4. Une carte dans `<enfant>/index.html` et un lien dans la carte de l'enfant sur `index.html`.
 5. Un **jeu** (pas un cours) : ajouter son adresse dans `JEUX` de `famille.js` (temps d'écran). Tester (Playwright, portrait et paysage tablette), `sh docs/outils/version.sh` (version du site), commit + push, vérifier en ligne, ajouter une ligne dans `docs/journal.md`.
 
