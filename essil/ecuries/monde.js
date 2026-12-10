@@ -183,7 +183,7 @@ export function createWorld(THREE, canvas, api){
   function grass(size, col = '#7fbf5f'){ const p = new THREE.Mesh(new THREE.PlaneGeometry(size, size), L(col)); p.rotation.x = -Math.PI / 2; group.add(p); }
   function rect(w, d, col, y = .02, x = 0, z = 0){ const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), L(col)); p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); group.add(p); return p; }
 
-  const CSO = [[-10, -14, 1.5708, 'vertical'], [12, -14, 1.5708, 'oxer'], [25, 0, 0, 'vertical'], [10, 14, -1.5708, 'vertical'], [-10, 8, -2.2, 'oxer'], [-22, -7, 3.1416, 'vertical'], [-9, -3, .35, 'vertical'], [0, 11, 1.0, 'oxer'], [15, 6, 2.4, 'vertical'], [25, -11, 3.1416, 'oxer']];
+  const CSO = [[-10, -14, 1.5708, 'vertical'], [12, -14, 1.5708, 'oxer'], [25, 0, 0, 'vertical'], [10, 14, -1.5708, 'vertical'], [-10, 8, -2.2, 'oxer'], [-22, -7, 3.1416, 'vertical'], [-9, -3, .35, 'vertical'], [0, 11, 1.0, 'oxer'], [15, 6, 2.4, 'vertical'], [25, -11, 3.1416, 'oxer'], [1, -20, -1.5708, 'oxer'], [-21, 17, 1.5708, 'vertical'], [21, 19, 1.5708, 'oxer']];   // 10/12 : 3 de plus pour les cours plus longs de Khayl
   function courseCSO(ep){
     scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 90, 220); grass(500); rect(70, 50, '#e3cf9f');
     fence(-35, -25, 35, -25); fence(35, -25, 35, 25); fence(35, 25, -35, 25); fence(-35, 25, -35, -25);

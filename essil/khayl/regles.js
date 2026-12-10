@@ -57,10 +57,12 @@ export const DISC = {
 export function epreuve(disc, niv, o = {}){
   niv = Math.max(1, Math.min(3, niv));
   // 06/12 (demande d'Essil) : des cours plus longs ; en saut, une détente puis des barres de plus en plus hautes ; un cross différent chaque jour
-  if(disc === 'balade') return { id:'balade' + niv, k:'balade', nb:[8, 10, 12][niv - 1], n:'Balade', gain:[0, 0, 0, 0] };
+  // 10/12 (Essil : « des séances un peu plus longues ») : balade 12-18 balises, saut 10-13 obstacles, cross 12-18 ; Amine (o.petit) garde des cours courts
+  const court = n => o.petit ? Math.max(6, Math.round(n * .65)) : n;
+  if(disc === 'balade') return { id:'balade' + niv, k:'balade', nb:court([12, 15, 18][niv - 1]), n:'Balade', gain:[0, 0, 0, 0] };
   const id = { saut:'cso', dressage:'dres', cross:'cross' }[disc] + niv, ep = { id, k:DISC[disc].k, gain:[0, 0, 0, 0] };
-  if(disc === 'saut'){ const bonus = Math.min(.3, .05 * Math.floor((o.sauts || 0) / 2)); ep.nb = [8, 9, 10][niv - 1]; ep.h = +([.7, .95, 1.15][niv - 1] + bonus).toFixed(2); ep.h0 = +([.45, .65, .85][niv - 1] + bonus).toFixed(2); ep.detente = true; }
-  if(disc === 'cross'){ ep.nb = [9, 12, 15][niv - 1]; ep.h = [.5, .75, .95][niv - 1]; ep.var = o.var || 0; }
+  if(disc === 'saut'){ const bonus = Math.min(.3, .05 * Math.floor((o.sauts || 0) / 2)); ep.nb = court([10, 12, 13][niv - 1]); ep.h = +([.7, .95, 1.15][niv - 1] + bonus).toFixed(2); ep.h0 = +([.45, .65, .85][niv - 1] + bonus).toFixed(2); ep.detente = true; }
+  if(disc === 'cross'){ ep.nb = court([12, 15, 18][niv - 1]); ep.h = [.5, .75, .95][niv - 1]; ep.var = o.var || 0; }
   if(disc === 'dressage' && o.lecon != null) ep.lecon = o.lecon;
   return ep;
 }
@@ -85,7 +87,7 @@ export function affiche(cle, joueur = 'Essil', niv = 1, o = {}){
     const ch = chevalPour(r, disc, deja, P); deja.add(ch.id);
     const autres = []; const noms = [...AMIS].sort(() => r() - .5).slice(0, 5);
     for(const a of noms){ const h = chevalPour(r, disc, deja); deja.add(h.id); autres.push({ n:a, cheval:h.id }); }
-    cours.push({ c, moniteur:m.id, disc, niv, cheval:ch.id, autres, ep:epreuve(disc, niv, { var:hash(cle + ':' + c) % 4, sauts:o.sauts, lecon:o.lecon }) });
+    cours.push({ c, moniteur:m.id, disc, niv, cheval:ch.id, autres, ep:epreuve(disc, niv, { var:hash(cle + ':' + c) % 4, sauts:o.sauts, lecon:o.lecon, petit:P.petit }) });
   }
   return { cle, cours };
 }

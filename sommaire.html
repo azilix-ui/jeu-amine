@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="theme-color" content="#0f766e">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta name="robots" content="noindex">
+<title>Sommaire des cours · Famille Missaoui</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%9A%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@700;800&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Le sommaire des cours (10/12) pour les parents : voir sommaire.js. Même mot de passe que la Progression. */
+:root{ --teal:#0f766e; --encre:#1c2340; --doux:#56667e; }
+*{ box-sizing:border-box; }
+body{ margin:0; font-family:Nunito, system-ui, sans-serif; color:var(--encre); background:#f6f3ec; }
+.wrap{ max-width:1000px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 16px 50px; }
+.haut{ display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+.pill{ display:inline-flex; align-items:center; min-height:48px; padding:0 16px; border-radius:999px; background:#fff; box-shadow:0 3px 0 #0001; color:var(--teal); font-weight:800; text-decoration:none; }
+h1{ font-family:'Bricolage Grotesque', sans-serif; font-size:clamp(30px, 6vw, 46px); margin:16px 0 4px; color:var(--teal); }
+.sous{ color:var(--doux); margin:0 0 16px; font-size:17px; }
+#login{ background:#fff; border-radius:20px; padding:20px; max-width:420px; box-shadow:0 6px 0 #0001; }
+#login input{ width:100%; min-height:50px; border-radius:12px; border:2px solid #cfd8e3; padding:0 12px; font:inherit; font-size:18px; margin:8px 0; }
+#login button{ min-height:50px; border:0; border-radius:14px; background:var(--teal); color:#fff; font:800 18px Nunito; padding:0 20px; cursor:pointer; }
+#msg{ color:#b42318; font-weight:800; min-height:1.4em; }
+#onglets{ display:flex; gap:10px; flex-wrap:wrap; margin-bottom:14px; }
+#onglets button{ display:inline-flex; align-items:center; gap:10px; min-height:60px; padding:0 18px 0 8px; border-radius:999px; border:3px solid transparent; background:#fff; font:800 20px Nunito; color:var(--encre); cursor:pointer; box-shadow:0 4px 0 #0001; }
+#onglets button img{ width:46px; height:46px; border-radius:50%; object-fit:cover; }
+#onglets button.on{ border-color:var(--teal); background:#e8f5f3; }
+.bilan{ display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 16px; }
+.b{ padding:8px 14px; border-radius:999px; font-weight:800; } .b.fini{ background:#dcfce7; color:#166534; } .b.en{ background:#fef3c7; color:#92400e; } .b.pas{ background:#eef1f5; color:var(--doux); }
+.mat h2{ font-family:'Bricolage Grotesque', sans-serif; color:var(--teal); margin:22px 0 8px; font-size:24px; }
+.cours{ background:#fff; border-radius:18px; padding:14px 16px; margin:10px 0; box-shadow:0 4px 0 #0001; border-left:8px solid #d8dee7; }
+.cours.fini{ border-left-color:#22c55e; } .cours.en{ border-left-color:#f59e0b; }
+.tete{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.tete .ic{ font-size:26px; } .tete a{ font-weight:800; font-size:19px; color:var(--encre); text-decoration:none; flex:1; min-width:180px; } .tete a:hover{ text-decoration:underline; }
+.etat{ font-weight:800; font-size:15px; padding:4px 12px; border-radius:999px; background:#eef1f5; color:var(--doux); }
+.fini .etat{ background:#dcfce7; color:#166534; } .en .etat{ background:#fef3c7; color:#92400e; }
+.logique{ margin:8px 0 6px; color:#3a4658; line-height:1.45; }
+.barre{ height:10px; border-radius:99px; background:#eef1f5; overflow:hidden; } .barre i{ display:block; height:100%; background:linear-gradient(90deg, #f59e0b, #22c55e); }
+.det{ margin:6px 0 0; color:var(--doux); font-size:14px; font-weight:800; }
+.note{ color:var(--doux); margin-top:22px; }
+[hidden]{ display:none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="haut"><a class="pill" href="/?accueil">← Accueil</a><a class="pill" href="progression.html">📈 Progression</a></div>
+  <h1>📚 Sommaire des cours</h1>
+  <p class="sous">Pour les parents : chaque cours de chaque enfant, sa logique, et où en est l'enfant.</p>
+  <div id="login" hidden><h2 style="margin-top:0">Mot de passe parent</h2><p>Le même que pour la Progression.</p><form id="f"><input type="password" id="p1" placeholder="Mot de passe" autocomplete="current-password"><button>Voir le sommaire</button></form><div id="msg"></div></div>
+  <div id="board" hidden><div id="onglets"></div><div id="contenu"></div></div>
+</div>
+<script src="sommaire.js"></script>
+</body></html>
