@@ -446,6 +446,12 @@ Demandé par Essil et le papa : un centre équestre avec ses chevaux de club et 
   - **Images ComfyUI** (`docs/khayl/build_images2.py`, graines 9901-9932, préfixe `khayl2/`) : 4 moniteurs debout, dessous du sabot, crottins, fourche, brouette, herse, seau de granulés, filet à foin, seau d'eau, mash, sable lisse et sable creusé.
   - **Tests** : `node docs/khayl/test-regles.mjs` (5 251 vérifications), `python3 docs/khayl/test-page.py` (serveur `python3 -m http.server 8794` : licol, pansage zoomé avec un vrai geste d'étrille, seller, leçon, desseller, couverture, L2 et L9 en 3D, détente du CSO, cross n° 3, les 3 travaux de bénévolat, un concours ; paysage et portrait).
 
+### 10/12 : le bouton vert et Khayl pour Salma et Amine
+- **Le bouton 🐎 de saut** (Khayl et les Écuries) : `monde.js` calcule `appel()` dans le HUD (`o.appel`) : 0 loin, **1 = orange** à l'approche (moins de 7 m avant le bon endroit), **2 = vert** à ±1,4 m de l'appel idéal (`v·√(2·jumpH/9,8)`), seulement en CSO, cross et hunter, bien en face de l'obstacle. Classes `.cb.jump.pret` / `.go` dans essil/khayl.html et les deux les-ecuries.html. Avant, la consigne parlait d'un bouton vert qui n'existait pas. En plus, à l'ouverture d'une épreuve, `R.jumpH` est relevé à au moins 1,12 × la plus haute barre + 0,12 : tout cheval peut passer la plus haute barre s'il saute au vert.
+- **Khayl pour toute la famille** : `jeux/khayl.html` = copie de `essil/khayl.html` fabriquée par **`python3 docs/khayl/page-famille.py`** (ajoute `<base href="/essil/">`, retour vers `/`). **À relancer après chaque modification d'essil/khayl.html.** Sauvegarde `khayl:<Prénom>` (une progression par enfant, choix « Qui joue ? »).
+- `regles.js` : `profil(joueur)` : Amine = poneys (taille ≤ 0,87), balade et petits sauts, niveau 1 ; Salma = poneys et doubles-poneys (≤ 0,96), niveau 2 au plus ; les autres = chevaux (≥ 0,8), inchangé. `chevalPour`, `affiche` et les chevaux des concours suivent le profil. Textes accordés (« prêt / prête ») selon le joueur.
+- Liens : cartes de Salma et Amine (index.html), tuiles salma/ et amine/, `espaces/espace.js`, `JEUX` de famille.js et `JEUX_SITE` d'index.html (khayl, maknine, les-ecuries), `khaylCard` pour Salma et Amine dans progression.html.
+
 ## Les épreuves en vrai — `essil/concours-epreuves.html` (20/11)
 
 La suite du Concours en vrai : Essil devait choisir une version, le papa a dit « façon B » (le décor en vrai, le cheval 3D des Écuries `essil/ecuries/cheval.js`, non modifié). Code : `essil/concours-vrai/epreuves.js` (le CSO reste dans `jeu.js`).
