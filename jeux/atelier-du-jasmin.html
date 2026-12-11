@@ -89,7 +89,7 @@ body:not(.m3d) .scr{background:linear-gradient(180deg,#8fd0ff 0%,#d8f0ff 45%,#ff
 .zt{position:absolute;left:8px;top:8px;display:flex;flex-direction:column;gap:8px;z-index:3}
 .zb{width:50px;height:50px;border-radius:50%;background:var(--lime);box-shadow:var(--shadow);font-size:22px;display:grid;place-items:center;padding:0}
 .zb:active{transform:translateY(3px);box-shadow:0 2px 0 rgba(20,40,90,.28)}
-.zb[disabled]{opacity:.35}
+.zb[disabled]{opacity:.35}.zb[hidden]{display:none}
 .zb.on{background:var(--sun)}
 #zLvl{position:absolute;left:66px;top:14px;z-index:3;background:var(--ink);color:#fff;font-weight:800;font-size:15px;padding:5px 11px;border-radius:14px;opacity:0;transition:opacity .25s;pointer-events:none}
 #zLvl.on{opacity:.9}
@@ -250,7 +250,7 @@ body.m3d #shcv{display:none}
     <button class="pill" id="undo" aria-label="Annuler">↩️</button><button class="pill" id="wipe" aria-label="Tout effacer">🧽</button><button class="pill" data-snd aria-label="Musique">🎵</button><button class="pill sun" id="pzBtn" aria-label="Faire un puzzle avec ce dessin">🧩</button><button class="pill sun" id="share" aria-label="Imprimer ou envoyer mon dessin">🖨️</button><button class="pill go" id="done">✔ Fini</button></div>
   <div class="work">
     <div id="stage"><canvas id="cv" width="1024" height="768"></canvas><div id="load">Je prépare ton dessin… 🎨</div>
-      <div class="zt" id="zt"><button class="zb" id="zIn" aria-label="Agrandir le dessin">➕</button><button class="zb" id="zOut" aria-label="Réduire le dessin">➖</button><button class="zb" id="zFit" aria-label="Voir tout le dessin">🔲</button><button class="zb" id="mBtn" aria-label="Voir le modèle en couleur">🌈</button></div>
+      <div class="zt" id="zt"><button class="zb" id="zIn" aria-label="Agrandir le dessin">➕</button><button class="zb" id="zOut" aria-label="Réduire le dessin">➖</button><button class="zb" id="zFit" aria-label="Voir tout le dessin">🔲</button><button class="zb" id="mBtn" aria-label="Voir le modèle en couleur">🌈</button><button class="zb" id="aimant" aria-label="L'aimant : ton trait se pose sur le modèle" hidden>🧲</button></div>
       <div id="zLvl"></div>
       <div id="lesson" hidden><button class="zb" id="lesPrev" aria-label="Étape d'avant">⬅</button><span id="lesTxt"></span><button class="zb" id="lesNext" aria-label="Étape suivante">➜</button></div>
       <button id="pip" hidden aria-label="Voir le modèle en grand"><img id="pipImg" alt="Le modèle en couleur"></button></div>
@@ -721,7 +721,7 @@ $('tray').onclick = e => {
   if(p){ pat = p.dataset.p; tool = 'fill'; pick2 = false; } else if(em){ stamp = em.dataset.e; tool = 'stamp'; pick2 = false; } else if(e.target.closest('#trayIn')) return;
   sfx.tap(); $('tray').hidden = true; markTools();
 };
-function lessonBar(){
+function lessonBar(){ aimantBtn();
   const b = $('lesson'); if(!art || !art.lesson){ b.hidden = true; return; } const n = art.lesson.steps.length, end = art.step >= n;
   b.hidden = false; $('lesTxt').innerHTML = end ? '<b>Bravo !</b> Maintenant, colorie ton dessin 🎨' : `<b>${art.step + 1} / ${n}</b> ${art.lesson.steps[art.step][0]}`;
   $('lesPrev').disabled = art.step <= 0; $('lesNext').disabled = end; $('lesNext').textContent = art.step === n - 1 ? '✔' : '➜';
@@ -761,7 +761,30 @@ function penStart(e){ const [x, y] = toArt(e); pen = { id:e.pointerId, h:snap(ar
 function penMove(e){ const p = pen.st[2], n = p.length, [x, y] = toArt(e); if(Math.hypot(x - p[n - 2], y - p[n - 1]) < 4) return;
   const c = art.lctx; c.lineCap = c.lineJoin = 'round'; c.lineWidth = pen.st[1]; c.strokeStyle = pen.st[0]; c.beginPath(); c.moveTo(p[n - 2], p[n - 1]); c.lineTo(x, y); c.stroke(); p.push(x, y); redraw(art); }
 function penEnd(ok){ const p = pen; pen = null; if(!art) return; if(!ok){ rebuildInk(art); redraw(art); return; }
-  pushHist(p.h); art.strokes.push(p.st); inkWall(art, p.st); resegment(art); meter(); later(); }
+  const aim = aimante(art, p.st);
+  pushHist(p.h); art.strokes.push(p.st); if(aim) rebuildInk(art); inkWall(art, p.st); resegment(art); if(aim) redraw(art); meter(); later(); }
+/* ----- 11/12 (demande du papa) : l'aimant 🧲 du dessin pas à pas. Quand l'enfant lève le doigt, son trait est remplacé par la forme
+   du modèle la plus proche (rond, ovale, trait, courbe) de l'étape en cours : le dessin devient fidèle au modèle. Bouton 🧲 (gardé sur l'appareil). ----- */
+let aimantOn = (() => { try{ const v = localStorage.getItem('atelier-aimant'); return v === null ? true : v === '1'; }catch(e){ return true; } })();
+function formePts(g){ const P = [], N = 64;
+  if(g[0] === 'c' || g[0] === 'e'){ const rx = g[3], ry = g[0] === 'c' ? g[3] : g[4], r = g[0] === 'e' ? (g[5] || 0) : 0, cr = Math.cos(r), sr = Math.sin(r);
+    for(let i = 0; i <= N; i++){ const t = i / N * 6.2832, x = rx * Math.cos(t), y = ry * Math.sin(t); P.push(g[1] + x * cr - y * sr, g[2] + x * sr + y * cr); } }
+  else if(g[0] === 'a'){ for(let i = 0; i <= N; i++){ const t = g[4] + (g[5] - g[4]) * i / N; P.push(g[1] + g[3] * Math.cos(t), g[2] + g[3] * Math.sin(t)); } }
+  else if(g[0] === 'q'){ for(let i = 0; i <= 32; i++){ const t = i / 32, u = 1 - t; P.push(u * u * g[1] + 2 * u * t * g[3] + t * t * g[5], u * u * g[2] + 2 * u * t * g[4] + t * t * g[6]); } }
+  else { for(let i = 1; i + 3 < g.length; i += 2){ const n = Math.max(1, Math.round(Math.hypot(g[i + 2] - g[i], g[i + 3] - g[i + 1]) / 12));
+      for(let k = (i === 1 ? 0 : 1); k <= n; k++) P.push(g[i] + (g[i + 2] - g[i]) * k / n, g[i + 1] + (g[i + 3] - g[i + 1]) * k / n); } }
+  return P.map(v => Math.round(v)); }
+function ecart(A, B){ let s = 0, n = 0; for(let i = 0; i < A.length; i += 2){ let m = 1e9; for(let j = 0; j < B.length; j += 2){ const d = (A[i] - B[j]) ** 2 + (A[i + 1] - B[j + 1]) ** 2; if(d < m) m = d; } s += Math.sqrt(m); n++; } return n ? s / n : 1e9; }
+function aimante(a, st){
+  if(!aimantOn || !a.lesson || a.step >= a.lesson.steps.length || st[2].length < 6) return false;
+  const formes = a.lesson.steps[a.step][1]; a.aimFait = a.aimFait || {}; let best = null;
+  formes.forEach((g, i) => { const F = formePts(g), d = (ecart(st[2], F) + ecart(F, st[2])) / 2 + (a.aimFait[a.step + ':' + i] ? 40 : 0); if(!best || d < best.d) best = { d, F, i }; });
+  if(!best || best.d > 90) return false;   // trop loin du modèle : on garde le trait de l'enfant
+  st[2] = best.F; a.aimFait[a.step + ':' + best.i] = 1; try{ sfx.fill(5); }catch(e){}
+  if(formes.every((g, i) => a.aimFait[a.step + ':' + i])) toast('✨ Bravo ! Passe à l\'étape suivante ➜');
+  return true; }
+function aimantBtn(){ const b = $('aimant'); if(!b) return; b.hidden = !(art && art.lesson); b.classList.toggle('on', aimantOn); b.title = aimantOn ? 'Aimant : oui' : 'Aimant : non'; }
+$('aimant').onclick = () => { aimantOn = !aimantOn; try{ localStorage.setItem('atelier-aimant', aimantOn ? '1' : '0'); }catch(e){} aimantBtn(); sfx.tap(); toast(aimantOn ? '🧲 L\'aimant est allumé : ton trait se pose sur le modèle' : '🧲 L\'aimant est éteint : tu dessines tout seul'); };
 /* ----- la loupe : ➕ ➖, pincer avec deux doigts ou molette ; quand le dessin est agrandi, on le déplace en glissant ----- */
 const stage = $('stage'), Z = { z:1, x:0, y:0 }, ZMAX = 6, ZP = new Map(); let zMoved = 0, zPinch = null, zLvlT = null;
 function zApply(show){
