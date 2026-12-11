@@ -228,7 +228,7 @@ body.m3d #shcv{display:none}
     <button class="big c1" data-go="pick:f"><span aria-hidden="true">🍉</span><div><b>Les fruits</b><small>Grenade, dattes, pastèque… les fruits de chez nous</small></div></button>
     <button class="big c2" data-go="pick:c"><span aria-hidden="true">👘</span><div><b>La famille et les costumes</b><small>Colorie papa, maman, Essil, Salma, Amine, et habille Nour, Yasmine et Farès</small></div></button>
     <button class="big c5" data-go="pick:l"><span aria-hidden="true">✏️</span><div><b>Je dessine</b><small>Une feuille blanche, des crayons : à toi de jouer</small></div></button>
-    <button class="big c4" data-go="pick:d"><span aria-hidden="true">🪄</span><div><b>Dessin pas à pas</b><small>Apprends à dessiner un chat, une maison…</small></div></button>
+    <button class="big c4" data-go="pick:d"><span aria-hidden="true">🪄</span><div><b>Dessin pas à pas</b><small>Apprends à dessiner un chat, un chien, une maison…</small></div></button>
     <button class="big c3" data-go="snake"><span aria-hidden="true">🐍</span><div><b>Mon serpent</b><small>Crée ton skin pour Serpent Légendes</small></div></button>
     <button class="big c4" data-go="gallery"><span aria-hidden="true">🖼️</span><div><b>Ma galerie</b><small id="galCount">Tes dessins</small></div></button>
     <button class="big c5" data-go="show"><span aria-hidden="true">🎭</span><div><b>Le spectacle</b><small>Tes dessins prennent vie</small></div></button>
@@ -354,6 +354,14 @@ const LESSONS = {
     ['Les moustaches', [['l', 440, 328, 335, 308], ['l', 440, 346, 335, 362], ['l', 584, 328, 689, 308], ['l', 584, 346, 689, 362]]],
     ['Le corps', [['e', 512, 575, 170, 140]]],
     ['La queue', [['q', 678, 610, 840, 600, 800, 460]]] ] },
+  'd-chien':{ name:'Un chien', ico:'🐶', steps:[   // 11/12, demande du papa
+    ['Une grosse tête ronde', [['c', 512, 290, 130]]],
+    ['Deux oreilles qui tombent', [['e', 372, 310, 42, 100], ['e', 652, 310, 42, 100]]],
+    ['Les yeux, la truffe et la bouche', [['c', 465, 262, 18], ['c', 559, 262, 18], ['e', 512, 325, 34, 24], ['q', 512, 349, 490, 385, 460, 366], ['q', 512, 349, 534, 385, 564, 366]]],
+    ['Le collier', [['q', 420, 392, 512, 445, 604, 392], ['c', 512, 446, 14]]],
+    ['Le corps', [['e', 512, 575, 150, 130]]],
+    ['Les pattes', [['e', 440, 690, 52, 28], ['e', 584, 690, 52, 28]]],
+    ['La queue qui remue', [['q', 655, 600, 800, 570, 770, 450]]] ] },
   'd-poisson':{ name:'Un poisson', ico:'🐟', steps:[
     ['Un corps tout rond', [['e', 480, 384, 220, 130]]],
     ['La queue en triangle', [['l', 695, 384, 850, 265, 850, 505, 695, 384]]],
