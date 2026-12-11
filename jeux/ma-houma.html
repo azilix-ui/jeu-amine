@@ -167,7 +167,7 @@ body.peinture #bPeint{background:var(--sun)}
 <script src="houma/corps.js"></script>
 <script src="houma/assis.js"></script>
 <script src="houma/gestes.js"></script>
-<script src="houma/lieux/dims.js?v=3"></script>
+<script src="houma/lieux/dims.js?v=4"></script>
 <script src="maison/catalogue.js"></script>
 <script src="sons/sons.js?v=2"></script>
 <script>
@@ -210,11 +210,11 @@ if(window.Sons){
   const d = sfx.drum; sfx.drum = k => { if(!enr(k ? 'tek' : 'doum', .9)) d(k); };
 }
 /* 04/12 : ambiances et bruitages ElevenLabs des nouveaux lieux, rangés sur le serveur (jeux/houma/son.php, déposés par depot.php) */
-const AMB2 = { boulangerie:'ambboulangerie1', hammam:'ambhammam1', port:'ambport1', fete:'ambfete1', ktapis:'ambktapis1', kmakroud:'ambkmakroud1', kbassins:'ambkbassins1', kbir:'ambkbir1' };
-const BRUITS = ['four1', 'friture1', 'piece1', 'caisse1', 'manege1', 'cloche1', 'cadeau1', 'metier1', 'chameau1', 'noria1', 'mission1', 'vapeur1', 'louage1', 'pain1'];
+const AMB2 = { boulangerie:'ambboulangerie1', hammam:'ambhammam1', port:'ambport1', fete:'ambfete1', ktapis:'ambktapis1', kmakroud:'ambkmakroud1', kbassins:'ambkbassins1', kbir:'ambkbir1', skmarina:'ambskmarina1', skplage:'ambskplage1', skribat:'ambskribat1', skplace:'ambskplace1', skglace:'ambskglace1', skboutique:'ambskplace1' };   // 11/12 : Sousse
+const BRUITS = ['four1', 'friture1', 'piece1', 'caisse1', 'manege1', 'cloche1', 'cadeau1', 'metier1', 'chameau1', 'noria1', 'mission1', 'vapeur1', 'louage1', 'pain1', 'dauphin1', 'pirate1', 'ptrain1', 'canon1', 'tresor1', 'glacier1', 'lunette1', 'feux1'];
 if(window.Sons) Sons.charger('houma', [...Object.values(AMB2), ...BRUITS], n => 'houma/son.php?n=' + n);
 function bruit(n, vol = .8){ if(muted || !window.Sons) return false; const A = ac(); return !!(A && Sons.jouer(A, A.destination, n + '1', vol)); }
-function ambiance(pid){ if(!window.Sons) return; if(!pid || muted){ Sons.stop(); return; } const A = ac(); const old = { boulangerie:'cafe', hammam:'dar', port:'plage', fete:'souk', ktapis:'souk', kmakroud:'cafe', kbassins:'plage', kbir:'souk' }[pid];
+function ambiance(pid){ if(!window.Sons) return; if(!pid || muted){ Sons.stop(); return; } const A = ac(); const old = { boulangerie:'cafe', hammam:'dar', port:'plage', fete:'souk', ktapis:'souk', kmakroud:'cafe', kbassins:'plage', kbir:'souk', skmarina:'plage', skplage:'plage', skribat:'souk', skplace:'cafe', skglace:'cafe', skboutique:'souk' }[pid];
   if(AMB2[pid] && Sons.pret(AMB2[pid])){ Sons.boucle(A, A && A.destination, AMB2[pid], .3); return; } Sons.boucle(A, A && A.destination, 'amb-' + (old || pid), .28); }
 
 
@@ -630,6 +630,51 @@ Object.assign(PLACES, {
 // la carte de Kairouan : [lieu, x %, y %, nom, émoji, ouvert]
 const MAPK = [['ktapis', 30, 38, 'Le souk des tapis', '🧶', 1], ['kmakroud', 62, 32, 'La pâtisserie', '🍯', 1], ['kbassins', 72, 68, 'Les bassins', '💧', 1], ['kbir', 26, 72, 'Bir Barouta', '🐪', 1]];
 
+/* ---------- SOUSSE · PORT EL KANTAOUI : le 3e village (11/12, demande du papa ; images ComfyUI docs/houma/build_sousse.py, surprises dans houma/sousse.js) ---------- */
+const imgI = n => `<img src="houma/lieux/${n}.webp?v=1" alt="" draggable="false" style="width:100%;height:auto;display:block">`;
+Object.assign(ITEMS, {
+  cornet:{ n:'une glace', z:54, food:1, s:() => imgI('ob_cornet') },
+  coquillage:{ n:'un coquillage', z:46, s:() => imgI('ob_coquillage') },
+  bateauJ:{ n:'le petit bateau', z:84, s:() => imgI('ob_bateaujouet') },
+  coffreT:{ n:'le coffre au trésor', z:120, s:() => imgI('ob_coffre') }
+});
+Object.assign(FIXED, {
+  pirate:reelF('ob_pirate', 330, { none:1 }),
+  lunette:reelF('ob_lunette', 190, { none:1 }),
+  chameau:reelF('ob_chameau', 270, (w, h) => ({ seats:[[-w * .02, -h * .58]] })),
+  glaces:reelF('ob_glaces', 240, (w, h) => ({ surf:[[-w * .45, w * .45, -h]] })),
+  poteries:reelF('ob_poteries', 250, (w, h) => ({ surf:[[-w * .42, w * .42, -h]] })),
+  canon:reelF('ob_canon', 150, { none:1 }),
+  petittrain:reelF('ob_petittrain', 200, { none:1 })
+});
+Object.assign(PLACES, {
+  skmarina:{ n:'La marina', sub:'Port El Kantaoui · les bateaux et le bateau pirate', ic:'⛵', ville:'s', floors:[[70, 1210, F0]], bg:bgR('bg_skmarina'),
+    fixed:[['pirate', 'pirate', 930, 600], ['lunette', 'lunette', 230, F0], ['banc', 'banc', 560, F0]],
+    items:[['skm-mouette', 'mouette', 400, 230], ['skm-chat', 'chatR', 720, F0], ['skm-coffre', 'coffreT', 640, F0]], start:{} },
+  skplage:{ n:'La plage', sub:'Port El Kantaoui · le sable, la mer et les dauphins', ic:'🏖️', ville:'s', floors:[[70, 1210, F0]], bg:bgR('bg_skplage'),
+    fixed:[['chameau', 'chameau', 260, F0], ['transat', 'transat', 860, F0]],
+    items:[['skp-coq1', 'coquillage', 520, F0], ['skp-coq2', 'coquillage', 700, F0 - 10], ['skp-coq3', 'coquillage', 1120, F0], ['skp-crabe', 'crabe', 1000, F0]], start:{} },
+  skglace:{ n:'Le glacier', sub:'Port El Kantaoui · choisis ta glace', ic:'🍦', ville:'s', floors:[[70, 1210, F0]], bg:bgR('bg_skglace'),
+    fixed:[['glaces', 'glaces', 360, F0], ['comptoir', 'comptoir', 800, F0]],
+    items:[['skg-c1', 'cornet', 740, F0 - 116], ['skg-c2', 'cornet', 800, F0 - 116], ['skg-c3', 'cornet', 860, F0 - 116]], start:{} },
+  skboutique:{ n:'La boutique de souvenirs', sub:'Port El Kantaoui · des trésors pour ta maison', ic:'🐚', ville:'s', floors:[[70, 1210, F0]], bg:bgR('bg_skboutique'),
+    fixed:[['poteries', 'poteries', 330, F0], ['jarre', 'jarre', 1110, F0]],
+    items:[['skb-bateau', 'bateauJ', 700, F0], ['skb-coq', 'coquillage', 820, F0]], start:{} },
+  skribat:{ n:'Le ribat', sub:'Sousse · la vieille forteresse et sa tour', ic:'🏰', ville:'s', floors:[[70, 1210, F0]], bg:bgR('bg_skribat'),
+    fixed:[['canon', 'canon', 420, F0], ['lunette', 'lunette', 990, F0]],
+    items:[['skr-cigogne', 'cigogne', 700, 200]], start:{} },
+  skplace:{ n:'La place du village', sub:'Port El Kantaoui · le petit train et la fontaine', ic:'⛲', ville:'s', floors:[[70, 1210, F0]], bg:bgR('bg_skplace'),
+    fixed:[['petittrain', 'petittrain', 640, F0], ['fontaine', 'fontaine', 1110, F0], ['banc', 'banc', 190, F0]],
+    items:[['skc-chat', 'chatR', 900, F0]], start:{} }
+});
+// la carte de Sousse : [lieu, x %, y %, nom, émoji, ouvert] (sur houma/lieux/carte_sousse.webp)
+const MAPS = [['skmarina', 31, 52, 'La marina', '⛵', 1], ['skplage', 73, 50, 'La plage', '🏖️', 1], ['skribat', 63, 18, 'Le ribat', '🏰', 1], ['skglace', 44, 84, 'Le glacier', '🍦', 1],
+  ['skboutique', 13, 58, 'La boutique', '🐚', 1], ['skplace', 33, 22, 'La place', '⛲', 1], ['o-salon', 9, 24, 'Dar El Bahr', '🐚', 1], ['v-salon', 82, 80, 'La villa', '🌺', 1]];
+// les villages : la carte, l'image, le titre ; les boutons pour aller dans les autres villages
+const VILLES = { '':{ L:() => MAP, img:'houma/reel/carte.webp?v=1', t:'Ma Houma<small>le quartier du Jasmin · choisis un lieu</small>', dit:'Le quartier du Jasmin. Choisis un lieu.', vers:[['ville:k', 8, 12, 'Kairouan', '🚐', 1], ['ville:s', 8, 32, 'Sousse', '⛵', 1]] },
+  k:{ L:() => MAPK, img:'houma/lieux/carte_kairouan.webp?v=1', t:'Kairouan<small>la ville des tapis et des makrouds · choisis un lieu</small>', dit:'Kairouan. Choisis un lieu.', vers:[['ville:h', 88, 12, 'Retour à la Houma', '🚐', 1], ['ville:s', 88, 32, 'Sousse', '⛵', 1]] },
+  s:{ L:() => MAPS, img:'houma/lieux/carte_sousse.webp?v=1', t:'Sousse · Port El Kantaoui<small>la marina, la plage et le ribat · choisis un lieu</small>', dit:'Port El Kantaoui, à Sousse. Choisis un lieu.', vers:[['ville:h', 90, 10, 'Retour à la Houma', '🚐', 1], ['ville:k', 90, 30, 'Kairouan', '🚐', 1]] } };
+
 // la carte du quartier : [lieu, x %, y %, nom, émoji, ouvert]
 const MAP = [['dar', 31, 30, 'Dar Yasmine', '🏠', 1], ['cafe', 47, 46, 'Le café', '🫖', 1], ['ecole', 86, 60, "L'école", '🏫', 1], ['souk', 68, 90, 'Le souk', '🧺', 1], ['plage', 84, 17, 'La plage', '🏖️', 1],
   ['boulangerie', 22, 52, 'La boulangerie', '🥖', 1], ['hammam', 56, 66, 'Le hammam', '🛁', 1], ['port', 64, 22, 'Le port', '⚓', 1], ['fete', 12, 84, 'La fête foraine', '🎠', 1]];   // 04/12   // positions sur la photo du quartier (houma/reel/carte.webp, 14/11)
@@ -645,6 +690,7 @@ const DISC = [['the', '🫖', 'Servir le thé'], ['boire', '🥤', 'Boire un ver
   ['chevre', '🐐', 'Caresser la chèvre'], ['scorpion', '🦂', 'Le scorpion de la jarre'], ['baignade', '🏊', 'Se baigner'], ['sieste', '⛱️', 'La sieste'], ['chateau', '🏰', 'Le château de sable'], ['glace', '🍦', 'Manger une glace'],
   ['barque', '⛵', 'En barque'], ['crabe', '🦀', 'Le crabe'], ['mouette', '🐦', 'La mouette'], ['poulpe', '🐙', 'Les amis de la mer'], ['dattes', '🌴', 'Cueillir des dattes'], ['cerfvolant', '🪁', 'Le cerf-volant'], ['voyage', '🗺️', 'Visiter tout le quartier'],
   ['tisser', '🧶', 'Tisser un tapis à Kairouan'], ['makroud', '🍯', 'Faire des makrouds'], ['birbarouta', '🐪', 'Le chameau de Bir Barouta'], ['kairouan', '🚐', 'Partir à Kairouan'],
+  ['sousse', '⛵', 'Partir à Sousse'], ['pirate', '🏴‍☠️', 'Le bateau pirate'], ['dauphin', '🐬', 'Voir les dauphins'], ['glace', '🍦', 'Acheter une glace'], ['coquillages', '🐚', 'Les 3 coquillages'], ['canon', '💥', 'Le canon du ribat'], ['lunette', '🔭', 'Regarder dans la longue-vue'], ['petittrain', '🚂', 'Le petit train'], ['chameau', '🐪', 'Monter sur le chameau'], ['souvenir', '🛍️', 'Un souvenir de Kantaoui'], ['feux', '🎆', 'Le feu d’artifice de la marina'],
   ['pain', '🫓', 'Cuire le pain'], ['petrin', '🥣', 'Pétrir la pâte'], ['hammam', '♨️', 'Au hammam'], ['peche', '🐟', 'La pêche du jour'], ['manege', '🎠', 'Le tour de manège'], ['barbeapapa', '🍭', 'La barbe à papa'], ['ballonfete', '🎈', 'Un ballon de la fête']];
 const SPAWN = ['citron', 'machmoum', 'scorpion', 'dattes'];   // objets qui n'existent pas au début : ils apparaissent quand on les trouve
 
@@ -994,14 +1040,14 @@ function mapSVG(){ const house = (x, y, w, h, dome) => `<rect x="${x}" y="${y}" 
 function go(pid){
   saveNow();
   ['bRooms', 'bDeco', 'bMur', 'bPeint'].forEach(b => { $(b).hidden = !isRoom(pid) || (b !== 'bRooms' && !!(window.HL && HL.visite)); }); if(peinture) modePeinture(false); document.body.classList.toggle('inroom', isRoom(pid));
-  if(pid === 'map'){ place = null; ambiance(null); unselect(); const kai = S && S.ville === 'k', LM = kai ? MAPK.concat([['ville:h', 88, 12, 'Retour à la Houma', '🚐', 1]]) : MAP.concat([['ville:k', 8, 12, 'Kairouan', '🚐', 1]]);
-    stage.innerHTML = `<div id="map">${mapSVG()}<img class="reel" src="${kai ? 'houma/lieux/carte_kairouan.webp?v=1' : 'houma/reel/carte.webp?v=1'}" alt="" draggable="false" onerror="this.remove()">${LM.map(m => `<button class="pl${m[5] ? '' : ' soon'}" data-p="${m[0]}" style="left:${m[1]}%;top:${m[2]}%"><span style="font-size:64px;line-height:1">${m[4]}</span><span class="sign">${m[3]}${m[5] ? '' : ' 🚧'}</span></button>`).join('')}</div>`;
-    $('title').innerHTML = kai ? `Kairouan<small>la ville des tapis et des makrouds · choisis un lieu</small>` : `Ma Houma<small>le quartier du Jasmin · choisis un lieu</small>`; bar(); panX = 0; fit(); if(player) say(kai ? 'Kairouan. Choisis un lieu.' : 'Le quartier du Jasmin. Choisis un lieu.'); return; }
+  if(pid === 'map'){ place = null; ambiance(null); unselect(); const V = VILLES[(S && S.ville) || ''] || VILLES[''], LM = V.L().concat(V.vers);
+    stage.innerHTML = `<div id="map">${mapSVG()}<img class="reel" src="${V.img}" alt="" draggable="false" onerror="this.remove()">${LM.map(m => `<button class="pl${m[5] ? '' : ' soon'}" data-p="${m[0]}" style="left:${m[1]}%;top:${m[2]}%"><span style="font-size:64px;line-height:1">${m[4]}</span><span class="sign">${m[3]}${m[5] ? '' : ' 🚧'}</span></button>`).join('')}</div>`;
+    $('title').innerHTML = V.t; bar(); panX = 0; fit(); if(player) say(V.dit); return; }
   unselect(); closeBubble(); if(isRoom(pid)) seedRoom(pid);
   voix('lieu-' + pid) || say(PLACES[pid].n + ', ' + PLACES[pid].sub); place = pid; if(!isRoom(pid)) S.ville = PLACES[pid].ville || ''; ambiance(isRoom(pid) ? 'dar' : pid); S.seen[pid] = 1; if(['e', 's', 'a'].every(h => Object.keys(S.seen).some(k => k.startsWith(h + '-')))) found('maisons'); if(Object.keys(PLACES).filter(k => !isRoom(k)).every(k => S.seen[k])) setTimeout(() => found('voyage'), 800); $('title').innerHTML = `${PLACES[pid].n}<small>${PLACES[pid].sub}</small>`; render(); save(); check();
 }
 stage.addEventListener('click', e => { const pr = e.target.closest('.porte'); if(pr){ sfx.open(); go(pr.dataset.go); return; } const b = e.target.closest('.pl'); if(!b) return; sfx.tap();
-  if(b.dataset.p.startsWith('ville:')){ const v = b.dataset.p.slice(6); S.ville = v === 'k' ? 'k' : ''; if(!bruit('louage', .7)) sfx.hop(); if(v === 'k') found('kairouan'); toast(v === 'k' ? '🚐 En route pour Kairouan dans le louage !' : '🚐 Retour à la Houma !'); save(); setTimeout(() => go('map'), 400); return; } if(PLACES[b.dataset.p]) go(b.dataset.p); else toast('Ce lieu est encore en travaux 🚧 Il arrive bientôt !'); });
+  if(b.dataset.p.startsWith('ville:')){ const v = b.dataset.p.slice(6); S.ville = v === 'k' || v === 's' ? v : ''; if(!bruit('louage', .7)) sfx.hop(); if(v === 'k') found('kairouan'); if(v === 's') found('sousse'); toast(v === 'k' ? '🚐 En route pour Kairouan dans le louage !' : v === 's' ? '🚐 En route pour Sousse et Port El Kantaoui !' : '🚐 Retour à la Houma !'); save(); setTimeout(() => go('map'), 400); return; } if(PLACES[b.dataset.p]) go(b.dataset.p); else toast('Ce lieu est encore en travaux 🚧 Il arrive bientôt !'); });
 $('bMap').onclick = () => { sfx.tap(); go('map'); };
 $('who').onclick = () => { sfx.tap(); choose(); };
 $('bDeco').onclick = () => { sfx.tap(); catalogue(); };
@@ -1249,6 +1295,23 @@ const KAT_L = [
  ['tapis_noel', "le tapis de Noël", 'tapis', 80, 'sol'],
  ['tapis_noel_rond', "le tapis rond de Noël", 'tapis', 80, 'sol'],
  ['tapis_sapin', "le tapis sapin", 'tapis', 80, 'sol'],
+ // 11/12 : la mer, pour les maisons de Port El Kantaoui (docs/maison/sousse_1211.py)
+ ['bouee_deco', 'la bouée', 'mer', 90, 'mur'],
+ ['filet_peche', 'le filet de pêche', 'mer', 150, 'mur'],
+ ['coquillages_bocal', 'le bocal de coquillages', 'mer', 70, 'sol'],
+ ['poisson_bois', 'le poisson en bois', 'mer', 70, 'mur'],
+ ['transat_raye', 'le transat rayé', 'mer', 120, 'sol'],
+ ['parasol_paille', 'le parasol de paille', 'mer', 300, 'sol'],
+ ['coussins_marins', 'les coussins marins', 'mer', 70, 'sol'],
+ ['planche_surf', 'la planche de surf', 'mer', 260, 'sol'],
+ ['chateau_sable', 'le château de sable', 'mer', 90, 'sol'],
+ ['lit_bateau', 'le grand bateau en bois', 'mer', 170, 'sol'],
+ ['maquette_bateau', 'la maquette de voilier', 'souk', 110, 'sol'],
+ ['phare_lampe', 'la lampe phare', 'souk', 170, 'sol'],
+ ['coffre_pirate', 'le coffre au trésor', 'souk', 90, 'sol'],
+ ['aquarium_mer', 'l’aquarium de la mer', 'souk', 130, 'sol'],
+ ['ancre_murale', 'l’ancre', 'souk', 120, 'mur'],
+ ['hublot', 'le hublot miroir', 'souk', 90, 'mur'],
  // 10/12 : décors, meubles et Noël (docs/maison/nouveaux_1210.py)
  ['sapin_blanc', 'le sapin blanc', 'noel', 300, 'sol'],
  ['sapin_petit', 'le petit sapin', 'noel', 110, 'sol'],
@@ -1351,6 +1414,9 @@ Object.assign(MB, { cheminee_noel:{ act:'feu', glow:[.5, .72, 1.1] }, traineau:{
   neon_coeur:{ act:'lumiere', glow:[.5, .5, 1] }, etagere_peluches:{ act:'calin' }, lampe_lune:{ act:'lumiere', glow:[.5, .45, 1] }, coussin_etoile:{ seats:[[.5, .35]] },
   frigo_retro:{ act:'frigo' }, ilot_cuisine:{ surf:[.05, .95, .15], seats:[[.2, .6], [.8, .6]] }, maisonnette:{ seats:[[.5, .72]] }, nichoir:{ act:'oiseau' }, lampions:{ act:'lumiere', glow:[.5, .5, 1.2] },
   banc_zellige:{ seats:[[.3, .5], [.7, .5]] }, chaise_sidi:{ seats:[[.5, .5]] }, fontaine_murale:{ act:'eau' } });
+// 11/12 : la mer (Port El Kantaoui)
+Object.assign(MB, { transat_raye:{ bed:[[.5, .45]] }, lit_bateau:{ seats:[[.35, .55], [.65, .55]] }, coussins_marins:{ seats:[[.3, .4], [.7, .4]] }, phare_lampe:{ act:'lumiere', glow:[.5, .15, 1] },
+  aquarium_mer:{ act:'bulles' }, maquette_bateau:{ act:'calin' }, coffre_pirate:{ act:'gateau' }, coquillages_bocal:{ act:'musique' } });
 // la ferme : ce que donne chaque animal nourri (s'il n'est pas déjà dans MB)
 Object.assign(MB.poules, { ferme:'oeuf' }); Object.assign(MB.mouton, { ferme:'laine' }); Object.assign(MB.ane, { ferme:'' }); Object.assign(MB.cheval, { ferme:'' }); Object.assign(MB.chameau, { ferme:'' }); Object.assign(MB.lapin = MB.lapin || {}, { ferme:'' });
 const ROOMS = [['m-salon', 'Le salon', '🛋️'], ['m-cuisine', 'La cuisine', '🍳'], ['m-chambre', 'La chambre', '🛏️'], ['m-bain', 'La salle de bain', '🛁'], ['m-jardin', 'Le jardin', '🌳']];
@@ -1360,8 +1426,11 @@ const HOUSES = [['m', 'Ma maison', '🏡', ROOMS],
   ['e', 'Dar Essil', '🐴', [['e-chambre', "La chambre d'Essil", '🛏️'], ['e-salon', 'Le salon', '🛋️'], ['e-patio', 'Le patio', '⛲', 1]]],
   ['s', 'Dar Salma', '🎨', [['s-chambre', 'La chambre de Salma', '🛏️'], ['s-atelier', "L'atelier", '🖌️'], ['s-terrasse', 'La terrasse', '🌅', 1]]],
   ['a', 'Dar Amine', '🚀', [['a-chambre', "La chambre d'Amine", '🛏️'], ['a-jeux', 'La salle de jeux', '🧸'], ['a-jardin', 'Le jardin', '🌳', 1]]],
-  ['f', 'La ferme', '🐄', [['f-enclos', "L'enclos des moutons", '🐑', 1], ['f-poulailler', 'Le poulailler', '🐔', 1], ['f-etable', "L'étable", '🐄', 1]]]];
-const PHOTOS = { 'f-enclos':1, 'f-poulailler':1, 'f-etable':1, 'e-patio':1, 's-terrasse':1, 'a-jardin':1 };
+  ['f', 'La ferme', '🐄', [['f-enclos', "L'enclos des moutons", '🐑', 1], ['f-poulailler', 'Le poulailler', '🐔', 1], ['f-etable', "L'étable", '🐄', 1]]],
+  // 11/12 : les maisons à décorer de Port El Kantaoui
+  ['o', 'Dar El Bahr', '🐚', [['o-salon', 'Le salon de la mer', '🛋️'], ['o-chambre', 'La chambre bateau', '🛏️'], ['o-terrasse', 'La terrasse sur la marina', '🌅', 1]]],
+  ['v', 'La villa aux bougainvilliers', '🌺', [['v-salon', 'Le salon de la villa', '🛋️'], ['v-cuisine', 'La cuisine', '🍳'], ['v-jardin', 'Le jardin et la piscine', '🏊', 1]]]];
+const PHOTOS = { 'f-enclos':1, 'f-poulailler':1, 'f-etable':1, 'e-patio':1, 's-terrasse':1, 'a-jardin':1, 'o-terrasse':1, 'v-jardin':1 };
 const ALLROOMS = HOUSES.flatMap(h => h[3].map(r => [r[0], r[1], r[2], r[3] || 0, h]));
 const roomOf = pid => ALLROOMS.find(r => r[0] === pid);
 const roomsOf = pid => { const r = roomOf(pid); return r ? r[4][3] : ROOMS; };
@@ -1391,7 +1460,14 @@ const ROOM0 = { 'm-salon':{ m:'m_chaux', s:'s_ciment', d:[['fenetre', 300, 330],
   // la ferme : des animaux à nourrir
   'f-enclos':{ m:'ciel', s:'s_herbe', d:[['barriere', 180, 600], ['barriere', 520, 600], ['barriere', 860, 600], ['mouton', 380, 680], ['chevre_r', 720, 690], ['ane', 1050, 670], ['abreuvoir', 560, 712], ['botte_foin', 1180, 712], ['olivier', 120, 640]] },
   'f-poulailler':{ m:'ciel', s:'s_sable', d:[['poulailler', 260, 640], ['poules', 560, 690], ['canard_f', 800, 700], ['seau_grain', 980, 712], ['barriere', 1120, 620], ['panier_oeufs', 420, 712]] },
-  'f-etable':{ m:'ciel', s:'s_herbe', d:[['etable', 330, 620], ['vache', 760, 670], ['cheval', 1080, 650], ['foin', 560, 712], ['botte_foin', 160, 712]] } };
+  'f-etable':{ m:'ciel', s:'s_herbe', d:[['etable', 330, 620], ['vache', 760, 670], ['cheval', 1080, 650], ['foin', 560, 712], ['botte_foin', 160, 712]] },
+  // 11/12 : Sousse · Port El Kantaoui
+  'o-salon':{ m:'m_chaux', s:'s_marbre', d:[['hublot', 300, 300], ['canape_bleu', 600, 650], ['coussins_marins', 600, 640], ['bouee_deco', 960, 280], ['table_marbre', 620, 700], ['phare_lampe', 1080, 650]] },
+  'o-chambre':{ m:'m_nuages', s:'s_parquet', d:[['lit_bateau', 480, 670], ['filet_peche', 820, 260], ['poisson_bois', 300, 250], ['coquillages_bocal', 900, 690], ['maquette_bateau', 1080, 680]] },
+  'o-terrasse':{ m:'ciel', s:'s_terrasse', d:[['transat_raye', 360, 680], ['parasol_paille', 560, 660], ['planche_surf', 1100, 650], ['geraniums', 160, 690]] },
+  'v-salon':{ m:'m_chaux', s:'s_tomettes', d:[['canape_angle', 520, 660], ['aquarium_mer', 980, 660], ['ancre_murale', 300, 290], ['lampe_arc', 1150, 640], ['tapis_rond', 520, 712]] },
+  'v-cuisine':{ m:'m_zellige', s:'s_damier', d:[['frigo_retro', 220, 640], ['ilot_cuisine', 660, 670], ['etagere_epices', 980, 300]] },
+  'v-jardin':{ m:'ciel', s:'s_herbe', d:[['transat_raye', 300, 690], ['chateau_sable', 640, 700], ['palmier', 1100, 640], ['bouee_deco', 860, 700]] } };
 const WALL_Y = 520, FLOOR_Y = [540, 714];   // le bas du mur ; la profondeur où l'on pose les meubles
 
 ALLROOMS.forEach(([pid, n, ic, , H]) => { PLACES[pid] = { n, sub:H[0] === 'm' ? 'ma maison' : H[1], ic, room:1, floors:[[40, 1240, 664], [40, 1240, 610], [40, 1240, 712]], items:[], start:{},
@@ -1605,7 +1681,7 @@ function movePinch(){ const p = [...touches.values()]; if(!pinch || p.length < 2
 function endPinch(){ if(!pinch) return; const uid = pinch.uid; pinch = null; found('pincer'); save(); refreshDeco(uid); }
 
 /* ---------- le catalogue ---------- */
-const CATS = [['salon', '🛋️ Salon'], ['cuisine', '🍳 Cuisine'], ['chambre', '🧸 Chambre'], ['bain', '🛁 Bain'], ['jardin', '🌳 Jardin'], ['mur', '🖼️ Murs'], ['peint', '🎨 Arabesques et graffitis'], ['tunisie', '🇹🇳 Tunisie'], ['enfants', '🧒 Essil, Salma, Amine'], ['ferme', '🐄 La ferme'], ['tapis', '🧶 Les tapis']];
+const CATS = [['mer', '🐚 La mer'], ['salon', '🛋️ Salon'], ['cuisine', '🍳 Cuisine'], ['chambre', '🧸 Chambre'], ['bain', '🛁 Bain'], ['jardin', '🌳 Jardin'], ['mur', '🖼️ Murs'], ['peint', '🎨 Arabesques et graffitis'], ['tunisie', '🇹🇳 Tunisie'], ['enfants', '🧒 Essil, Salma, Amine'], ['ferme', '🐄 La ferme'], ['tapis', '🧶 Les tapis']];
 let catOn = 'salon';
 function catalogue(cat){
   if(cat) catOn = cat; else { const r = (place || '').slice(2); catOn = place && place[0] === 'f' ? 'ferme' : place && 'esa'.includes(place[0]) && !dehors(place) ? 'enfants' : CATS.some(c => c[0] === r) ? r : catOn; }
@@ -1721,8 +1797,9 @@ fit(); loadVoix();
 (async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { S = fresh(); go('map'); await choose(); } window.__houma = { get S(){ return S; }, get place(){ return place; }, go, PLACES, CHARS, DISC, save:saveNow, hit, land }; })();
 </script>
 <script src="houma/ligne.js?v=1"></script>
-<script src="houma/plus.js?v=3"></script>
+<script src="houma/plus.js?v=4"></script>
 <script src="houma/farceurs/dims.js?v=1"></script>
 <script src="houma/farceurs.js?v=1"></script>
+<script src="houma/sousse.js?v=1"></script>
 </body>
 </html>

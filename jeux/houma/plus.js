@@ -169,7 +169,7 @@ const nomPiece = v => v >= 1000 ? `${v / 1000}<br>DT` : `${v}<br>mil.`;
 function payer(o, prix, ok){ const e = etat(); let pose = [];
   const somme = () => pose.reduce((a, b) => a + b, 0);
   const vue = () => { const s = somme();
-    panel(`<h2>🧺 Au souk</h2><p>${o.img ? `<img src="${o.img}" alt="" style="height:90px;max-width:160px;object-fit:contain"><br>` : o.e ? `<span style="font-size:44px">${o.e}</span><br>` : ''}<b>${o.n}</b> coûte</p><div class="prix">${dt(prix)}</div>
+    panel(`<h2>${o.t || '🧺 Au souk'}</h2><p>${o.img ? `<img src="${o.img}" alt="" style="height:90px;max-width:160px;object-fit:contain"><br>` : o.e ? `<span style="font-size:44px">${o.e}</span><br>` : ''}<b>${o.n}</b> coûte</p><div class="prix">${dt(prix)}</div>
       <p style="margin:6px 0">${PETIT() ? 'Pose une pièce pour chaque dinar.' : 'Pose les pièces pour faire le prix exact.'}</p>
       <div class="plateau" id="plat">${pose.length ? pose.map((v, i) => `<button class="piece${v < 1000 ? ' ar pt' : ''}" data-i="${i}">${nomPiece(v)}</button>`).join('') : '<span style="opacity:.6">Le plateau du marchand</span>'}</div>
       <p style="margin:6px 0;font-weight:800">Tu as posé : ${dt(s)}</p>
@@ -195,15 +195,17 @@ const COUFFIN = { orange:'c_orange', pasteque:'c_pasteque', tomate:'c_tomate', c
   poterie:'c_poterie', chechia:'c_chechia', paille:'c_paille', machmoum:'c_machmoum', darbouka:'c_darbouka', fouta:'c_fouta', lunettes:'c_lunettes', panier:'c_panier' };
 const DE_COUFFIN = Object.fromEntries(Object.entries(COUFFIN).map(([t, k]) => [k, t]));
 const TRESORS = { lanterne_cuivre:8, table_mosaique:10, tabouret_nacre:6, miroir_nabeul:9, jarre_guellala:7, mergoum:8, fauteuil_cuir:12, service_the:6, coffre_cuivre:10, lampe_sel:7, cage_doree:9 };
+// 11/12 : les souvenirs de la boutique de Port El Kantaoui (Sousse), rangés avec les trésors
+const SOUVENIRS = { maquette_bateau:8, phare_lampe:9, coffre_pirate:10, aquarium_mer:12, ancre_murale:6, hublot:7 }; Object.assign(TRESORS, SOUVENIRS);
 const aMoi = k => DE_COUFFIN[k] ? ((S.panier || {})[DE_COUFFIN[k]] || 0) : ((S.tresors || {})[k] || 0);
 const ajoute = (k, n) => { if(DE_COUFFIN[k]){ S.panier = S.panier || {}; S.panier[DE_COUFFIN[k]] = Math.max(0, (S.panier[DE_COUFFIN[k]] || 0) + n); } else { S.tresors = S.tresors || {}; S.tresors[k] = Math.max(0, (S.tresors[k] || 0) + n); } };
-function boutique(){ if(!etat()) return; const L = Object.keys(TRESORS).filter(k => KAT[k]);
-  panel(`<h2>🏺 Le marchand de trésors</h2><p>Choisis un trésor pour ta maison. Tu le paies avec tes pièces, puis tu le poses avec le catalogue 🛋️ › 🏺 Trésors du souk.</p>
+function boutique(kantaoui){ if(!etat()) return; const L = Object.keys(kantaoui ? SOUVENIRS : TRESORS).filter(k => KAT[k] && (kantaoui || !SOUVENIRS[k]));
+  panel(`<h2>${kantaoui ? '🐚 La boutique de souvenirs' : '🏺 Le marchand de trésors'}</h2><p>Choisis un ${kantaoui ? 'souvenir' : 'trésor'} pour ta maison. Tu le paies avec tes pièces, puis tu le poses avec le catalogue 🛋️ › 🏺 Trésors du souk.</p>
     <div class="kgrid">${L.map(k => `<button class="kit" data-t="${k}" aria-label="${esc(KAT[k].n)}"><img src="${decoRoot}${k}.webp" alt="" loading="lazy"><span>${esc(KAT[k].n.replace(/^(le |la |les |l'|l’)/, ''))}</span><em class="kprix">${dt(prixV(TRESORS[k]))}</em>${aMoi(k) ? `<em class="kn">×${aMoi(k)}</em>` : ''}</button>`).join('')}</div>
     <p style="margin:4px 0">🪙 Mon porte-monnaie : <b>${dt(etat().argent)}</b></p><button class="pill ghost" data-close>Fermer</button>`);
-  say('Bonjour ! Choisis un trésor pour ta maison.');
+  say(kantaoui ? 'Bienvenue à la boutique ! Choisis un souvenir de Port El Kantaoui.' : 'Bonjour ! Choisis un trésor pour ta maison.');
   $('panel').querySelector('.kgrid').onclick = ev => { const b = ev.target.closest('[data-t]'); if(!b) return; const k = b.dataset.t; sfx.tap();
-    payer({ n:KAT[k].n, img:decoRoot + k + '.webp' }, prixV(TRESORS[k]), () => { ajoute(k, 1); fx(640, 300, '✨'); toast(`Bravo ! ${KAT[k].n} est à toi. À la maison, ouvre le catalogue 🛋️ › 🏺 Trésors du souk.`, 4600); found('tresor'); }); }; }
+    payer({ n:KAT[k].n, img:decoRoot + k + '.webp', t:kantaoui ? '🐚 À la boutique' : '' }, prixV(TRESORS[k]), () => { ajoute(k, 1); fx(640, 300, '✨'); toast(`Bravo ! ${KAT[k].n} est à toi. À la maison, ouvre le catalogue 🛋️ › 🏺 Trésors du souk.`, 4600); found(kantaoui ? 'souvenir' : 'tresor'); }); }; }
 const bT = document.createElement('button'); bT.id = 'bTresor'; bT.className = 'pill'; bT.innerHTML = '🏺 Le marchand de trésors'; bT.hidden = true; document.body.appendChild(bT);
 bT.onclick = () => { sfx.tap(); boutique(); };
 const montreBT = () => { bT.hidden = !(place === 'souk' && !(window.HL && HL.visite)); };
@@ -217,7 +219,7 @@ const _drawItem = drawItem; drawItem = function(id){ _drawItem(id); try{ etiq(id
 const etiquettes = () => { document.querySelectorAll('.etiq').forEach(x => x.remove()); if(place === 'souk' && S) Object.keys(S.items).forEach(id => etiq(id)); };
 // le catalogue : deux onglets de plus, « Mon couffin » et « Trésors du souk »
 CATS.push(['couffin', '🧺 Mon couffin'], ['souk', '🏺 Trésors du souk']); CATS.splice(CATS[0][0] === 'noel' ? 1 : 0, 0, ['nouveau', '✨ Nouveautés']);
-const NOUVEAUX = ['sapin_blanc', 'sapin_petit', 'cheminee_noel', 'traineau', 'pile_cadeaux', 'renne_peluche', 'pere_noel', 'casse_noisette', 'maison_pain_epices', 'sucres_orge', 'boule_neige', 'bougies_noel', 'chaussettes_noel', 'etoile_lumiere', 'luge', 'village_noel', 'lutin_peluche', 'canape_angle', 'lampe_arc', 'table_marbre', 'strelitzia', 'lit_mezzanine', 'neon_coeur', 'etagere_peluches', 'lampe_lune', 'coussin_etoile', 'frigo_retro', 'ilot_cuisine', 'maisonnette', 'potager', 'nichoir', 'lampions', 'banc_zellige', 'chaise_sidi', 'fontaine_murale', 'tapis_rose', 'tapis_bleu', 'tapis_vert', 'tapis_kairouan', 'tapis_oriental', 'tapis_noel', 'tapis_sapin', 'lit_baldaquin', 'canape_rose', 'fauteuil_rotin', 'pouf_poire', 'cheval_peluche', 'hamster', 'bureau_salma', 'commode_rose', 'table_chevet', 'lampe_nuage', 'miroir_pied', 'tableau_chevaux',
+const NOUVEAUX = ['bouee_deco', 'filet_peche', 'coquillages_bocal', 'poisson_bois', 'transat_raye', 'parasol_paille', 'coussins_marins', 'planche_surf', 'chateau_sable', 'lit_bateau', 'sapin_blanc', 'sapin_petit', 'cheminee_noel', 'traineau', 'pile_cadeaux', 'renne_peluche', 'pere_noel', 'casse_noisette', 'maison_pain_epices', 'sucres_orge', 'boule_neige', 'bougies_noel', 'chaussettes_noel', 'etoile_lumiere', 'luge', 'village_noel', 'lutin_peluche', 'canape_angle', 'lampe_arc', 'table_marbre', 'strelitzia', 'lit_mezzanine', 'neon_coeur', 'etagere_peluches', 'lampe_lune', 'coussin_etoile', 'frigo_retro', 'ilot_cuisine', 'maisonnette', 'potager', 'nichoir', 'lampions', 'banc_zellige', 'chaise_sidi', 'fontaine_murale', 'tapis_rose', 'tapis_bleu', 'tapis_vert', 'tapis_kairouan', 'tapis_oriental', 'tapis_noel', 'tapis_sapin', 'lit_baldaquin', 'canape_rose', 'fauteuil_rotin', 'pouf_poire', 'cheval_peluche', 'hamster', 'bureau_salma', 'commode_rose', 'table_chevet', 'lampe_nuage', 'miroir_pied', 'tableau_chevaux',
   'tapis_rond', 'miroir_soleil', 'cadres_photos', 'plante_suspendue', 'vitrine', 'micro_ondes', 'etagere_epices', 'table_ronde', 'gateau_fraises', 'bocal_bonbons', 'baignoire_pieds', 'meuble_vasque',
   'balancelle', 'bassin_poissons', 'rosier', 'banc_jardin', 'ping_pong'];
 const _catalogue = catalogue;
@@ -325,5 +327,5 @@ $('bMenu').addEventListener('click', () => setTimeout(() => { const p = $('panel
 /* ---------- au démarrage ---------- */
 const prete = setInterval(() => { if(!S || !player) return; clearInterval(prete); etat(); badgeMis(); if(place) render(); else habille(); }, 300);
 let dernier = null; setInterval(() => { if(player !== dernier){ dernier = player; if(S){ etat(); badgeMis(); } } }, 800);
-window.__houmaPlus = { etat, missionFaite, paie, prixDe, phase, habille, noelSaison, boules, vendre };
+window.__houmaPlus = { etat, missionFaite, paie, prixDe, phase, habille, noelSaison, boules, vendre, payer, prixV, boutique, dt };
 })();
