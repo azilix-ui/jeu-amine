@@ -231,9 +231,15 @@ const BONUS = [
 function boing(){ ton(220, .25, 'sine', .14, 880); ton(330, .2, 'triangle', .08, 990, .12); }
 function bulle(p, txt, d = 2.2){ p.bulle = txt; p.bulleFin = G.M.t + d; }
 function tireBonus(){ const tot = BONUS.reduce((a, b) => a + b.p, 0); let r = Math.random() * tot; for(const b of BONUS){ r -= b.p; if(r < 0) return b; } return BONUS[0]; }
+// 12/12 : en ligne, ce qui touche les autres joueurs (escargot, gel) et le bouclier partent aux autres tablettes (G.net.effet)
+const effet = o => { if(G && G.net && G.net.effet) G.net.effet(o); };
 function prend(p, b){
   const M = G.M, moi = p === G.moi;
   if(b.k === 'surprise'){ const L = BONUS.filter(x => x.k !== 'surprise'); b = L[Math.floor(Math.random() * L.length)]; }
+  if(b.k === 'escargot') effet({ t:'lent', par:p.id, d:6 });
+  else if(b.k === 'gel') effet({ t:'gel', par:p.id, x:p.x, y:p.y, d:4 });
+  else if(b.k === 'ballon') effet({ t:'bouclier', id:p.id, d:6 });
+  else if(b.k === 'feux') effet({ t:'bouclier', id:p.id, d:4, feux:1 });
   if(b.k === 'pasteque') prendDisque(M, p, 13);
   else if(b.k === 'harissa') p.vite = M.t + 5;
   else if(b.k === 'escargot'){ for(const q of M.joueurs) if(q && q !== p) q.lent = M.t + 6; }
@@ -242,32 +248,44 @@ function prend(p, b){
   else if(b.k === 'gel'){ for(const q of M.joueurs) if(q && q !== p && q.vivant && Math.hypot(q.x - p.x, q.y - p.y) < 60){ q.gel = M.t + 4; if(q.bot && Math.random() < .7) bulle(q, ['Brrr ! Je suis gelé ! 🥶', 'Je ne peux plus bouger !', 'Au secours, un glaçon !'][Math.floor(Math.random() * 3)], 3); } bruit('gel', .8); }
   else if(b.k === 'feux'){ p.bouclier = M.t + 4; for(let k = 0; k < 6; k++) G.fx.push({ k:'feu', x:p.x + (Math.random() - .5) * 26, y:p.y + (Math.random() - .5) * 20, t:-k * .18, c:['#ff5a5a', '#ffd84a', '#5ad1ff', '#7dff8a', '#ff9de0', '#ffffff'][k] }); bruit('feux', .8);
     for(const q of M.joueurs) if(q && q.bot && q.vivant && Math.hypot(q.x - p.x, q.y - p.y) < 45 && Math.random() < .6) bulle(q, ['Waouh ! 🎆', 'Trop beau !', 'Encore, encore !'][Math.floor(Math.random() * 3)]); }
-  else if(b.k === 'hotte'){ bruit('hoho', .9); const L = BONUS.filter(x => !['hotte', 'renne', 'surprise'].includes(x.k)); for(let k = 0; k < 6; k++){ const a = k * 1.047 + Math.random() * .4, d = 5 + Math.random() * 6; G.bonus.push({ ...L[Math.floor(Math.random() * L.length)], x:Math.max(6, Math.min(N - 6, p.x + Math.cos(a) * d)), y:Math.max(6, Math.min(N - 6, p.y + Math.sin(a) * d)), t:0 }); } }
+  else if(b.k === 'hotte'){ bruit('hoho', .9); const L = BONUS.filter(x => !['hotte', 'renne', 'surprise'].includes(x.k)); for(let k = 0; k < 6; k++){ const a = k * 1.047 + Math.random() * .4, d = 5 + Math.random() * 6; poseBonus({ ...L[Math.floor(Math.random() * L.length)], x:Math.max(6, Math.min(N - 6, p.x + Math.cos(a) * d)), y:Math.max(6, Math.min(N - 6, p.y + Math.sin(a) * d)), t:0 }); } }
   else if(b.k === 'renne'){ prendDisque(M, p, 20); bruit('grelot', .9); }
   if(moi && NOEL) bruit('grelot', .5);
   if(moi){ boing(); message(b.txt, 2600); G.fx.push({ k:'txt', x:p.x, y:p.y - 3, t:0, txt:b.e, c:'#fff' }); }
   else if(M.joueurs.indexOf(p) >= 0 && Math.random() < .6) bulle(p, b.k === 'harissa' ? 'Ça pique !! 🔥' : b.k === 'pasteque' ? 'Miam, la pastèque !' : b.k === 'escargot' ? 'Tout le monde au ralenti !' : 'Youpi, un ballon !');
 }
+let bonusN = 0;
+function poseBonus(b){ if(G.net){ b.id = G.net.client.slice(0, 6) + (bonusN++).toString(36); G.net.effet({ t:'bon', b:{ id:b.id, k:b.k, x:Math.round(b.x * 10) / 10, y:Math.round(b.y * 10) / 10 } }); } G.bonus.push(b); }
+// en ligne : ce qu'une autre tablette a fait (surprise posée ou prise, escargot, gel, bouclier)
+export function effetRecu(o){ if(!G || G.mode !== 'rigolo') return; const M = G.M;
+  if(o.t === 'bon'){ if(G.bonus.some(b => b.id === o.b.id)) return; const def = BONUS.find(x => x.k === o.b.k); if(def) G.bonus.push({ ...def, id:o.b.id, x:o.b.x, y:o.b.y, t:0 }); return; }
+  if(o.t === 'pris'){ const i = G.bonus.findIndex(b => b.id === o.bid); if(i >= 0) G.bonus.splice(i, 1); return; }
+  if(o.t === 'lent'){ for(const q of M.joueurs) if(q && q.local !== false && q.id !== o.par) q.lent = M.t + o.d; if(G.moi && G.moi.id !== o.par) message('🐌 Escargot ! Quelqu\'un t\'a ralenti !', 2200); return; }
+  if(o.t === 'gel'){ for(const q of M.joueurs) if(q && q.local !== false && q.id !== o.par && q.vivant && Math.hypot(q.x - o.x, q.y - o.y) < 60){ q.gel = M.t + o.d; if(q === G.moi) message('🥶 Gelé ! Attends un peu…', 2200); } return; }
+  if(o.t === 'bouclier'){ const q = M.joueurs[o.id]; if(q){ q.bouclier = M.t + o.d; if(o.feux) for(let k = 0; k < 6; k++) G.fx.push({ k:'feu', x:q.x + (Math.random() - .5) * 26, y:q.y + (Math.random() - .5) * 20, t:-k * .18, c:['#ff5a5a', '#ffd84a', '#5ad1ff', '#7dff8a', '#ff9de0', '#ffffff'][k] }); } return; } }
+// en ligne, le stage rigolo se prépare comme en solo (surprises, chapeaux) ; la fin vient du réseau
+export function prepareRigolo(g){ g.bonus = []; g.bonusT = 1; g.finT = Infinity; g.bulleT = 4; g.M.joueurs.forEach((q, i) => { if(q) q.chapeau = CHAPEAUX[i % CHAPEAUX.length]; });
+  setTimeout(() => message('🎪 Stage rigolo en ligne ! Attrape les surprises : 🍉 🌶️ 🐌 🎈 🧲 🧊 🎆 🎁', 4600), 600); }
 function rigolo(dt){
   const M = G.M;
   // les vitesses : harissa, escargot
-  for(const p of M.joueurs){ if(!p) continue; p.vitesse = 16 * (p.vite > M.t ? 1.55 : 1) * (p.lent > M.t ? .45 : 1) * (p.gel > M.t ? 0 : 1); }
+  for(const p of M.joueurs){ if(!p || p.local === false) continue; p.vitesse = 16 * (p.vite > M.t ? 1.55 : 1) * (p.lent > M.t ? .45 : 1) * (p.gel > M.t ? 0 : 1); }
   const mo = G.moi; if(mo && mo.vivant && mo.aimant > M.t) for(const b of G.bonus){ const dx = mo.x - b.x, dy = mo.y - b.y, d = Math.hypot(dx, dy); if(d < 70 && d > .1){ b.x += dx / d * Math.min(d, 26 * dt); b.y += dy / d * Math.min(d, 26 * dt); } }
   // les surprises posées sur le terrain (8 au plus), plutôt près du joueur pour qu'il les voie
   G.bonusT -= dt;
   if(G.bonusT <= 0 && G.bonus.length < 8){ G.bonusT = 2.5 + Math.random() * 2;
     const m = G.moi, a = Math.random() * 6.28, d = 12 + Math.random() * 30;
     const x = Math.max(6, Math.min(N - 6, (m.vivant ? m.x : N / 2) + Math.cos(a) * d)), y = Math.max(6, Math.min(N - 6, (m.vivant ? m.y : N / 2) + Math.sin(a) * d));
-    G.bonus.push({ ...tireBonus(), x, y, t:0 }); }
+    poseBonus({ ...tireBonus(), x, y, t:0 }); }
   for(let i = G.bonus.length - 1; i >= 0; i--){ const b = G.bonus[i]; b.t += dt;
     if(b.t > 25){ G.bonus.splice(i, 1); continue; }
-    for(const p of M.joueurs){ if(!p || !p.vivant) continue; if(p.bot && b.k !== 'pasteque' && b.k !== 'harissa') continue;   // les machines ne prennent que les pastèques et la harissa
-      if(Math.hypot(p.x - b.x, p.y - b.y) < 2.6){ G.bonus.splice(i, 1); prend(p, b); break; } } }
+    for(const p of M.joueurs){ if(!p || !p.vivant || p.local === false) continue; if(p.bot && b.k !== 'pasteque' && b.k !== 'harissa') continue;   // les machines ne prennent que les pastèques et la harissa ; en ligne, chaque tablette pour ses joueurs
+      if(Math.hypot(p.x - b.x, p.y - b.y) < 2.6){ G.bonus.splice(i, 1); if(G.net && b.id) G.net.effet({ t:'pris', bid:b.id }); prend(p, b); break; } } }
   // les petites phrases des machines
   G.bulleT -= dt;
   if(G.bulleT <= 0){ G.bulleT = 5 + Math.random() * 5; const vus = M.joueurs.filter(p => p && p.bot && p.vivant && Math.hypot(p.x - G.moi.x, p.y - G.moi.y) < 45); if(vus.length) bulle(vus[Math.floor(Math.random() * vus.length)], BLAGUES[Math.floor(Math.random() * BLAGUES.length)]); }
   // la fin du temps
-  if(M.t >= G.finT && !G.fini){ SON.gagne(); fin('Les 3 minutes sont finies ! Bravo !', true); }
+  if(!G.net && M.t >= G.finT && !G.fini){ SON.gagne(); fin('Les 3 minutes sont finies ! Bravo !', true); }
 }
 function evenements(){
   const M = G.M;
@@ -482,7 +500,7 @@ $('motifs').onclick = e => { const b = e.target.closest('[data-mo]'); if(!b || !
 $('motifsVrais').onclick = $('motifs').onclick;
 $('jouer').onclick = async () => { if(!joueur && !(await choisir())) return; partieSolo(); };
 $('ensemble').onclick = async () => { if(!joueur && !(await choisir())) return; reseau().ouvreSalon(); };
-let R = null; const reseau = () => R || (R = new Reseau({ joueur:() => joueur, sv:() => sv, tete:teteDe, montre, nouvellePartie, demarre, joueurDe, charge, menu, message, fin:(t, v) => fin(t, v), G:() => G, SON, modal, quitter }));
+let R = null; const reseau = () => R || (R = new Reseau({ joueur:() => joueur, sv:() => sv, tete:teteDe, montre, nouvellePartie, demarre, joueurDe, charge, menu, message, fin:(t, v) => fin(t, v), G:() => G, SON, modal, quitter, effetRecu, prepareRigolo }));
 
 // au démarrage : les tapis teints dès que les images sont là, puis le joueur de cet appareil
 Promise.all(Array.from({ length:NMOTIFS }, (_, i) => 'zarbia' + (i + 1)).map(k => new Promise(r => { const im = IM[IMG + k + '.webp']; if(pret(im)) r(); else { im.onload = r; im.onerror = r; } }))).then(() => { teints.clear(); menu(); });

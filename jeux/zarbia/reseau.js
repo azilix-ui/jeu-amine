@@ -58,7 +58,7 @@ export class Reseau {
       <h2>Les joueurs (${s.joueurs.length} / 4)</h2><div class="gens">${s.joueurs.map(j => `<button disabled style="box-shadow:inset 0 0 0 4px ${j.couleur}">${j.tete ? `<img src="${esc(j.tete)}">` : '🙂'}<span>${esc(j.nom)}<small>${j.client === this.host ? 'a créé la partie' : 'prêt'}</small></span></button>`).join('')}</div>
       ${libres.length ? `<h2 style="margin-top:16px">Inviter</h2><div class="gens">${libres.map(g => `<button data-inv="${g.client}">${g.tete ? `<img src="${esc(g.tete)}">` : '🙂'}<span>${esc(g.name)}<small>✉️ inviter</small></span></button>`).join('')}</div>` : ''}
       ${hote ? `<h2 style="margin-top:16px">Réglages</h2>
-        <div class="modes"><button class="mode ${s.mode === 'tranquille' ? 'on' : ''}" data-sm="tranquille"><b>🐢 Tranquille</b><span>On recommence quand le fil est coupé.</span></button><button class="mode ${s.mode === 'champion' ? 'on' : ''}" data-sm="champion"><b>🐆 Champion</b><span>Fil coupé = tu regardes la fin.</span></button></div>
+        <div class="modes"><button class="mode ${s.mode === 'tranquille' ? 'on' : ''}" data-sm="tranquille"><b>🐢 Tranquille</b><span>On recommence quand le fil est coupé.</span></button><button class="mode ${s.mode === 'rigolo' ? 'on' : ''}" data-sm="rigolo"><b>🎪 Rigolo</b><span>Des surprises partout, on ne perd jamais.</span></button><button class="mode ${s.mode === 'champion' ? 'on' : ''}" data-sm="champion"><b>🐆 Champion</b><span>Fil coupé = tu regardes la fin.</span></button></div>
         <p style="margin:12px 0 6px;font-weight:800">Joueurs de la machine</p><div class="couleurs">${[0, 3, 6].map(n => `<button class="pill ${s.bots === n ? 'on' : ''}" data-sb="${n}" style="width:auto;border-radius:999px;${s.bots === n ? 'background:#b0462a;color:#fff' : ''}">${n === 0 ? 'Aucun' : n}</button>`).join('')}</div>
         <p style="margin:12px 0 6px;font-weight:800">Durée</p><div class="couleurs">${[120, 180, 300].map(n => `<button class="pill" data-sd="${n}" style="width:auto;border-radius:999px;${s.duree === n ? 'background:#b0462a;color:#fff' : ''}">${n / 60} min</button>`).join('')}</div>
         <button class="grand" id="sGo">▶ Commencer</button>` : `<p style="margin-top:16px;font-weight:800">En attente : c'est ${esc((s.joueurs.find(j => j.client === this.host) || {}).nom || 'le créateur')} qui lance la partie…</p>`}`;
@@ -78,6 +78,7 @@ export class Reseau {
     const G = o.nouvellePartie({ mode:s.mode, seed:s.seed, net:this }); const M = G.M; this.G = G;
     s.joueurs.forEach((j, i) => { const l = placeLibre(M); const p = o.joueurDe(M, { nom:j.nom, couleur:j.couleur, motif:j.motif, tete:j.tete, humain:true, client:j.client }, l.x, l.y); p.local = j.client === this.client; if(p.local) G.moi = p; else p.vitesse = 0; });
     for(let i = 0; i < s.bots; i++){ const [id, n] = BOTS[(s.seed + i * 3) % BOTS.length], l = placeLibre(M); const p = o.joueurDe(M, { nom:n, couleur:COUL_BOTS[i % COUL_BOTS.length], motif:4 + ((s.seed + i) % 8), tete:o.tete(null, id), bot:id, niveau:i % 3 === 2 ? 'normal' : 'facile' }, l.x, l.y); p.local = hote; if(!hote) p.vitesse = 0; }
+    if(s.mode === 'rigolo' && o.prepareRigolo) o.prepareRigolo(G);   // 12/12 : le stage rigolo en ligne
     M.events.length = 0; this.since = 0; this.sortants = []; this.finT = performance.now() + s.duree * 1000; this.envoiT = 0; this.vus = {};
     // qui est encore là : un joueur qui quitte (ou dont la tablette ne répond plus depuis 8 s) est remplacé par la machine
     this.ordre = s.joueurs.map(j => j.client); this.partis = new Set(); this.vuT = {}; const t0 = performance.now(); this.ordre.forEach(c => this.vuT[c] = t0); this.okT = t0; this.lent = false;
@@ -104,7 +105,7 @@ export class Reseau {
   recoit(m){
     const M = this.G.M, now = performance.now();
     (m.p || []).forEach(([id, x, y, a]) => { const p = M.joueurs[id]; if(!p || p.local) return; p.net = { x, y, a, t:now }; });
-    (m.e || []).forEach(e => { if(e.k === 'part'){ this.depart(e.client); return; } const p = M.joueurs[e.id]; if(!p) return;
+    (m.e || []).forEach(e => { if(e.k === 'part'){ this.depart(e.client); return; } if(e.k === 'fx'){ if(this.o.effetRecu) this.o.effetRecu(e.o); return; } const p = M.joueurs[e.id]; if(!p) return;
       if(e.k === 'cap' && !p.local){ appliqueCases(M, e.id, decompresse(e.c)); }
       else if(e.k === 'tout' && !p.local && p.vivant){ resynchro(M, e.id, decompresse(e.c)); }
       else if(e.k === 'mort' && p.vivant){ this.recu = true; elimine(M, p, e.par); this.recu = false; }
@@ -120,6 +121,8 @@ export class Reseau {
       const tx = px + Math.cos(p.net.a) * 1.5, ty = py + Math.sin(p.net.a) * 1.5; p.vise = Math.atan2(ty - p.y, tx - p.x); p.vitesse = 16 * Math.max(.7, Math.min(1.5, .8 + d * .25)); }
   }
   apres(){}
+  // 12/12 : le stage rigolo en ligne : surprises posées ou prises, escargot, gel, bouclier
+  effet(o){ this.sortants.push({ k:'fx', o }); }
   capture(p, cells){ this.sortants.push({ k:'cap', id:p.id, c:compresse(cells) }); }
   mort(p, par){ if(this.recu) return; const tueur = this.G.M.joueurs[par]; if(p.local || (tueur && tueur.local)) this.sortants.push({ k:'mort', id:p.id, par }); }
   nait(p){ this.sortants.push({ k:'nait', id:p.id, x:Math.floor(p.x), y:Math.floor(p.y) }); }
