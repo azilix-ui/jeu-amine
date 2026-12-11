@@ -224,6 +224,7 @@ body.m3d #shcv{display:none}
     <button class="big c1" data-go="pick:p"><span aria-hidden="true">🏞️</span><div><b>Les paysages</b><small>24 lieux de Tunisie à colorier</small></div></button>
     <button class="big c6" data-go="pick:a"><span aria-hidden="true">🐴</span><div><b>Les animaux</b><small>Chat, chien, cheval… les amis de la ferme</small></div></button>
     <button class="big c1 noel" data-go="pick:n"><span aria-hidden="true">🎄</span><div><b>Noël</b><small>Sapin, bonhomme de neige, pain d'épices… les dessins de l'hiver</small></div></button>
+    <button class="big c3" data-go="pick:h"><span aria-hidden="true">🦸</span><div><b>Nos héros</b><small>Le petit héros des nuages et Doudou le monstre rigolo</small></div></button>
     <button class="big c1" data-go="pick:f"><span aria-hidden="true">🍉</span><div><b>Les fruits</b><small>Grenade, dattes, pastèque… les fruits de chez nous</small></div></button>
     <button class="big c2" data-go="pick:c"><span aria-hidden="true">👘</span><div><b>La famille et les costumes</b><small>Colorie papa, maman, Essil, Salma, Amine, et habille Nour, Yasmine et Farès</small></div></button>
     <button class="big c5" data-go="pick:l"><span aria-hidden="true">✏️</span><div><b>Je dessine</b><small>Une feuille blanche, des crayons : à toi de jouer</small></div></button>
@@ -335,6 +336,8 @@ const FAMC = [['c-anis-1', 'Anis'], ['c-imen-1', 'Imen'], ['c-essil-1', 'Essil']
 const FRUIT = [['f-grenade', 'La grenade'], ['f-dattes', 'Les dattes'], ['f-orange', 'Les oranges'], ['f-figue', 'Les figues de Barbarie'], ['f-pasteque', 'La pastèque'], ['f-citron', 'Les citrons'],
   ['f-raisin', 'Le raisin'], ['f-olives', 'Les olives'], ['f-fraise', 'Les fraises'], ['f-banane', 'Les bananes'], ['f-pomme', 'La pomme et la poire'], ['f-panier', 'Le panier de fruits']];
 /* Noël (03/12, ComfyUI) : dessins en largeur, préfixe « n- », fabriqués par docs/atelier/build_noel.py */
+// 11/12 : nos héros (personnages inventés pour Amine, ComfyUI : docs/atelier/build_heros.py)
+const HERO = [['h-heros', 'Le petit héros des nuages'], ['h-monstre', 'Doudou, le monstre rigolo'], ['h-amis', 'La danse des deux amis'], ['h-cache', 'Doudou joue à cache-cache']];
 const NOEL = [['n-sapin', 'Le sapin de Noël'], ['n-bonhomme', 'Le bonhomme de neige'], ['n-enfants', 'Le bonhomme des enfants'], ['n-cadeaux', 'Les cadeaux'],
   ['n-pere-noel', 'Le père Noël'], ['n-renne', 'Le petit renne'], ['n-pain-epices', 'Le bonhomme en pain d\'épices'], ['n-maison', 'La maison sous la neige'],
   ['n-ours', 'L\'ourson qui patine'], ['n-couronne', 'La couronne de Noël'], ['n-chaussettes', 'Les chaussettes de la cheminée'], ['n-village', 'Le village sous la neige']];
@@ -387,7 +390,7 @@ const LESSONS = {
 };
 const DRAW = Object.keys(LESSONS).map(id => [id, LESSONS[id].name]);
 const blank = id => id[0] === 'l' || id[0] === 'd';
-const NAME = Object.fromEntries(LAND.concat(ANIM, FRUIT, NOEL, FREE, DRAW.map(d => [d[0], 'Je dessine : ' + d[1].toLowerCase()]), ...COST.map(c => c.items.map(i => [i[0], c.who + ' · ' + i[1]])), FAMC.map(i => [i[0], 'La famille · ' + i[1]])));
+const NAME = Object.fromEntries(LAND.concat(ANIM, FRUIT, NOEL, HERO, FREE, DRAW.map(d => [d[0], 'Je dessine : ' + d[1].toLowerCase()]), ...COST.map(c => c.items.map(i => [i[0], c.who + ' · ' + i[1]])), FAMC.map(i => [i[0], 'La famille · ' + i[1]])));
 const PATX = [['b','Arabesque'],['f','Fleurs'],['s','Étoiles'],['h','Cœurs'],['k','Losanges'],['c','Damier'],['v','Chevrons'],['e','Écailles']];
 const STAMPS = '⭐ 🌟 ✨ 🌙 ☀️ ☁️ 🌈 ❤️ 💖 🌸 🌺 🌼 🌷 🌹 🍀 🌴 🌵 🦋 🐝 🐞 🐱 🐶 🐴 🐪 🐦 🐟 🐢 🦩 🎈 🎀 👑 💎 🍉 🍓 🍊 🍋 🧁 🍭 ⚽ 🚗 ⛵ 🏠 🕌 🪁 😀 😍 😎 🥳'.split(' ');
 const COLORS = ['#e8333a','#ff7a1a','#ffc928','#fff0a0','#8fd14f','#2f9e44','#1fb8a6','#5cc8f5','#1f6fd8','#27348b','#8a4fd8','#d264c8','#ff8fb8','#ffd9c2','#e0a878','#a8683c','#6b4226','#ffffff','#9aa3ad','#2b2b33'];
@@ -996,11 +999,11 @@ let toastT = null; function toast(m){ const t = $('toast'); t.classList.remove('
 let backTo = 'pick';
 function card(id, label, tall){ const it = ART.items[id]; return `<button class="card ${tall ? 'tall' : ''}" data-id="${id}"><img src="${it && it.th ? it.th : blank(id) ? blankThumb(id) : `atelier/${id}.webp?v=2`}" alt="" loading="lazy">${S.done[id] ? '<span class="ok" aria-label="fini">✔</span>' : ''}<b>${label}</b></button>`; }
 function renderPick(kind){
-  pickKind = kind; $('pickTitle').textContent = kind === 'p' ? 'Choisis un paysage' : kind === 'a' ? 'Choisis un animal' : kind === 'f' ? 'Choisis un fruit' : kind === 'n' ? 'Choisis un dessin de Noël' : kind === 'l' ? 'Choisis une feuille' : kind === 'd' ? 'Que veux-tu dessiner ?' : 'Choisis qui colorier';
-  $('pickGrid').innerHTML = kind !== 'c' ? (kind === 'a' ? ANIM : kind === 'f' ? FRUIT : kind === 'n' ? NOEL : kind === 'l' ? FREE : kind === 'd' ? DRAW.map(d => [d[0], LESSONS[d[0]].ico + ' ' + d[1]]) : LAND).map(l => card(l[0], l[1])).join('')
+  pickKind = kind; $('pickTitle').textContent = kind === 'p' ? 'Choisis un paysage' : kind === 'a' ? 'Choisis un animal' : kind === 'f' ? 'Choisis un fruit' : kind === 'n' ? 'Choisis un dessin de Noël' : kind === 'h' ? 'Choisis un héros' : kind === 'l' ? 'Choisis une feuille' : kind === 'd' ? 'Que veux-tu dessiner ?' : 'Choisis qui colorier';
+  $('pickGrid').innerHTML = kind !== 'c' ? (kind === 'a' ? ANIM : kind === 'f' ? FRUIT : kind === 'n' ? NOEL : kind === 'h' ? HERO : kind === 'l' ? FREE : kind === 'd' ? DRAW.map(d => [d[0], LESSONS[d[0]].ico + ' ' + d[1]]) : LAND).map(l => card(l[0], l[1])).join('')
     : `<div class="sect"><img src="avatars/qui/amine.webp" alt="">La famille Missaoui</div>` + FAMC.map(i => card(i[0], i[1], true)).join('') +
       COST.map(c => `<div class="sect"><img src="${c.img}" alt="">${c.who}</div>` + c.items.map(i => card(i[0], i[1], true)).join('')).join('');
-  if(kind !== 'l' && kind !== 'd' && kind !== 'f' && kind !== 'n') say(kind === 'p' ? 'paysage' : kind === 'a' ? 'animaux' : 'costume', true);
+  if(kind !== 'l' && kind !== 'd' && kind !== 'f' && kind !== 'n' && kind !== 'h') say(kind === 'p' ? 'paysage' : kind === 'a' ? 'animaux' : 'costume', true);
 }
 function renderGallery(){
   const ids = Object.keys(ART.items).filter(id => NAME[id] && (ART.items[id].th || ART.items[id].f)).sort((a, b) => (ART.items[b].t || 0) - (ART.items[a].t || 0));
