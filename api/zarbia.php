@@ -10,7 +10,7 @@
  * Une partie (code de 4 caractères) :
  *   POST action=create client state(JSON)             -> {code}
  *   GET  ?action=room&code=ABCD                        -> {state}
- *   POST action=join code client name tete couleur motif -> {state}   (avant le début seulement, 4 joueurs au plus)
+ *   POST action=join code client name tete couleur motif -> {state}   (avant le début seulement, 6 joueurs au plus depuis le 12/12)
  *   POST action=update code client state(JSON)        -> {ok}       (seulement la tablette qui a créé la partie)
  *   POST action=sync code client since msgs(JSON)     -> {id, msgs:[{id, c, m}]}  (les messages des autres depuis « since »)
  * Base à part (zarbia.sqlite, hors du site public).
@@ -132,9 +132,10 @@ try {
         $deja = false; foreach ($js as $j) if (($j['client'] ?? '') === $client) $deja = true;
         if (!$deja) {
             if (($s['etat'] ?? '') !== 'attente') { $pdo->exec('ROLLBACK'); fail(409, 'La partie a déjà commencé.'); }
-            if (count($js) >= 4) { $pdo->exec('ROLLBACK'); fail(409, 'La partie est pleine (4 joueurs).'); }
+            if (count($js) >= 6) { $pdo->exec('ROLLBACK'); fail(409, 'La partie est pleine (6 joueurs).'); }
+            // 12/12 : motif jusqu'à 19 (12 à 19 = les tapis en vrai ; avant, coupé à 11 pour ceux qui rejoignaient)
             $col = (string)($_POST['couleur'] ?? ''); if (!preg_match('/^#[0-9a-f]{6}$/i', $col)) $col = '#1f6fd8';
-            $js[] = ['client' => $client, 'nom' => clean_text($_POST['name'] ?? '', 24), 'tete' => clean_img($_POST['tete'] ?? ''), 'couleur' => $col, 'motif' => max(1, min(11, (int)($_POST['motif'] ?? 1)))];
+            $js[] = ['client' => $client, 'nom' => clean_text($_POST['name'] ?? '', 24), 'tete' => clean_img($_POST['tete'] ?? ''), 'couleur' => $col, 'motif' => max(1, min(19, (int)($_POST['motif'] ?? 1)))];
             $s['joueurs'] = $js; $pdo->prepare('UPDATE rooms SET state = ?, updated = ? WHERE code = ?')->execute([json_encode($s, JSON_UNESCAPED_UNICODE), time(), $code]);
         }
         $pdo->exec('COMMIT'); out(200, ['state' => $s, 'host' => $r['host']]);

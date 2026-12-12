@@ -43,7 +43,7 @@ export class Reseau {
   }
   moiInfo(){ const nom = this.o.joueur(), sv = this.o.sv(); return { client:this.client, nom, tete:this.o.tete(nom) || '', couleur:sv.couleur, motif:sv.motif || 1 }; }
   async cree(){
-    try{ const st = { etat:'attente', mode:'tranquille', bots:3, duree:180, seed:(Math.random() * 1e9) | 0, joueurs:[this.moiInfo()] };
+    try{ const st = { etat:'attente', mode:'tranquille', bots:0, duree:180, seed:(Math.random() * 1e9) | 0, joueurs:[this.moiInfo()] };
       const r = await post({ action:'create', client:this.client, state:st }); this.code = r.code; this.room = st; this.host = this.client; this.status = 'salon'; this.attend(); this.rendSalle(); this.hello(); }catch(e){ this.o.message(e.message); }
   }
   async rejoindre(code){
@@ -55,11 +55,10 @@ export class Reseau {
     const s = this.room, hote = this.host === this.client; if(!s || this.enJeu) return;
     const libres = this.online.filter(g => g.status !== 'joue' && !s.joueurs.some(j => j.client === g.client));
     $('salonCorps').innerHTML = `<p style="margin:0">Code de la partie :</p><div class="code">${this.code}</div>
-      <h2>Les joueurs (${s.joueurs.length} / 4)</h2><div class="gens">${s.joueurs.map(j => `<button disabled style="box-shadow:inset 0 0 0 4px ${j.couleur}">${j.tete ? `<img src="${esc(j.tete)}">` : '🙂'}<span>${esc(j.nom)}<small>${j.client === this.host ? 'a créé la partie' : 'prêt'}</small></span></button>`).join('')}</div>
+      <h2>Les joueurs (${s.joueurs.length} / 6)</h2><div class="gens">${s.joueurs.map(j => `<button disabled style="box-shadow:inset 0 0 0 4px ${j.couleur}">${j.tete ? `<img src="${esc(j.tete)}">` : '🙂'}<span>${esc(j.nom)}<small>${j.client === this.host ? 'a créé la partie' : 'prêt'}</small></span></button>`).join('')}</div>
       ${libres.length ? `<h2 style="margin-top:16px">Inviter</h2><div class="gens">${libres.map(g => `<button data-inv="${g.client}">${g.tete ? `<img src="${esc(g.tete)}">` : '🙂'}<span>${esc(g.name)}<small>✉️ inviter</small></span></button>`).join('')}</div>` : ''}
       ${hote ? `<h2 style="margin-top:16px">Réglages</h2>
         <div class="modes"><button class="mode ${s.mode === 'tranquille' ? 'on' : ''}" data-sm="tranquille"><b>🐢 Tranquille</b><span>On recommence quand le fil est coupé.</span></button><button class="mode ${s.mode === 'rigolo' ? 'on' : ''}" data-sm="rigolo"><b>🎪 Rigolo</b><span>Des surprises partout, on ne perd jamais.</span></button><button class="mode ${s.mode === 'champion' ? 'on' : ''}" data-sm="champion"><b>🐆 Champion</b><span>Fil coupé = tu regardes la fin.</span></button></div>
-        <p style="margin:12px 0 6px;font-weight:800">Joueurs de la machine</p><div class="couleurs">${[0, 3, 6].map(n => `<button class="pill ${s.bots === n ? 'on' : ''}" data-sb="${n}" style="width:auto;border-radius:999px;${s.bots === n ? 'background:#b0462a;color:#fff' : ''}">${n === 0 ? 'Aucun' : n}</button>`).join('')}</div>
         <p style="margin:12px 0 6px;font-weight:800">Durée</p><div class="couleurs">${[120, 180, 300].map(n => `<button class="pill" data-sd="${n}" style="width:auto;border-radius:999px;${s.duree === n ? 'background:#b0462a;color:#fff' : ''}">${n / 60} min</button>`).join('')}</div>
         <button class="grand" id="sGo">▶ Commencer</button>` : `<p style="margin-top:16px;font-weight:800">En attente : c'est ${esc((s.joueurs.find(j => j.client === this.host) || {}).nom || 'le créateur')} qui lance la partie…</p>`}`;
     $('salonCorps').onclick = async e => { const b = e.target.closest('button'); if(!b) return;
@@ -76,8 +75,12 @@ export class Reseau {
     if(this.enJeu) return; this.enJeu = true; this.status = 'joue'; clearInterval(this.poll);
     const s = this.room, hote = this.host === this.client, o = this.o;
     const G = o.nouvellePartie({ mode:s.mode, seed:s.seed, net:this }); const M = G.M; this.G = G;
+    // 12/12 : jusqu'à 6 joueurs ; deux joueurs de la même couleur : le second en prend une autre (même calcul sur chaque tablette)
+    const pris = new Set(), AUTRES = ['#1f6fd8', '#d7263d', '#1f9d55', '#8e44ad', '#e67e22', '#16a085', '#c2185b', '#f1c40f', '#5d4037', '#2c3e50'];
+    s.joueurs.forEach(j => { if(pris.has(j.couleur)) j.couleur = AUTRES.find(c => !pris.has(c)) || j.couleur; pris.add(j.couleur); });
+    const nBots = 0;   // 12/12 (demande du papa) : plus de joueurs de la machine en ligne, seulement la famille et les amis (6 au plus)
     s.joueurs.forEach((j, i) => { const l = placeLibre(M); const p = o.joueurDe(M, { nom:j.nom, couleur:j.couleur, motif:j.motif, tete:j.tete, humain:true, client:j.client }, l.x, l.y); p.local = j.client === this.client; if(p.local) G.moi = p; else p.vitesse = 0; });
-    for(let i = 0; i < s.bots; i++){ const [id, n] = BOTS[(s.seed + i * 3) % BOTS.length], l = placeLibre(M); const p = o.joueurDe(M, { nom:n, couleur:COUL_BOTS[i % COUL_BOTS.length], motif:4 + ((s.seed + i) % 8), tete:o.tete(null, id), bot:id, niveau:i % 3 === 2 ? 'normal' : 'facile' }, l.x, l.y); p.local = hote; if(!hote) p.vitesse = 0; }
+    for(let i = 0; i < nBots; i++){ const [id, n] = BOTS[(s.seed + i * 3) % BOTS.length], l = placeLibre(M); const p = o.joueurDe(M, { nom:n, couleur:COUL_BOTS[i % COUL_BOTS.length], motif:4 + ((s.seed + i) % 8), tete:o.tete(null, id), bot:id, niveau:i % 3 === 2 ? 'normal' : 'facile' }, l.x, l.y); p.local = hote; if(!hote) p.vitesse = 0; }
     if(s.mode === 'rigolo' && o.prepareRigolo) o.prepareRigolo(G);   // 12/12 : le stage rigolo en ligne
     M.events.length = 0; this.since = 0; this.sortants = []; this.finT = performance.now() + s.duree * 1000; this.envoiT = 0; this.vus = {};
     // qui est encore là : un joueur qui quitte (ou dont la tablette ne répond plus depuis 8 s) est remplacé par la machine
