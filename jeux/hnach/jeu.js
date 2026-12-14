@@ -219,11 +219,12 @@ function apercu(){
 }
 
 /* ---------- la partie ---------- */
+let G = null;   // 14/12 : déclaré avant taille() (qui regarde le mode léger)
 const cv = $('cv'), ctx = cv.getContext('2d'); let W = 0, H = 0, DPR = 1;
-function taille(){ DPR = Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
+function taille(){ DPR = G && G.leger ? 1 : Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); }
 addEventListener('resize', taille); taille();
 
-let G = null;
+
 const skinBot = i => { const a = COULEURS[(i * 7 + 2) % 12], b = COULEURS[(i * 5 + 5) % 12], m = Object.keys(MOTIFS)[i % 5], y = Object.keys(YEUX)[(i * 3) % 4]; return { c:i % 4 === 3 ? [a] : [a, b], motif:m, yeux:y, acc:'aucun' }; };
 function nouvellePartie(){
   ac(); sons(); const M = MODES[mode], doux = petit() || mode === 'rigolo';
@@ -247,7 +248,7 @@ function nouvellePartie(){
   G.cam.x = G.moi.x; G.cam.y = G.moi.y; last = performance.now(); SON.nait(); dit('go', '', true);
   const th = sv && THEMES[sv.theme] && (!THEMES[sv.theme].noel || noelSaison()) ? sv.theme : 'medina'; G.theme = th; G.sol = charge(IMG + 'sol_' + th + '.webp'); G.bord = THEMES[th].bord; G.motifSol = null; if(th === 'noel'){ Object.values(NOEL_IMG).concat(SAPINS).forEach(charge); G.neige = []; } if(ambS) ambiance(true);
   if(sv){ sv.parties++; sauve(); }
-  if(!raf) raf = requestAnimationFrame(boucle);
+  taille(); if(!raf) raf = requestAnimationFrame(boucle);
 }
 
 /* ---------- la partie en ligne (04/12) : même monde sur toutes les tablettes (même graine), voir reseau.js ---------- */
@@ -275,7 +276,7 @@ function partieEnLigne(c){
   const th = sv && THEMES[sv.theme] && (!THEMES[sv.theme].noel || noelSaison()) ? sv.theme : 'medina'; G.theme = th; G.sol = charge(IMG + 'sol_' + th + '.webp'); G.bord = THEMES[th].bord; G.motifSol = null; if(th === 'noel'){ Object.values(NOEL_IMG).concat(SAPINS).forEach(charge); G.neige = []; } if(ambS) ambiance(true);
   message('3… 2… 1…', 2000); setTimeout(() => { if(G && G.net){ message('C\'est parti ! 🐍', 1600); SON.nait(); dit('go', '', true); } }, 2200);
   if(sv){ sv.parties++; sauve(); }
-  if(!raf) raf = requestAnimationFrame(boucle);
+  taille(); if(!raf) raf = requestAnimationFrame(boucle);
   return G;
 }
 const NET = new Reseau({
@@ -297,13 +298,16 @@ function boucle(t){
   if(!G){ if(ambS) ambiance(false); return; }
   if(G.fini || G.pause){ if(ambS) ambiance(false); } else if(!ambS && sonOn && BRUIT.amb) ambiance(true);
   const dt = Math.min(.1, (t - last) / 1000); last = t;
+  // 14/12 : si la tablette rame (gros serpent, beaucoup de perles), on passe en mode léger : moins de pixels, moins d'effets
+  if(G && !G.fini && !G.pause && dt > 0){ G.ft = G.ft == null ? dt : G.ft * .97 + dt * .03; if(!G.leger && G.ft > .026 && G.W.t > 4){ G.leger = true; taille(); } }
   if(!G.pause && !G.fini){
     commandes(); G.acc += dt;
     if(G.net && !G.net.pret()){ G.acc = 0; }   // en ligne : « 3, 2, 1 » le temps que toutes les tablettes soient là
     else if(G.net && !G.net.hote){   // en ligne, chez un invité : on conduit son serpent, les autres suivent ce que dit l'hôte
+      let grille = false;   // 14/12 : la grille des corps une seule fois par image (avant : à chaque petit pas, beaucoup de travail avec un gros serpent)
       while(G.acc >= CFG.pas){ G.acc -= CFG.pas; G.W.t += CFG.pas; G.net.avant(); for(const s of G.W.serpents) if(s.vivant && (s === G.moi || s.cible)){ avance(G.W, s, CFG.pas); if(s !== G.moi && s.invinc > 0) s.invinc -= CFG.pas; }
         // 10/12 : ma tablette décide pour mon serpent (perles, bonus, chute), comme chez l'hôte : plus de retard qui désavantage l'invité
-        if(G.moi.vivant && !G.W.fini){ rangeCorps(G.W); G.net.local(joueLocal(G.W, G.moi, CFG.pas)); }
+        if(G.moi.vivant && !G.W.fini){ if(!grille){ rangeCorps(G.W); grille = true; } G.net.local(joueLocal(G.W, G.moi, CFG.pas)); }
         evenements(); if(!G || G.fini) break; } }
     else while(G.acc >= CFG.pas){ G.acc -= CFG.pas; if(G.net) G.net.avant(); pensent(G.W, CFG.pas); pas(G.W, CFG.pas); if(G.net) G.net.capture(G.W.events); evenements(); renaissances(); if(!G || G.fini) break; }
   }
@@ -357,7 +361,7 @@ async function fin(pourquoi){
   if(g.mode === 'tempete'){ gagne = W_.gagnant === moi; titre = gagne ? '🏆 Tu as gagné la tempête !' : 'La tempête est finie'; if(!pourquoi) ligne = W_.gagnant ? (gagne ? 'Tu es le dernier serpent debout !' : W_.gagnant.nom + ' est le dernier debout.') : 'Personne n\'a résisté à la tempête !'; }
   else if(g.mode === 'equipes'){ const a = scoreEquipe(W_, 0), b = scoreEquipe(W_, 1); gagne = a > b; titre = a === b ? 'Égalité !' : gagne ? '🏆 L\'équipe bleue gagne !' : 'L\'équipe rouge gagne'; ligne = `Bleus ${a} — Rouges ${b}`; }
   else if(g.net && g.mode !== 'tempete'){ titre = rang === 1 ? '🏆 Tu as gagné !' : 'Fin de la partie'; gagne = rang === 1;
-    ligne = [...W_.serpents].sort((a, b) => b.meilleur - a.meilleur).slice(0, 6).map((s, i) => (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + ' ' + s.nom + ' ' + score(s.meilleur)).join(' · '); }
+    ligne = '🏆 Le plus grand serpent de chacun pendant la partie : ' + [...W_.serpents].sort((a, b) => b.meilleur - a.meilleur).slice(0, 6).map((s, i) => (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + ' ' + s.nom + ' ' + score(s.meilleur)).join(' · '); }
   else if(g.mode === 'rigolo'){ titre = 'C\'est fini !'; ligne = 'Tu étais ' + (rang === 1 ? 'le plus grand serpent ! 👑' : rang ? rang + 'ᵉ sur ' + classement(W_).length : 'en route vers la victoire'); gagne = rang === 1; }
   const scoreFin = score(st.masseMax);
   // l'expérience (cahier : 1 par 10 s, 5 par serpent tombé, 10 par victoire ; 200 au plus ; rien sous 15 s)
@@ -400,7 +404,7 @@ function dessine(dt){
   const hx = cible.px + (cible.x - cible.px) * al, hy = cible.py + (cible.y - cible.py) * al;
   const k = 1 - Math.exp(-dt * 8); G.cam.x += (hx - G.cam.x) * k; G.cam.y += (hy - G.cam.y) * k;
   // le zoom du cahier des charges, à la taille de l'écran
-  const Z = Math.max(.35, Math.min(1.1, 1.15 / Math.sqrt(1 + moi.masse / 180))) * Math.min(W, H) / 640;
+  const Z = Math.max(.35, Math.min(1.1, 1.15 / Math.sqrt(1 + moi.masse / (G.leger ? 420 : 300)))) * Math.min(W, H) / 640;
   G.cam.S += (Z - G.cam.S) * (1 - Math.exp(-dt * 2)); const S = G.cam.S;
   ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.fillStyle = '#05070f'; ctx.fillRect(0, 0, W, H);
   ctx.setTransform(DPR * S, 0, 0, DPR * S, DPR * (W / 2 - G.cam.x * S), DPR * (H / 2 - G.cam.y * S));
@@ -419,7 +423,7 @@ function dessine(dt){
   // les perles
   const t = W_.t;
   for(const p of W_.perles.values()){ if(p.x < vx0 - 20 || p.x > vx1 + 20 || p.y < vy0 - 20 || p.y > vy1 + 20) continue;
-    const z = (5 + Math.sqrt(p.v) * 4) * (1 + Math.sin(t * 3 + p.ph) * .12) * (p.s === 3 ? 1.3 : 1); ctx.drawImage(PERLE[p.c], p.x - z * 1.6, p.y - z * 1.6, z * 3.2, z * 3.2); }
+    const z = (5 + Math.sqrt(p.v) * 4) * (G.leger ? 1 : 1 + Math.sin(t * 3 + p.ph) * .12) * (p.s === 3 ? 1.3 : 1); ctx.drawImage(PERLE[p.c], p.x - z * 1.6, p.y - z * 1.6, z * 3.2, z * 3.2); }
   // les bonus (rigolo)
   for(const b of W_.bonus){ if(b.x < vx0 - 60 || b.x > vx1 + 60 || b.y < vy0 - 60 || b.y > vy1 + 60) continue;
     const bob = Math.sin(t * 3 + b.id) * 6, rr = 34, im = imgBonus(b.k);
@@ -458,7 +462,7 @@ function dessine(dt){
 }
 const GUIRL = ['#ff4d4d', '#ffd23f', '#4dd2ff', '#7dff8a', '#ff9de0'];
 function decorNoel(W_, vx0, vy0, vx1, vy1){
-  const R = W_.R, t = W_.t, n = Math.max(60, Math.round(R * 6.2832 / 70));
+  const R = W_.R, t = W_.t, n = Math.max(60, Math.round(R * 6.2832 / (G.leger ? 140 : 70)));
   for(let i = 0; i < n; i++){ const a = i / n * 6.2832, x = Math.cos(a) * (R + 2), y = Math.sin(a) * (R + 2); if(x < vx0 - 30 || x > vx1 + 30 || y < vy0 - 30 || y > vy1 + 30) continue;
     const on = ((i + Math.floor(t * 2)) % 3) !== 0; ctx.globalAlpha = on ? 1 : .35; ctx.drawImage(lueur(GUIRL[i % GUIRL.length]), x - 22, y - 22, 44, 44); }
   ctx.globalAlpha = 1;
@@ -477,15 +481,17 @@ function neige(dt){
 function dessineSerpent(x, s, r, a_, ox = 0, oy = 0, t = 0){
   const c = s.corps, sk = s.skin || { c:['#3fa7ff'], motif:'uni', yeux:'ronds', acc:'aucun' }, n = c.length / 2, cols = sk.c.length ? sk.c : ['#3fa7ff'];
   const ballon = s.effet === 'ballon', R = ballon ? r * 1.12 : r;
+  // 14/12 : un gros serpent a des centaines de disques qui se recouvrent ; on en dessine un sur 2 ou 3 (même rendu, bien moins de travail)
+  const pasD = Math.max(1, Math.floor(R * (G && G.leger ? .8 : .6) / 8));
   if(ballon){ x.globalAlpha = .55; }
   // la lueur du boost (ou de la harissa, ou du thé)
   if(s.boost || s.effet === 'harissa' || s.effet === 'the'){ const lc = s.effet === 'harissa' ? '#ff5a1f' : s.effet === 'the' ? '#5cff9a' : cols[0];
-    const L = lueur(lc), z = R * 3.4 * (1 + Math.sin(t * 20) * .08); for(let i = n - 1; i >= 0; i -= 3) x.drawImage(L, c[2 * i] + ox - z / 2, c[2 * i + 1] + oy - z / 2, z, z); }
+    const L = lueur(lc), z = R * 3.4 * (1 + Math.sin(t * 20) * .08); for(let i = n - 1; i >= 0; i -= Math.max(3, pasD * 2)) x.drawImage(L, c[2 * i] + ox - z / 2, c[2 * i + 1] + oy - z / 2, z, z); }
   if(s.effet === 'chameau'){ const L = lueur('#ffd23f'); x.drawImage(L, s.x + ox - R * 5, s.y + oy - R * 5, R * 10, R * 10); }
-  for(let i = n - 1; i >= 1; i--){
+  for(let i = n - 1; i >= 1; i -= (i > pasD ? pasD : 1)){
     let col;
     if(sk.motif === 'rayures') col = cols[Math.floor(i / 4) % cols.length];
-    else if(sk.motif === 'anneaux') col = cols[i % cols.length];
+    else if(sk.motif === 'anneaux') col = cols[Math.floor(i / pasD) % cols.length];
     else if(sk.motif === 'uni') col = i % 6 === 0 && cols[1] ? cols[1] : cols[0];
     else if(sk.motif === 'degrade'){ const u = (i / Math.max(1, n - 1)) * (cols.length - 1), k = Math.floor(u); col = cols.length > 1 ? mele(cols[k], cols[Math.min(cols.length - 1, k + 1)], Math.round((u - k) * 4) / 4) : cols[0]; }
     else col = cols[(Math.floor(i / 2) + (i % 3 === 0 ? 1 : 0)) % cols.length];

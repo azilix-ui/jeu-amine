@@ -62,6 +62,8 @@ Demandé par le papa avec le cahier des charges « Neon Serpents » (`grande sec
 - Images ComfyUI (graines 6300 à 6302) : `sol_noel.webp` (pavés sous la neige, rendu raccordable), `menu_noel.webp` et `menu_noel_p.webp` (fonds du menu, `body.noel`).
 - Dans l'arène (`estNoel()`) : la neige qui tombe sur l'écran (`neige()`, pas avec `prefers-reduced-motion`), une guirlande de 5 couleurs qui clignote sur le bord (`decorNoel()`), des sapins (`jeux/maison/sapin_blanc` et `sapin_petit`) dehors ; les bonbons deviennent des sucres d'orge et la pastèque un paquet cadeau (images de Ma Houma, `NOEL_IMG`, message `NOEL_NOM`) avec un grelot ; ambiance `noelzar1` (houma/son.php) au lieu de `hnachamb1`.
 - Corrigé au passage : `decodeAudioData` laissait une promesse rejetée (bandeau d'erreur en local).
+- 14/12 : en ligne, record de taille des invités compté chez l'hôte (fenêtre de fin) ; gros serpent allégé (disques espacés `pasD`, zoom `masse/300`), `G.leger` (DPR 1, moins d'effets) dès que l'image dépasse 26 ms en moyenne.
+
 ## Ludo Légendes — `jeux/ludo-legendes.html`
 
 - **Règles classiques simplifiées** : un 6 pour sortir ; on rejoue après un 6, une capture ou un pion arrivé ; un pion capturé retourne à la maison, sauf sur les 8 cases sûres (4 départs + 4 étoiles) ; arrivée au compte exact ; la partie s'arrête au premier joueur qui a tous ses pions au centre. 2 ou 4 pions par joueur, 2 à 4 joueurs (places 0 rouge, 1 vert, 2 jaune, 3 bleu ; à 2 joueurs : rouge contre jaune).

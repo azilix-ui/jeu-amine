@@ -4,6 +4,7 @@ Une ligne par réalisation, la plus ancienne en premier. Ajouter une ligne à ch
 
 ## Octobre 2026
 
+- **14/12** — Hnach en ligne : la fenêtre de fin classait au plus bas le serpent d'un invité (l'hôte ne comptait pas son record de taille) : corrigé, et la ligne dit maintenant « le plus grand serpent de chacun pendant la partie ». Un gros serpent faisait ramer la tablette (1 130 dessins par image au lieu de ~100) : un disque sur 2 ou 3 dans le corps, moins de zoom arrière, la grille des corps une fois par image chez l'invité, et un mode léger automatique (moins de pixels et d'effets) si la tablette rame.
 - **21/10** : La Nuit d'Amine (Halloween, 4 mini-jeux : mémoire, compter jusqu'à 10, couleurs, suites).
 - **21/10** : La Nuit d'Amine 2 (mémoire 10 paires / 18 personnages, compter jusqu'à 20, additions, comparer, histoire interactive « Où est passé Minuit ? »).
 - **22-23/10** : Nahki Tounsi (derja tunisienne, 56 mots) + mode « 🎙️ Ma voix » (le papa enregistre les mots ; aucune voix de synthèse ne parle la derja).

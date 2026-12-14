@@ -144,7 +144,7 @@ export class Reseau {
     if(this.hote){   // la position d'un serpent conduit par une autre tablette
       if(m.rq) this.toutDemande = true;
       const s = W.serpents.find(q => q.client === c && !q.bot);
-      if(m.p && s && s.vivant && (m.p[4] || 0) === (s.n || 0)){ s.rep = { x:m.p[0], y:m.p[1], a:m.p[2], b:m.p[3], t:now }; if(m.p[5] > 0) s.masse = m.p[5]; }
+      if(m.p && s && s.vivant && (m.p[4] || 0) === (s.n || 0)){ s.rep = { x:m.p[0], y:m.p[1], a:m.p[2], b:m.p[3], t:now }; if(m.p[5] > 0){ s.masse = m.p[5]; if(s.masse > (s.meilleur || 0)) s.meilleur = s.masse; } }   // 14/12 : le record de taille du serpent d'un invité (la fin de partie le classait au plus bas)
       // 10/12 : ce que la tablette de l'invité a décidé pour son serpent
       const L = m.l; if(L && s){
         for(const id of L.mg || []){ const p = W.perles.get(id); if(p) this.o.retirePerle(W, p); }
@@ -168,7 +168,7 @@ export class Reseau {
       s.kills = kills;
       // 10/12 : mon serpent, c'est ma tablette qui le conduit (masse, bonus, chute) ; l'hôte ne le fait renaître que s'il a changé de vie
       if(s === G.moi){ if(viv && (n || 0) !== (s.n || 0)){ s.n = n; s.masse = masse; s.effet = null; this.o.teleporte(s, x, y, a); this.o.renaitMoi(); } continue; }
-      s.masse = masse; s.meilleur = Math.max(s.meilleur || 0, best); s.effet = eff || null; s.effetFin = W.t + effR;
+      s.masse = masse; s.meilleur = Math.max(s.meilleur || 0, best, masse); s.effet = eff || null; s.effetFin = W.t + effR;
       const renait = viv && (!s.vivant || (n || 0) !== (s.n || 0));
       s.boost = !!b; s.veutBoost = !!b; s.n = n;
       if(renait) this.o.teleporte(s, x, y, a); else if(!viv) s.vivant = false;
