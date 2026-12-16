@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#1b4f8f">
+<title>Mkaab · مكعّب · le cube magique</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%A7%8A%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Mkaab (مكعّب, « le cube »), 16/12, demande du papa : un jeu pour apprendre à résoudre le cube magique 3×3 en 3D (jeu original, sans marque).
+   Le cube en 3D (Three.js, lib/) : on tourne une face en glissant le doigt sur elle, on tourne le cube en glissant à côté.
+   L'école du cube : la méthode débutant en 8 leçons (la marguerite, la croix blanche, les coins blancs, la 2e couronne, la croix jaune,
+   les arêtes jaunes, les coins jaunes à leur place, les coins jaunes tournés) ; 💡 l'aide montre le prochain coup par une flèche sur la face,
+   🪄 « Montre-moi » le fait. Le grand défi : un cube mélangé, le guide suit les étapes. Les petits (Amine) : défaire 1, 2, 3… coups. Libre.
+   Code : mkaab/regles.js (le cube et le solveur, testés : docs/mkaab/test-regles.mjs), mkaab/jeu.js. */
+:root{ --bleu:#1b4f8f; --ciel:#5aaedc; --or:#ffc94a; --encre:#14253d; --creme:#fffaf0; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none;
+  background:radial-gradient(120% 90% at 50% 10%, #ffffff 0%, #dcefff 45%, #9ccbef 100%); }
+body.fond{ background:#cfe7fb url(mkaab/img/fond.webp) center/cover no-repeat; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; }
+.ecran{ position:fixed; inset:0; display:none; }
+.ecran.on{ display:block; }
+.pill{ min-width:52px; min-height:52px; padding:8px 16px; border-radius:26px; background:#fff; box-shadow:0 4px 0 #c9d6e6, 0 6px 16px #0002; font-weight:800; font-size:20px; display:inline-flex; align-items:center; justify-content:center; gap:6px; text-decoration:none; color:var(--encre); }
+.pill:active{ transform:translateY(2px); box-shadow:0 2px 0 #c9d6e6; }
+.pill.go{ background:var(--or); box-shadow:0 4px 0 #c08a12, 0 6px 16px #0002; }
+.pill.on{ background:var(--bleu); color:#fff; box-shadow:0 4px 0 #0e2f57; }
+.haut{ position:absolute; top:max(10px, env(safe-area-inset-top)); left:10px; right:10px; display:flex; gap:10px; align-items:center; z-index:5; }
+.esp{ flex:1; }
+/* le menu */
+#menu{ overflow:auto; padding:80px 16px 30px; }
+.titre{ text-align:center; margin:4px 0 2px; font:800 54px/1 'Baloo 2', sans-serif; color:var(--bleu); text-shadow:0 3px 0 #fff; }
+.titre small{ display:block; font:400 34px Lalezar, sans-serif; color:#d7263d; }
+.sous{ text-align:center; font-weight:800; margin:6px auto 18px; max-width:620px; background:#ffffffcc; border-radius:16px; padding:8px 14px; }
+.modes{ display:grid; grid-template-columns:repeat(auto-fit, minmax(240px, 1fr)); gap:14px; max-width:980px; margin:0 auto; }
+.mode{ text-align:left; background:#fff; border-radius:22px; padding:16px; box-shadow:0 6px 0 #c9d6e6, 0 10px 24px #0002; display:flex; gap:12px; align-items:center; min-height:96px; }
+.mode b{ display:block; font:800 22px 'Baloo 2', sans-serif; }
+.mode span{ font-size:15px; }
+.mode i{ font-style:normal; font-size:44px; }
+.lecons{ max-width:980px; margin:20px auto 0; background:#ffffffd9; border-radius:22px; padding:14px; }
+.lecons h2{ margin:0 0 10px; font:800 24px 'Baloo 2', sans-serif; }
+.lecons .grille{ display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:10px; }
+.lecon{ background:#fff; border-radius:16px; padding:10px 12px; text-align:left; box-shadow:0 3px 0 #c9d6e6; min-height:64px; display:flex; gap:10px; align-items:center; }
+.lecon .n{ width:40px; height:40px; border-radius:50%; background:var(--bleu); color:#fff; display:grid; place-items:center; font-weight:800; flex:none; }
+.lecon small{ display:block; color:#b8860b; font-size:16px; }
+.lecon.ferme{ opacity:.45; }
+/* le jeu */
+#cv{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; display:block; }
+.carte{ position:absolute; left:50%; transform:translateX(-50%); bottom:max(10px, env(safe-area-inset-bottom)); width:min(760px, calc(100% - 20px)); background:#fffffff0; border-radius:22px;
+  box-shadow:0 10px 30px #0003; padding:10px 12px; z-index:4; }
+.etape{ display:flex; align-items:center; gap:10px; }
+.etape .e{ font-size:30px; }
+.etape b{ font:800 20px 'Baloo 2', sans-serif; display:block; line-height:1.1; }
+.etape span{ font-size:15px; }
+#conseil{ margin:6px 0 0; font-weight:800; font-size:17px; min-height:24px; display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.pastille{ display:inline-block; width:26px; height:26px; border-radius:7px; border:2px solid #0003; vertical-align:middle; }
+.actions{ display:flex; gap:8px; flex-wrap:wrap; margin-top:8px; }
+.actions .pill{ font-size:17px; min-height:50px; padding:6px 12px; }
+.faces[hidden]{ display:none; }
+.faces{ display:flex; gap:8px; justify-content:center; margin-top:8px; flex-wrap:wrap; }
+.faces button{ width:52px; height:52px; border-radius:14px; border:3px solid #0003; box-shadow:0 3px 0 #0003; font-weight:800; font-size:22px; color:#0008; }
+.faces .sens{ background:#fff; width:auto; padding:0 12px; font-size:18px; color:var(--encre); }
+#info{ position:absolute; top:max(70px, calc(env(safe-area-inset-top) + 64px)); left:50%; transform:translateX(-50%); background:#fffffff0; border-radius:18px; padding:6px 14px; font-weight:800; z-index:4; display:flex; gap:14px; }
+#bulle{ position:absolute; top:40%; left:50%; transform:translate(-50%, -50%) scale(.6); opacity:0; background:#fff; border-radius:24px; padding:16px 24px; font:800 28px 'Baloo 2', sans-serif; box-shadow:0 10px 30px #0003; transition:.25s; pointer-events:none; z-index:6; text-align:center; max-width:90vw; }
+#bulle.on{ opacity:1; transform:translate(-50%, -50%) scale(1); }
+#modal{ position:fixed; inset:0; background:#0b1a3088; display:none; align-items:center; justify-content:center; z-index:20; padding:16px; }
+#modal.on{ display:flex; }
+#modal .boite{ background:var(--creme); border-radius:26px; padding:20px; max-width:560px; width:100%; text-align:center; box-shadow:0 20px 50px #0005; max-height:90vh; overflow:auto; }
+#modal h2{ font:800 30px 'Baloo 2', sans-serif; margin:6px 0; }
+#modal p{ font-size:18px; font-weight:700; }
+.rang{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+.formule{ font:800 22px 'Baloo 2', monospace; background:#14253d; color:#ffd21f; border-radius:12px; padding:4px 12px; display:inline-block; letter-spacing:1px; }
+.aidebox{ text-align:left; font-size:16px; }
+.aidebox li{ margin:6px 0; }
+@media (max-height:700px){ .carte{ padding:8px 10px; } .faces button{ width:46px; height:46px; } .titre{ font-size:42px; } }
+@media (prefers-reduced-motion: reduce){ #bulle{ transition:none; } }
+</style>
+</head>
+<body>
+<section class="ecran on" id="menu">
+  <div class="haut"><a class="pill" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button><span class="esp"></span><button class="pill" id="voixB" aria-label="La voix">🔊</button></div>
+  <h1 class="titre">Mkaab<small>مكعّب</small></h1>
+  <p class="sous">Le cube magique : apprends à le résoudre, étape par étape. Glisse le doigt sur une face pour la tourner, à côté du cube pour le faire pivoter.</p>
+  <div class="modes" id="modes"></div>
+  <div class="lecons"><h2>🎓 L'école du cube : la méthode en 8 leçons</h2><div class="grille" id="lecons"></div></div>
+</section>
+<section class="ecran" id="jeu"><canvas id="cv"></canvas>
+  <div class="haut"><button class="pill" id="jRetour" aria-label="Retour au menu">←</button><span class="esp"></span><button class="pill" id="bVue" aria-label="Remettre le cube de face">🎯</button><button class="pill" id="bFormules" aria-label="Les formules">📖</button></div>
+  <div id="info"></div>
+  <div class="carte">
+    <div class="etape"><span class="e" id="eE">🌼</span><div><b id="eT"></b><span id="eX"></span></div></div>
+    <div id="conseil"></div>
+    <div class="actions"><button class="pill go" id="bAide">💡 Aide</button><button class="pill" id="bMontre">🪄 Montre-moi</button><button class="pill" id="bAnnule" aria-label="Annuler le dernier coup">↶</button><button class="pill" id="bNouveau">⟲ Nouveau</button><button class="pill" id="bFaces" aria-label="Les boutons des faces">🎛️</button></div>
+    <div class="faces" id="faces" hidden></div>
+  </div>
+  <div id="bulle"></div>
+</section>
+<div id="modal"><div class="boite" id="modalC"></div></div>
+
+<script>
+/* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Mkaab : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'mkaab : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__mkaab) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script src="../famille.js"></script>
+<script type="module" src="mkaab/jeu.js?v=2"></script>
+</body>
+</html>
