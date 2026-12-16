@@ -155,7 +155,7 @@ function affiche(){
   $('eE').textContent = E.e; $('eT').textContent = titre; $('eX').textContent = x;
   const m = G.aideOn && G.plan[0];
   $('conseil').innerHTML = m ? `👉 Tourne <span class="pastille" style="background:${HEX[COUL[m[0]]]}"></span> ${esc(enMots(m))}${G.dit ? ` <small style="font-weight:700;color:#456">— ${esc(G.dit)}</small>` : ''}` : (G.mode === 'petits' ? '💡 Si tu ne sais pas, appuie sur Aide : une flèche te montre.' : '');
-  const info = [`🔄 ${G.coups.length} coups`]; if(G.mode === 'libre' || G.mode === 'defi') info.push('⏱️ ' + temps(G.t0 ? (G.fini ? G.tFin : performance.now()) - G.t0 : 0));
+  const nc = G.coups.length, info = [`🔄 ${nc} coup${nc > 1 ? 's' : ''}`]; if(G.mode === 'libre' || G.mode === 'defi') info.push('⏱️ ' + temps(G.t0 ? (G.fini ? G.tFin : performance.now()) - G.t0 : 0));
   $('info').innerHTML = info.map(t => `<span>${t}</span>`).join('');
 }
 setInterval(() => { if(G.mode && (G.mode === 'libre' || G.mode === 'defi') && G.t0 && !G.fini) affiche();
