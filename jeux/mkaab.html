@@ -83,6 +83,25 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; 
 .formule{ font:800 22px 'Baloo 2', monospace; background:#14253d; color:#ffd21f; border-radius:12px; padding:4px 12px; display:inline-block; letter-spacing:1px; }
 .aidebox{ text-align:left; font-size:16px; }
 .aidebox li{ margin:6px 0; }
+/* 17/12 : le bandeau du bas (fin de leçon, découverte, film) : le cube reste visible */
+#panneau[hidden], #guide[hidden]{ display:none; }
+#panneau h2{ font:800 24px 'Baloo 2', sans-serif; margin:0; display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+#panneau p{ margin:6px 0; font-size:17px; font-weight:700; line-height:1.35; }
+#panneau .stars{ color:#e0a100; font-size:30px; letter-spacing:2px; }
+#panneau .rang{ justify-content:flex-start; margin-top:8px; }
+#panneau .rang .pill{ font-size:17px; min-height:50px; }
+.points{ display:flex; gap:6px; margin-top:6px; flex-wrap:wrap; }
+.points button{ min-width:48px; height:48px; border-radius:14px; background:#e8eef7; font-weight:800; font-size:16px; padding:0 8px; }
+.points button.on{ background:var(--bleu); color:#fff; }
+.mot{ background:#fff3c4; border-radius:8px; padding:0 6px; font-weight:800; }
+#carton{ position:absolute; inset:0; z-index:8; display:none; align-items:flex-end; justify-content:center; background:#0b1a30 center/cover no-repeat; padding:0 16px 14vh; }
+#carton.on{ display:flex; animation:kb 9s ease-out both; }
+#carton .cboite{ background:#0b1a30cc; color:#fff; border-radius:24px; padding:16px 24px; text-align:center; max-width:760px; box-shadow:0 10px 40px #0006; }
+#carton b{ display:block; font:800 40px/1.1 'Baloo 2', sans-serif; color:#ffd21f; }
+#carton span{ display:block; font-size:20px; font-weight:700; margin-top:8px; }
+@keyframes kb{ from{ background-size:112% auto; } to{ background-size:100% auto; } }
+@media (orientation:portrait){ @keyframes kb{ from{ background-size:auto 112%; } to{ background-size:auto 100%; } } }
+@media (prefers-reduced-motion: reduce){ #carton.on{ animation:none; } }
 @media (max-height:700px){ .carte{ padding:8px 10px; } .faces button{ width:46px; height:46px; } .titre{ font-size:42px; } }
 @media (prefers-reduced-motion: reduce){ #bulle{ transition:none; } }
 </style>
@@ -99,11 +118,15 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; 
   <div class="haut"><button class="pill" id="jRetour" aria-label="Retour au menu">←</button><span class="esp"></span><button class="pill" id="bVue" aria-label="Remettre le cube de face">🎯</button><button class="pill" id="bFormules" aria-label="Les formules">📖</button></div>
   <div id="info"></div>
   <div class="carte">
+    <div id="guide">
     <div class="etape"><span class="e" id="eE">🌼</span><div><b id="eT"></b><span id="eX"></span></div></div>
     <div id="conseil"></div>
     <div class="actions"><button class="pill go" id="bAide">💡 Aide</button><button class="pill" id="bMontre">🪄 Montre-moi</button><button class="pill" id="bAnnule" aria-label="Annuler le dernier coup">↶</button><button class="pill" id="bNouveau">⟲ Nouveau</button><button class="pill" id="bFaces" aria-label="Les boutons des faces">🎛️</button></div>
     <div class="faces" id="faces" hidden></div>
+    </div>
+    <div id="panneau" hidden></div>
   </div>
+  <div id="carton"><div class="cboite"><b id="cT"></b><span id="cX"></span></div></div>
   <div id="bulle"></div>
 </section>
 <div id="modal"><div class="boite" id="modalC"></div></div>
@@ -118,6 +141,6 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; 
   setTimeout(function(){ if(!window.__mkaab) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
 </script>
 <script src="../famille.js"></script>
-<script type="module" src="mkaab/jeu.js?v=3"></script>
+<script type="module" src="mkaab/jeu.js?v=5"></script>
 </body>
 </html>
