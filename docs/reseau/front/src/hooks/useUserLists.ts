@@ -64,3 +64,17 @@ export const usePostLikes = (postId: string | undefined, enabled = true) => {
 		enabled: enabled && !!postId,
 	})
 }
+
+// 18/12 : qui a vu une publication, et qui a voté (seulement pour son auteur)
+export const usePostVues = (postId: string | undefined, enabled = true, quoi: "vues" | "votes" = "vues") => {
+	return useQuery({
+		queryKey: ["post-" + quoi, postId],
+		queryFn: async (): Promise<User[]> => {
+			if (!postId) throw new Error("Publication manquante")
+			const r = await axios_instance.get(`/posts/${postId}/${quoi}`)
+			if (!r.data.success) throw new Error(r.data.message)
+			return r.data.data
+		},
+		enabled: enabled && !!postId,
+	})
+}

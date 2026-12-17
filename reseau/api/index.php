@@ -320,6 +320,17 @@ if ($route === 'posts') {
     if ($a === 'create' && $methode === 'POST') {
         $cap = mc_txt('caption', 2200);
         [$filtre, $mus] = mc_filtre_musique($mid);
+        $so = json_decode((string)($_POST['sondage'] ?? ''), true);
+        if (is_array($so)) {   // 18/12 : un sondage (une question, 2 à 4 réponses), sans photo
+            $qn = trim(mb_substr((string)($so['question'] ?? ''), 0, 150));
+            $ops = array_values(array_filter(array_map(fn($o) => trim(mb_substr((string)$o, 0, 60)), (array)($so['options'] ?? [])), fn($o) => $o !== ''));
+            if ($qn === '') mc_err(400, 'Écris la question du sondage.');
+            if (count($ops) < 2 || count($ops) > 4) mc_err(400, 'Il faut 2 à 4 réponses.');
+            $db->prepare('INSERT INTO posts (author, caption, type, media, cree, filtre) VALUES (?, ?, \'sondage\', \'\', ?, \'\')')->execute([$mid, $cap, time()]);
+            $pid = (int)$db->lastInsertId();
+            $db->prepare('INSERT INTO sondages (post, question, options) VALUES (?, ?, ?)')->execute([$pid, $qn, json_encode($ops, JSON_UNESCAPED_UNICODE)]);
+            mc_ok('Ton sondage est publié !', ['data' => ['_id' => (string)$pid]], 201);
+        }
         if ($fv = mc_video_recue($mid)) {   // un reel (vidéo) + son affiche (image prise par la tablette)
             $v = mc_recoit_video($fv, $mid);
             $po = !empty($_FILES['image']['tmp_name']) ? mc_recoit_image($_FILES['image'], $mid, 1080) : null;
@@ -342,6 +353,20 @@ if ($route === 'posts') {
         if ($s->rowCount()) { mc_denotifie('like', $mid, (int)$po['author'], (int)$po['id']); mc_ok('Je n\'aime plus'); }
         $db->prepare('INSERT OR IGNORE INTO likes (post, user, cree) VALUES (?, ?, ?)')->execute([$po['id'], $mid, time()]);
         mc_notifie('like', $mid, (int)$po['author'], (int)$po['id']); mc_ok('J\'aime');
+    }
+    if ($a === 'vu' && $methode === 'POST') {   // 18/12 : « vu par » (la publication est restée à l'écran, ou a été ouverte)
+        $po = mc_post_visible((int)($p[2] ?? 0), $caches);
+        if ((int)$po['author'] !== $mid) $db->prepare('INSERT OR IGNORE INTO post_views (post, user, cree) VALUES (?, ?, ?)')->execute([$po['id'], $mid, time()]);
+        mc_ok('Vu');
+    }
+    if ($a === 'vote' && $methode === 'POST') {   // 18/12 : voter à un sondage (on peut changer d'avis)
+        $po = mc_post_visible((int)($p[2] ?? 0), $caches);
+        $s = $db->prepare('SELECT options FROM sondages WHERE post = ?'); $s->execute([$po['id']]); $ops = json_decode((string)$s->fetchColumn(), true);
+        if (!is_array($ops)) mc_err(404, 'Ce n\'est pas un sondage.');
+        $c = (int)(mc_corps()['choix'] ?? -1); if ($c < 0 || $c >= count($ops)) mc_err(400, 'Choisis une réponse.');
+        $db->prepare('INSERT INTO sondage_votes (post, user, choix, cree) VALUES (?, ?, ?, ?) ON CONFLICT(post, user) DO UPDATE SET choix = excluded.choix, cree = excluded.cree')->execute([$po['id'], $mid, $c, time()]);
+        mc_notifie('vote', $mid, (int)$po['author'], (int)$po['id']);
+        mc_json(200, ['success' => true, 'message' => 'A voté !', 'data' => mc_sondage((int)$po['id'], $mid, (int)$po['author'] === $mid)]);
     }
     if ($a === 'toggle-bookmark' && $methode === 'POST') {
         $po = mc_post_visible((int)($p[2] ?? 0), $caches);
@@ -385,6 +410,15 @@ if ($route === 'posts') {
         $r = []; foreach ($s->fetchAll() as $u) if (!in_array((int)$u['id'], $caches, true)) $r[] = mc_mini($u) + ['name' => $u['name'], 'isFollowing' => mc_suit($mid, (int)$u['id'])];
         mc_json(200, ['message' => 'J\'aime', 'data' => $r, 'success' => true]);
     }
+    if (($p[2] ?? '') === 'vues' || ($p[2] ?? '') === 'votes') {   // 18/12 : seulement l'auteur (ou l'administration) voit qui a vu, et qui a voté quoi
+        $po = mc_post_visible((int)$a, $caches);
+        if ((int)$po['author'] !== $mid && !mc_admin($moi)) mc_err(403, 'Seul l\'auteur peut voir cette liste.');
+        $t = $p[2] === 'vues' ? 'SELECT u.*, v.cree AS quand, NULL AS choix FROM post_views v JOIN users u ON u.id = v.user WHERE v.post = ? ORDER BY v.cree DESC'
+                              : 'SELECT u.*, v.cree AS quand, v.choix FROM sondage_votes v JOIN users u ON u.id = v.user WHERE v.post = ? ORDER BY v.choix, v.cree';
+        $s = $db->prepare($t); $s->execute([$po['id']]);
+        $r = []; foreach ($s->fetchAll() as $u) if (!in_array((int)$u['id'], $caches, true)) $r[] = mc_mini($u) + ['name' => $u['name'], 'isFollowing' => mc_suit($mid, (int)$u['id']), 'choix' => $u['choix'] === null ? null : (int)$u['choix'], 'quand' => mc_iso((int)$u['quand'])];
+        mc_json(200, ['message' => $p[2] === 'vues' ? 'Vu par' : 'Votes', 'data' => $r, 'success' => true]);
+    }
     if ($a === 'un') { $po = mc_post_visible((int)($p[2] ?? 0), $caches); mc_json(200, ['success' => true, 'data' => mc_posts([$po], $mid, $caches, true)[0]]); }
     // /posts/:username : la grille d'un profil (avec ?type=video pour l'onglet Reels)
     $u = mc_user_par($a); if (!$u || in_array((int)$u['id'], $caches, true)) mc_err(404, 'Membre introuvable.');
@@ -402,17 +436,22 @@ if ($route === 'comments') {
     if ($a === 'create' && $methode === 'POST') {
         $po = mc_post_visible((int)($p[2] ?? 0), $caches);
         $t = mc_txt('text', 1000); if ($t === '') mc_err(400, 'Écris ton commentaire.');
-        $db->prepare('INSERT INTO comments (post, author, text, cree) VALUES (?, ?, ?, ?)')->execute([$po['id'], $mid, $t, time()]);
+        // 18/12 : une réponse à un commentaire (toujours rangée sous le commentaire du haut, un seul niveau)
+        $parent = null; $pa = (int)(mc_corps()['parent'] ?? 0);
+        if ($pa) { $s = $db->prepare('SELECT id, author, parent FROM comments WHERE id = ? AND post = ?'); $s->execute([$pa, $po['id']]); $pc = $s->fetch(); if ($pc) $parent = $pc; }
+        $pid = $parent ? (int)($parent['parent'] ?: $parent['id']) : null;
+        $db->prepare('INSERT INTO comments (post, author, text, cree, parent) VALUES (?, ?, ?, ?, ?)')->execute([$po['id'], $mid, $t, time(), $pid]);
         $cid = (int)$db->lastInsertId();
-        mc_notifie('comment', $mid, (int)$po['author'], (int)$po['id'], mb_substr($t, 0, 120));
-        mc_ok('Commentaire publié', ['data' => mc_comment(['id' => $cid, 'post' => $po['id'], 'author' => $mid, 'text' => $t, 'cree' => time()], $moi)], 201);
+        if ($parent && (int)$parent['author'] !== $mid) mc_notifie('reponse', $mid, (int)$parent['author'], (int)$po['id'], mb_substr($t, 0, 120));
+        if (!$parent || (int)$parent['author'] !== (int)$po['author']) mc_notifie('comment', $mid, (int)$po['author'], (int)$po['id'], mb_substr($t, 0, 120));
+        mc_ok('Commentaire publié', ['data' => mc_comment(['id' => $cid, 'post' => $po['id'], 'author' => $mid, 'text' => $t, 'cree' => time(), 'parent' => $pid], $moi)], 201);
     }
     if ($a === 'delete' && $methode === 'POST') {
         $s = $db->prepare('SELECT c.*, p.author AS pauteur FROM comments c JOIN posts p ON p.id = c.post WHERE c.id = ?'); $s->execute([(int)($p[2] ?? 0)]); $c = $s->fetch();
         if (!$c) mc_err(404, 'Commentaire introuvable.');
         // l'auteur du commentaire, l'auteur de la publication, ou l'administration
         if ((int)$c['author'] !== $mid && (int)$c['pauteur'] !== $mid && !mc_admin($moi)) mc_err(403, 'Tu ne peux pas supprimer ce commentaire.');
-        $db->prepare('DELETE FROM comments WHERE id = ?')->execute([$c['id']]); mc_ok('Commentaire supprimé');
+        $db->prepare('DELETE FROM comments WHERE id = ? OR parent = ?')->execute([$c['id'], $c['id']]); mc_ok('Commentaire supprimé');
     }
     if ($a === 'get') {
         $po = mc_post_visible((int)($p[2] ?? 0), $caches);
@@ -591,7 +630,15 @@ function mc_post_visible(int $id, array $caches): array {
     return $po;
 }
 function mc_comment(array $c, array $u): array {
-    return ['_id' => (string)$c['id'], 'text' => $c['text'], 'author' => mc_mini($u), 'post' => ['_id' => (string)$c['post']], 'likes' => [], 'createdAt' => mc_iso((int)$c['cree'])];
+    return ['_id' => (string)$c['id'], 'text' => $c['text'], 'author' => mc_mini($u), 'post' => ['_id' => (string)$c['post']], 'likes' => [], 'createdAt' => mc_iso((int)$c['cree']), 'parent' => !empty($c['parent']) ? (string)$c['parent'] : null];
+}
+// 18/12 : un sondage (les résultats : tout le monde les voit après avoir voté, l'auteur tout de suite)
+function mc_sondage(int $post, int $moi, bool $auteur): ?array {
+    $db = mc_db(); $s = $db->prepare('SELECT question, options FROM sondages WHERE post = ?'); $s->execute([$post]); $so = $s->fetch(); if (!$so) return null;
+    $ops = json_decode($so['options'], true) ?: []; $n = array_fill(0, count($ops), 0); $mon = null;
+    $v = $db->prepare('SELECT user, choix FROM sondage_votes WHERE post = ?'); $v->execute([$post]);
+    foreach ($v->fetchAll() as $x) { if (isset($n[(int)$x['choix']])) $n[(int)$x['choix']]++; if ((int)$x['user'] === $moi) $mon = (int)$x['choix']; }
+    return ['question' => $so['question'], 'options' => array_map(fn($t, $k) => ['t' => $t, 'n' => $n[$k]], $ops, array_keys($ops)), 'monVote' => $mon, 'total' => array_sum($n), 'auteur' => $auteur];
 }
 function mc_story(array $st, array $u, int $moi): array {
     $db = mc_db(); $v = $db->prepare('SELECT user FROM story_views WHERE story = ?'); $v->execute([$st['id']]); $vus = array_map('strval', $v->fetchAll(PDO::FETCH_COLUMN));
@@ -617,12 +664,18 @@ function mc_posts(array $l, int $moi, array $caches, bool $avecComments): array 
         foreach ($cl as $c) if (isset($cu[(int)$c['author']])) $coms[(int)$c['post']][] = mc_comment($c, $cu[(int)$c['author']]);
     }
     $us = mc_users(array_column($l, 'author'));
-    return array_values(array_filter(array_map(function ($po) use ($us, $likes, $nc, $nb, $mes, $coms, $avecComments) {
+    $vues = []; foreach ($db->query("SELECT post, COUNT(*) n FROM post_views WHERE post IN ($ids) GROUP BY post")->fetchAll() as $x) $vues[(int)$x['post']] = (int)$x['n'];
+    $admin = mc_admin();
+    return array_values(array_filter(array_map(function ($po) use ($us, $likes, $nc, $nb, $mes, $coms, $avecComments, $vues, $moi, $admin) {
         $u = $us[(int)$po['author']] ?? null; if (!$u) return null; $id = (int)$po['id']; $video = $po['type'] === 'video';
         $r = ['_id' => (string)$id, 'caption' => $po['caption'], 'type' => $po['type'], 'image' => mc_media_url($video ? ($po['poster'] ?: null) : $po['media']), 'video' => $video ? mc_media_url($po['media']) : null, 'musique' => mc_musique($po['musique'] ?? ''), 'filtre' => (string)($po['filtre'] ?? ''),
             'author' => mc_mini($u, false) + ['_id' => (string)$u['id']], 'likes' => $likes[$id] ?? [], 'isBookmarked' => isset($mes[$id]), 'bookmarksCount' => $nb[$id] ?? 0,
             'commentsCount' => $nc[$id] ?? 0, 'createdAt' => mc_iso((int)$po['cree'])];
         if ($avecComments) $r['comments'] = $coms[$id] ?? [];
+        $sien = (int)$po['author'] === $moi;
+        $r['vues'] = ($sien || $admin) ? ($vues[$id] ?? 0) : null;   // 18/12 : « vu par » (seulement l'auteur)
+        $r['estMoi'] = $sien;
+        if ($po['type'] === 'sondage') $r['sondage'] = mc_sondage($id, $moi, $sien);
         return $r;
     }, $l)));
 }

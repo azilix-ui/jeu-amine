@@ -771,4 +771,14 @@ Demandé par le papa avec le cahier des charges « Shadow Arena » (PDF dans `On
 
 **17/12** : fin de leçon dans le bandeau du bas (`panneau()`, `#panneau`, `G.fete` fait tourner le cube, `VOIR[]` dit quoi regarder) ; mode `decouvre` (`DECOUVRE[]`, `slide(i)`, pièces allumées par `G.garde`/`colore()`, `etiquettes` des faces qui pâlissent quand elles sont cachées, `G.attend` pour « À toi ! » ; `sv.decouvre`) ; mode `film` (`FILM` = mélange fixe, graine 2026, solution découpée par étape ; `filmJoue(c)` : carton ComfyUI `img/film_*.webp` (#carton), puis chaque morceau : sous-titre, `parle()` (attend la fin de la voix), coups joués en 'auto' ; pause, ×2, chapitres ; `sv.film`). `lisible()` lit les formules (« R prime »). Pourquoi pas une vidéo ComfyUI : un modèle vidéo ne sait pas tourner les faces correctement, le film utilise donc le vrai cube 3D, ComfyUI fait les cartons.
 
+**18/12** : 📺 la vidéo YouTube du papa (`VIDEO` dans jeu.js : `qiat-vhO-WI`, début 155 s) dans une fenêtre (`video()`), youtube-nocookie ; on vide l'iframe en fermant (la vidéo s'arrête).
+
 **Manque / idées** : un 2×2 pour Amine, la voix en arabe, un mode « deux joueurs » (course), la méthode Fridrich pour Essil.
+
+
+## Ma Houma · Dar El Kbira, la maison à étage (18/12)
+
+- Demande du papa : « une maison avec étage pour pouvoir décorer plus de pièces ». Maison `g` dans `HOUSES` (ma-houma.html), 10 pièces : le 5e champ de chaque pièce est l'étage (0 en bas : `g-entree`, `g-salon`, `g-salle`, `g-cuisine` ; 1 en haut : `g-palier`, `g-parents`, `g-enfants`, `g-bain`, `g-bureau`, `g-toit`).
+- `ALLROOMS` a un 6e champ (l'étage) ; `aEtages(H)`, `etageDe(pid)` ; `roomBg` : les portes ◀ ▶ tournent dans les pièces du même étage, et le bouton `.porte.esc` (en haut au milieu) « ⬆️ 🪜 À l'étage / ⬇️ En bas » mène à la première pièce de l'autre étage. Le panneau 🏠 des pièces est rangé par étage.
+- Découverte `etage` (« Monter à l'étage ») ; sur la carte du quartier à (40 %, 80 %) ; `ROOM0` meuble chaque pièce au départ ; `g-toit` = photo (PHOTOS) `houma/reel/g-toit.webp` (docs/maison/build_etage.py).
+- 11 meubles (catégorie 🪜 L'étage, `docs/maison/etage_1218.py`, construits par `docs/maison/build.py <dossier>`) : escalier, escalier en colimaçon, rambarde, grande table, vaisselier, console de l'entrée, porte-manteau, bureau de l'ordinateur, étendoir, lustre en cristal (lumière), bougainvillier (2e essai : le pot bleu disparaissait avec le fond bleu).

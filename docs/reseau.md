@@ -252,3 +252,18 @@ Hostinger limite le nombre de processus PHP en même temps, et **toutes** les pa
 - Serveur : la structure de la base n'est vérifiée qu'une fois par version (`PRAGMA user_version` = `MC_SCHEMA` dans `lib.php`) : **augmenter `MC_SCHEMA` à chaque nouvelle table ou colonne**.
 
 - **Durée d'un invité (28/11)** : le lien d'invitation Mechmoum a une durée (« Valable », prolongeable : bouton « ⏳ Prolonger », route `POST /reseau/api/admin/invitations/<id>/prolonger` `{jours}`) ; un compte créé ne s'arrête jamais tout seul ; l'accès au **site** de l'appareil de l'invité a sa propre durée, prolongeable dans `acces/admin.php` (invitations et appareils).
+
+## 12. Les demandes d'Essil (18/12) : répondre, « vu par », sondages, nombre de j'aime
+
+- **Répondre à un commentaire** : bouton « Répondre » sous chaque commentaire (fenêtre de la publication) ; la case « ↪ Réponse à @nom ✕ » s'affiche au-dessus de la saisie, la réponse commence par « @nom ».
+  - Base : colonne `comments.parent` ; les réponses sont toujours rangées sous le commentaire du haut (un seul niveau). Supprimer un commentaire supprime aussi ses réponses.
+  - Notification `reponse` (« a répondu à ton commentaire ») à l'auteur du commentaire ; l'auteur de la publication reçoit toujours `comment`.
+- **Vu par** : table `post_views` (une ligne par personne et par publication). Une publication compte comme vue quand elle reste au moins 1 s à moitié à l'écran (fil, reels : `hooks/useVue.ts`), ou quand on l'ouvre. Son auteur ne compte pas.
+  - `POST /posts/vu/:id` ; `GET /posts/:id/vues` : **seulement l'auteur** (ou l'administration), avec l'heure.
+  - L'auteur voit « 👁 Vu par N personnes » sous la publication (et dans la fenêtre, et sur les reels) ; un toucher montre la liste. `vues` vaut `null` pour les autres.
+- **Sondages** : « Publier » → onglet « 📊 Sondage » : une question (150 caractères) et 2 à 4 réponses (60 caractères).
+  - Base : `posts.type = 'sondage'` (sans fichier), tables `sondages` (question, réponses en JSON) et `sondage_votes` (un vote par personne, qu'on peut changer).
+  - `POST /posts/vote/:id {choix}` ; `GET /posts/:id/votes` (seulement l'auteur : qui a voté quoi). Notification `vote`.
+  - Les pourcentages s'affichent après avoir voté ; l'auteur les voit tout de suite, avec « Qui a voté ? ». Composant `components/ui/sondage.tsx` (fil, fenêtre, grille du profil en tuile 📊).
+- **Nombre de j'aime** : « ❤️ N j'aime · 💬 N commentaires » sous chaque publication ; sur la grille des profils, les compteurs ❤️ 💬 (et 👁 pour ses publications) sont **toujours visibles** (avant : seulement au survol de la souris, donc jamais sur tablette).
+- Version de la base : `MC_SCHEMA = 1812`.

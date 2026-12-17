@@ -38,7 +38,7 @@ const NotificationsComponent = () => {
 	}, [socket, qc])
 
 	const icone = (type: string) =>
-		type === "like" ? <Heart className="w-4 h-4 text-[#b4235a] fill-current" /> : type === "comment" ? <MessageCircle className="w-4 h-4 text-[#1f5fbf]" /> : <UserPlus className="w-4 h-4 text-[#0f766e]" />
+		type === "like" ? <Heart className="w-4 h-4 text-[#b4235a] fill-current" /> : type === "vote" ? <span className="text-sm leading-none">📊</span> : type === "comment" || type === "reponse" ? <MessageCircle className="w-4 h-4 text-[#1f5fbf]" /> : <UserPlus className="w-4 h-4 text-[#0f766e]" />
 
 	if (isLoading) return <div className="flex-1 flex justify-center items-center"><Loader className="size-10 animate-spin text-gray-400" /></div>
 	if (isError) return <div className="flex-1 flex items-center justify-center py-20"><p className="text-red-600">Impossible de charger les notifications</p></div>
@@ -76,6 +76,8 @@ const NotificationsComponent = () => {
 									{n.type === "like" && "a aimé ta publication."}
 									{n.type === "comment" && <>a commenté : « {n.comment ?? ""} »</>}
 									{n.type === "follow" && "s'est abonné(e) à toi."}
+									{n.type === "reponse" && <>a répondu à ton commentaire : « {n.comment ?? ""} »</>}
+									{n.type === "vote" && "a voté à ton sondage."}
 									<p className="text-xs text-gray-500 mt-0.5">{ilya(n.createdAt)}</p>
 								</div>
 								{n.post?._id && (

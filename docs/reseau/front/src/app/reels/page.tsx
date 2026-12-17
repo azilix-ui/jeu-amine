@@ -1,6 +1,6 @@
 "use client"
 // Les reels : les vidéos de la famille, l'une après l'autre en plein écran ; on glisse vers le haut pour passer à la suivante.
-import { useEffect, useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import Link from "next/link"
 import { Heart, MessageCircle, Bookmark, Clapperboard } from "lucide-react"
 import { useInfiniteQuery } from "@tanstack/react-query"
@@ -12,13 +12,18 @@ import axios_instance from "@/config/axios"
 import { usePostLikes } from "@/hooks/usePostLikes"
 import { type Post } from "@/types/post"
 import { profil } from "@/lib/utils"
+import { useVue } from "@/hooks/useVue"
+import { Eye } from "lucide-react"
+import UsersListDialog from "@/components/ui/users-list-dialog"
 
 function Reel({ post }: { post: Post }) {
 	const { liked, bookmarked, likesCount, bookmarksCount, toggleLike, toggleBookmark } = usePostLikes(post._id, post.isBookmarked, post.bookmarksCount, post.likes)
 	const action = "flex flex-col items-center gap-1 text-white text-xs font-bold drop-shadow cursor-pointer"
 	const rond = "flex h-12 w-12 items-center justify-center rounded-full bg-black/25 backdrop-blur-sm"
+	const boite = useRef<HTMLElement | null>(null)
+	useVue(post._id, boite, !post.estMoi)   // 18/12 : « vu par »
 	return (
-		<section className="mc-reel relative flex items-center justify-center bg-black" aria-label={`Reel de ${post.author.username}`}>
+		<section ref={boite} className="mc-reel relative flex items-center justify-center bg-black" aria-label={`Reel de ${post.author.username}`}>
 			<div className="relative h-full w-full max-w-[min(100%,calc(100dvh*9/16))]">
 				<Media image={post.image} video={post.video} musique={post.musique} filtre={post.filtre} alt={post.caption || `Reel de ${post.author.username}`} cover={false} />
 				<div className="pointer-events-none absolute inset-x-0 bottom-0 h-48 bg-gradient-to-t from-black/70 to-transparent" />
@@ -31,6 +36,11 @@ function Reel({ post }: { post: Post }) {
 					{post.caption && <p className="mt-2 text-sm line-clamp-3 whitespace-pre-wrap">{post.caption}</p>}
 				</div>
 				<div className="absolute bottom-16 right-2 flex flex-col items-center gap-4">
+					{typeof post.vues === "number" && (
+						<UsersListDialog postId={post._id} type="vues" title="Vu par">
+							<button type="button" className={action} aria-label="Qui a vu"><span className={rond}><Eye className="w-7 h-7" /></span>{post.vues}</button>
+						</UsersListDialog>
+					)}
 					<button type="button" className={action} onClick={toggleLike} aria-label={liked ? "Je n'aime plus" : "J'aime"}>
 						<span className={rond}><Heart className={`w-7 h-7 ${liked ? "fill-[#ff3d6e] text-[#ff3d6e]" : ""}`} /></span>{likesCount}
 					</button>

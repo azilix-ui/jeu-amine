@@ -34,7 +34,7 @@ function mc_t(string $iso): int { $t = strtotime($iso); return $t ?: 0; }
 
 /* ---------- la base ---------- */
 function mc_dossier(): string { $d = ga_donnees() . '/reseau'; if (!is_dir($d)) mkdir($d, 0700, true); if (!is_dir("$d/media")) mkdir("$d/media", 0700, true); return $d; }
-const MC_SCHEMA = 2811;   // à augmenter à chaque changement de structure (nouvelle table, nouvelle colonne)
+const MC_SCHEMA = 1812;   // à augmenter à chaque changement de structure (nouvelle table, nouvelle colonne)
 function mc_db(): PDO {
     static $db = null;
     if ($db) return $db;
@@ -82,6 +82,12 @@ SQL);
     $cs = array_column($db->query('PRAGMA table_info(stories)')->fetchAll(), 'name');
     if (!in_array('filtre', $cs, true)) { $db->exec("ALTER TABLE stories ADD COLUMN filtre TEXT NOT NULL DEFAULT ''"); $db->exec('ALTER TABLE stories ADD COLUMN musique TEXT'); }
     if (!in_array('filtre', $cols, true)) $db->exec("ALTER TABLE posts ADD COLUMN filtre TEXT NOT NULL DEFAULT ''");   // 26/11 : filtre de la photo ou de la vidéo
+    // 18/12 (demandes d'Essil) : répondre à un commentaire, qui a vu une publication, les sondages
+    $cc = array_column($db->query('PRAGMA table_info(comments)')->fetchAll(), 'name');
+    if (!in_array('parent', $cc, true)) $db->exec('ALTER TABLE comments ADD COLUMN parent INTEGER');
+    $db->exec('CREATE TABLE IF NOT EXISTS post_views (post INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, cree INTEGER NOT NULL, PRIMARY KEY (post, user))');
+    $db->exec('CREATE TABLE IF NOT EXISTS sondages (post INTEGER PRIMARY KEY REFERENCES posts(id) ON DELETE CASCADE, question TEXT NOT NULL, options TEXT NOT NULL)');
+    $db->exec('CREATE TABLE IF NOT EXISTS sondage_votes (post INTEGER NOT NULL REFERENCES posts(id) ON DELETE CASCADE, user INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE, choix INTEGER NOT NULL, cree INTEGER NOT NULL, PRIMARY KEY (post, user))');
     mc_famille_comptes($db);
     $db->exec('PRAGMA user_version = ' . MC_SCHEMA);
     return $db;
@@ -187,7 +193,7 @@ function mc_evt(int $pour, string $type, array $donnees): void {
 function mc_notifie(string $type, int $de, int $a, ?int $post = null, ?string $comment = null): void {
     if ($de === $a || mc_bloque($de, $a)) return;
     $db = mc_db();
-    if ($type !== 'comment') {   // un seul « aime » ou « s'abonne » par personne et par publication
+    if ($type !== 'comment' && $type !== 'reponse') {   // un seul « aime » ou « s'abonne » par personne et par publication
         $s = $db->prepare('SELECT 1 FROM notifications WHERE type = ? AND de = ? AND a = ? AND IFNULL(post, 0) = ?'); $s->execute([$type, $de, $a, $post ?? 0]);
         if ($s->fetchColumn()) return;
     }

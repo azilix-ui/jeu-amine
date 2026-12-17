@@ -41,12 +41,16 @@ const CreatePostDialog = ({ compact = false }: { compact?: boolean }) => {
 	const [effets, setEffets] = React.useState<Effets>(EFFETS0)
 	const [isLoading, setIsLoading] = React.useState(false)
 	const [isOpen, setIsOpen] = React.useState(false)
+	// 18/12 : un sondage (une question, 2 à 4 réponses)
+	const [sondage, setSondage] = React.useState(false)
+	const [question, setQuestion] = React.useState("")
+	const [options, setOptions] = React.useState<string[]>(["", ""])
 	const queryClient = useQueryClient()
 	const estVideo = !!fichier && fichier.type.startsWith("video/")
 
 	const remiseAZero = () => {
 		if (preview) URL.revokeObjectURL(preview)
-		setCaption(""); setFichier(null); setPreview(""); setEffets(EFFETS0)
+		setCaption(""); setFichier(null); setPreview(""); setEffets(EFFETS0); setSondage(false); setQuestion(""); setOptions(["", ""])
 	}
 
 	const choisir = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -57,7 +61,25 @@ const CreatePostDialog = ({ compact = false }: { compact?: boolean }) => {
 		setFichier(f)
 		setPreview(URL.createObjectURL(f))
 	}
+	const publierSondage = async () => {
+		const ops = options.map((o) => o.trim()).filter(Boolean)
+		if (!question.trim()) return toast.error("Écris ta question")
+		if (ops.length < 2) return toast.error("Il faut au moins 2 réponses")
+		if (isLoading) return
+		setIsLoading(true)
+		try {
+			const fd = new FormData()
+			fd.append("caption", caption)
+			fd.append("sondage", JSON.stringify({ question: question.trim(), options: ops }))
+			const r = await axios_instance.post("/posts/create", fd)
+			if (!r.data.success) throw new Error(r.data.message)
+			toast.success("Ton sondage est publié !")
+			remiseAZero(); setIsOpen(false); queryClient.invalidateQueries()
+		} catch (e: any) { toast.error(e?.message || "Le sondage n'est pas parti") }
+		setIsLoading(false)
+	}
 	const publier = async () => {
+		if (sondage) return publierSondage()
 		if (!fichier) return toast.error("Choisis d'abord une photo ou une vidéo")
 		if (isLoading) return
 		setIsLoading(true)
@@ -101,9 +123,29 @@ const CreatePostDialog = ({ compact = false }: { compact?: boolean }) => {
 			<DialogContent className="grid-cols-1 [&>*]:min-w-0 max-w-[calc(100%-1rem)] sm:max-w-lg max-h-[92dvh] overflow-y-auto p-4 sm:p-6">
 				<DialogHeader>
 					<DialogTitle>Nouvelle publication</DialogTitle>
-					<DialogDescription>Une photo, ou une petite vidéo qui deviendra un reel. Un filtre et une musique si tu veux.</DialogDescription>
+					<DialogDescription>Une photo, une petite vidéo qui deviendra un reel, ou un sondage pour demander l&apos;avis de la famille.</DialogDescription>
 				</DialogHeader>
 				<div className="space-y-4 min-w-0">
+					<div className="grid grid-cols-2 gap-2" role="tablist">
+						<button type="button" role="tab" aria-selected={!sondage} onClick={() => setSondage(false)} className={`min-h-12 rounded-xl font-bold cursor-pointer ${!sondage ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700"}`}>📷 Photo ou vidéo</button>
+						<button type="button" role="tab" aria-selected={sondage} onClick={() => setSondage(true)} className={`min-h-12 rounded-xl font-bold cursor-pointer ${sondage ? "bg-gray-900 text-white" : "bg-gray-100 text-gray-700"}`}>📊 Sondage</button>
+					</div>
+					{sondage ? (
+						<div className="space-y-2">
+							<Label htmlFor="question">Ta question</Label>
+							<input id="question" value={question} maxLength={150} onChange={(e) => setQuestion(e.target.value)} placeholder="Ex. : Quel cheval je monte samedi ?"
+								className="w-full min-h-12 rounded-xl border border-gray-300 px-3 text-base outline-none focus:border-gray-500" />
+							{options.map((o, k) => (
+								<div key={k} className="flex gap-2">
+									<input value={o} maxLength={60} aria-label={`Réponse ${k + 1}`} placeholder={`Réponse ${k + 1}`}
+										onChange={(e) => setOptions(options.map((x, i) => (i === k ? e.target.value : x)))}
+										className="flex-1 min-h-12 rounded-xl border border-gray-300 px-3 text-base outline-none focus:border-gray-500" />
+									{options.length > 2 && <button type="button" aria-label="Enlever cette réponse" onClick={() => setOptions(options.filter((_, i) => i !== k))} className="w-12 min-h-12 rounded-xl bg-gray-100 cursor-pointer">✕</button>}
+								</div>
+							))}
+							{options.length < 4 && <button type="button" onClick={() => setOptions([...options, ""])} className="min-h-11 px-3 rounded-xl bg-gray-100 font-semibold cursor-pointer">＋ Ajouter une réponse</button>}
+						</div>
+					) : (<>
 					<label className="flex min-h-12 cursor-pointer items-center justify-center rounded-xl border-2 border-dashed border-gray-300 px-4 py-3 text-center font-semibold text-gray-700 hover:bg-gray-50">
 						📷 {fichier ? "Changer de photo ou de vidéo" : "Choisir une photo ou une vidéo"}
 						<input type="file" accept="image/*,video/mp4,video/quicktime,video/webm" onChange={choisir} className="sr-only" />
@@ -123,6 +165,7 @@ const CreatePostDialog = ({ compact = false }: { compact?: boolean }) => {
 							<ChoixEffets preview={preview} estVideo={estVideo} valeur={effets} change={setEffets} ouvert={isOpen} />
 						</>
 					)}
+					</>)}
 
 					<div>
 						<Label htmlFor="legende">Légende</Label>
@@ -130,7 +173,7 @@ const CreatePostDialog = ({ compact = false }: { compact?: boolean }) => {
 							onChange={(e) => setCaption(e.target.value)}
 							className="mt-1 w-full min-h-20 rounded-xl border border-gray-300 p-3 text-base outline-none focus:border-gray-500" />
 					</div>
-					<Button onClick={publier} disabled={isLoading || !fichier} className="w-full min-h-12 cursor-pointer text-base">
+					<Button onClick={publier} disabled={isLoading || (!sondage && !fichier)} className="w-full min-h-12 cursor-pointer text-base">
 						{isLoading ? "Publication…" : "Publier"}
 					</Button>
 				</div>

@@ -77,6 +77,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;paddin
 .mfloor{position:absolute;left:0;top:520px;width:1280px;height:200px;overflow:hidden;perspective:320px;perspective-origin:50% -80px}
 .mfloor>div{position:absolute;left:-70%;width:240%;top:0;height:600px;transform-origin:50% 0;transform:rotateX(52deg)}
 .porte{position:absolute;top:400px;width:78px;height:140px;z-index:9000;display:grid;place-items:center;align-content:center;gap:2px;background:#ffffffd9;border:4px solid var(--blue);font-size:38px;line-height:1;color:var(--blue);pointer-events:auto}
+.porte.esc{left:50%;top:0;transform:translateX(-50%);width:auto;height:auto;padding:6px 22px 10px;grid-auto-flow:column;gap:10px;border-radius:0 0 34px 34px;border-top:0}.porte.esc span{font-size:22px;font-weight:900}.porte.esc:active{transform:translateX(-50%)}
 .porte.g{left:0;border-radius:0 40px 40px 0;border-left:0}.porte.d{right:0;border-radius:40px 0 0 40px;border-right:0}.porte b{font-size:24px}.porte:active{background:var(--sun)}
 .e.f .dimg{width:100%;height:100%;display:block;pointer-events:none;filter:drop-shadow(0 7px 5px #0003)}
 .e.f .dimg.peint{filter:none;mix-blend-mode:multiply;opacity:.93}   /* les arabesques et graffitis prennent le grain du mur */
@@ -682,7 +683,7 @@ const MAP = [['dar', 31, 30, 'Dar Yasmine', '🏠', 1], ['cafe', 47, 46, 'Le caf
 /* =====================================================================
    DÉCOUVERTES : la « progression » du monde libre. Rien n'est obligatoire : on les trouve en jouant.
    ===================================================================== */
-const DISC = [['the', '🫖', 'Servir le thé'], ['boire', '🥤', 'Boire un verre'], ['manger', '😋', 'Bon appétit'], ['piment', '🌶️', 'Ça pique !'], ['couscous', '🍲', 'Cuire le couscous'], ['frigo', '🧊', 'Ouvrir le frigo'],
+const DISC = [['etage', '🪜', 'Monter à l’étage'], ['the', '🫖', 'Servir le thé'], ['boire', '🥤', 'Boire un verre'], ['manger', '😋', 'Bon appétit'], ['piment', '🌶️', 'Ça pique !'], ['couscous', '🍲', 'Cuire le couscous'], ['frigo', '🧊', 'Ouvrir le frigo'],
   ['dodo', '😴', 'Au lit'], ['bain', '🛁', 'Prendre un bain'], ['jasmin', '🌼', 'Faire fleurir le jasmin'], ['machmoum', '💐', 'Porter un machmoum'], ['citron', '🍋', 'Cueillir un citron'],
   ['fontaine', '⛲', 'La fontaine'], ['radio', '🎶', 'Mettre la musique'], ['darbouka', '🥁', 'Jouer de la darbouka'], ['chat', '🐈', 'Caresser le chat'], ['oiseau', '🐤', 'Faire chanter le canari'],
   ['trad', '✨', 'Tenue de fête'], ['chechia', '🧢', 'Porter la chéchia'], ['lampe', '💡', 'Allumer la lumière'], ['veillee', '🛋️', 'La veillée au salon'], ['super', '🦸', 'Super-héros'], ['astro', '🚀', 'Astronaute'], ['pyjama', '🌙', 'En pyjama'], ['tablier', '🧑‍🎓', "En tablier d'école"], ['plagiste', '🩴', 'En tenue de plage'],
@@ -1044,7 +1045,7 @@ function go(pid){
     stage.innerHTML = `<div id="map">${mapSVG()}<img class="reel" src="${V.img}" alt="" draggable="false" onerror="this.remove()">${LM.map(m => `<button class="pl${m[5] ? '' : ' soon'}" data-p="${m[0]}" style="left:${m[1]}%;top:${m[2]}%"><span style="font-size:64px;line-height:1">${m[4]}</span><span class="sign">${m[3]}${m[5] ? '' : ' 🚧'}</span></button>`).join('')}</div>`;
     $('title').innerHTML = V.t; bar(); panX = 0; fit(); if(player) say(V.dit); return; }
   unselect(); closeBubble(); if(isRoom(pid)) seedRoom(pid);
-  voix('lieu-' + pid) || say(PLACES[pid].n + ', ' + PLACES[pid].sub); place = pid; if(!isRoom(pid)) S.ville = PLACES[pid].ville || ''; ambiance(isRoom(pid) ? 'dar' : pid); S.seen[pid] = 1; if(['e', 's', 'a'].every(h => Object.keys(S.seen).some(k => k.startsWith(h + '-')))) found('maisons'); if(Object.keys(PLACES).filter(k => !isRoom(k)).every(k => S.seen[k])) setTimeout(() => found('voyage'), 800); $('title').innerHTML = `${PLACES[pid].n}<small>${PLACES[pid].sub}</small>`; render(); save(); check();
+  voix('lieu-' + pid) || say(PLACES[pid].n + ', ' + PLACES[pid].sub); place = pid; if(etageDe(pid)) found('etage'); if(!isRoom(pid)) S.ville = PLACES[pid].ville || ''; ambiance(isRoom(pid) ? 'dar' : pid); S.seen[pid] = 1; if(['e', 's', 'a'].every(h => Object.keys(S.seen).some(k => k.startsWith(h + '-')))) found('maisons'); if(Object.keys(PLACES).filter(k => !isRoom(k)).every(k => S.seen[k])) setTimeout(() => found('voyage'), 800); $('title').innerHTML = `${PLACES[pid].n}<small>${PLACES[pid].sub}</small>`; render(); save(); check();
 }
 stage.addEventListener('click', e => { const pr = e.target.closest('.porte'); if(pr){ sfx.open(); go(pr.dataset.go); return; } const b = e.target.closest('.pl'); if(!b) return; sfx.tap();
   if(b.dataset.p.startsWith('ville:')){ const v = b.dataset.p.slice(6); S.ville = v === 'k' || v === 's' ? v : ''; if(!bruit('louage', .7)) sfx.hop(); if(v === 'k') found('kairouan'); if(v === 's') found('sousse'); toast(v === 'k' ? '🚐 En route pour Kairouan dans le louage !' : v === 's' ? '🚐 En route pour Sousse et Port El Kantaoui !' : '🚐 Retour à la Houma !'); save(); setTimeout(() => go('map'), 400); return; } if(PLACES[b.dataset.p]) go(b.dataset.p); else toast('Ce lieu est encore en travaux 🚧 Il arrive bientôt !'); });
@@ -1054,7 +1055,8 @@ $('bDeco').onclick = () => { sfx.tap(); catalogue(); };
 $('bMur').onclick = () => { sfx.tap(); mursSols(); };
 $('bPeint').onclick = () => { sfx.tap(); modePeinture(!peinture); };
 $('bRooms').onclick = () => { sfx.tap(); const H = (roomOf(place) || ALLROOMS[0])[4];
-  panel(`<h2>${H[2]} ${H[1]}</h2><p>Où veux-tu aller ?</p><div class="grid">${H[3].map(r => `<button class="dk" data-go="${r[0]}"><b>${r[2]}</b>${r[1]}</button>`).join('')}</div><p><b>Les autres maisons</b></p><div class="grid">${HOUSES.filter(h => h !== H).map(h => `<button class="dk" data-go="${h[3][0][0]}"><b>${h[2]}</b>${h[1]}</button>`).join('')}</div><button class="pill ghost" id="rMap">🗺️ La carte du quartier</button><button class="pill ghost" data-close>Rester ici</button>`);
+  const btn = r => `<button class="dk" data-go="${r[0]}"><b>${r[2]}</b>${r[1]}</button>`;
+  panel(`<h2>${H[2]} ${H[1]}</h2><p>Où veux-tu aller ?</p>${aEtages(H) ? [0, 1].map(e => `<p><b>${e ? '🪜 ' : ''}${NOM_ETAGE[e]}</b></p><div class="grid">${H[3].filter(r => (r[4] || 0) === e).map(btn).join('')}</div>`).join('') : `<div class="grid">${H[3].map(btn).join('')}</div>`}<p><b>Les autres maisons</b></p><div class="grid">${HOUSES.filter(h => h !== H).map(h => `<button class="dk" data-go="${h[3][0][0]}"><b>${h[2]}</b>${h[1]}</button>`).join('')}</div><button class="pill ghost" id="rMap">🗺️ La carte du quartier</button><button class="pill ghost" data-close>Rester ici</button>`);
   $('rMap').onclick = () => { closePanel(); go('map'); }; $('panel').querySelectorAll('.grid').forEach(g => g.onclick = e => { const b = e.target.closest('[data-go]'); if(b){ closePanel(); go(b.dataset.go); } }); };
 $('bSnd').onclick = () => { muted = !muted; if(muted){ hush(); ambiance(null); } else if(place) ambiance(place); store.set('houma-muet', muted); $('bSnd').textContent = muted ? '🔇' : '🔊'; if(!muted) sfx.tap(); };
 $('bSnd').textContent = muted ? '🔇' : '🔊';
@@ -1312,6 +1314,11 @@ const KAT_L = [
  ['aquarium_mer', 'l’aquarium de la mer', 'souk', 130, 'sol'],
  ['ancre_murale', 'l’ancre', 'souk', 120, 'mur'],
  ['hublot', 'le hublot miroir', 'souk', 90, 'mur'],
+ // 18/12 : la maison à étage (docs/maison/etage_1218.py)
+ ['escalier', 'l’escalier', 'etage', 340, 'sol'], ['escalier_colimacon', 'l’escalier en colimaçon', 'etage', 340, 'sol'], ['rambarde', 'la rambarde', 'etage', 110, 'sol'],
+ ['table_salle_manger', 'la grande table', 'etage', 140, 'sol'], ['vaisselier', 'le vaisselier', 'etage', 270, 'sol'], ['console_entree', 'la console de l’entrée', 'etage', 220, 'sol'],
+ ['porte_manteau', 'le porte-manteau', 'etage', 210, 'sol'], ['bureau_ordi', 'le bureau de l’ordinateur', 'etage', 200, 'sol'], ['etendoir', 'l’étendoir à linge', 'etage', 170, 'sol'],
+ ['lustre_cristal', 'le lustre en cristal', 'etage', 170, 'plafond'], ['pot_bougainvillier', 'le bougainvillier en pot', 'etage', 230, 'sol'],
  // 10/12 : décors, meubles et Noël (docs/maison/nouveaux_1210.py)
  ['sapin_blanc', 'le sapin blanc', 'noel', 300, 'sol'],
  ['sapin_petit', 'le petit sapin', 'noel', 110, 'sol'],
@@ -1417,6 +1424,8 @@ Object.assign(MB, { cheminee_noel:{ act:'feu', glow:[.5, .72, 1.1] }, traineau:{
 // 11/12 : la mer (Port El Kantaoui)
 Object.assign(MB, { transat_raye:{ bed:[[.5, .45]] }, lit_bateau:{ seats:[[.35, .55], [.65, .55]] }, coussins_marins:{ seats:[[.3, .4], [.7, .4]] }, phare_lampe:{ act:'lumiere', glow:[.5, .15, 1] },
   aquarium_mer:{ act:'bulles' }, maquette_bateau:{ act:'calin' }, coffre_pirate:{ act:'gateau' }, coquillages_bocal:{ act:'musique' } });
+// 18/12 : la maison à étage
+Object.assign(MB, { table_salle_manger:{ surf:[.08, .92, .32] }, console_entree:{ surf:[.1, .9, .45] }, lustre_cristal:{ act:'lumiere', glow:[.5, .6, 1.3] }, bureau_ordi:{ surf:[.05, .6, .38] } });
 // la ferme : ce que donne chaque animal nourri (s'il n'est pas déjà dans MB)
 Object.assign(MB.poules, { ferme:'oeuf' }); Object.assign(MB.mouton, { ferme:'laine' }); Object.assign(MB.ane, { ferme:'' }); Object.assign(MB.cheval, { ferme:'' }); Object.assign(MB.chameau, { ferme:'' }); Object.assign(MB.lapin = MB.lapin || {}, { ferme:'' });
 const ROOMS = [['m-salon', 'Le salon', '🛋️'], ['m-cuisine', 'La cuisine', '🍳'], ['m-chambre', 'La chambre', '🛏️'], ['m-bain', 'La salle de bain', '🛁'], ['m-jardin', 'Le jardin', '🌳']];
@@ -1429,9 +1438,16 @@ const HOUSES = [['m', 'Ma maison', '🏡', ROOMS],
   ['f', 'La ferme', '🐄', [['f-enclos', "L'enclos des moutons", '🐑', 1], ['f-poulailler', 'Le poulailler', '🐔', 1], ['f-etable', "L'étable", '🐄', 1]]],
   // 11/12 : les maisons à décorer de Port El Kantaoui
   ['o', 'Dar El Bahr', '🐚', [['o-salon', 'Le salon de la mer', '🛋️'], ['o-chambre', 'La chambre bateau', '🛏️'], ['o-terrasse', 'La terrasse sur la marina', '🌅', 1]]],
-  ['v', 'La villa aux bougainvilliers', '🌺', [['v-salon', 'Le salon de la villa', '🛋️'], ['v-cuisine', 'La cuisine', '🍳'], ['v-jardin', 'Le jardin et la piscine', '🏊', 1]]]];
-const PHOTOS = { 'f-enclos':1, 'f-poulailler':1, 'f-etable':1, 'e-patio':1, 's-terrasse':1, 'a-jardin':1, 'o-terrasse':1, 'v-jardin':1 };
-const ALLROOMS = HOUSES.flatMap(h => h[3].map(r => [r[0], r[1], r[2], r[3] || 0, h]));
+  ['v', 'La villa aux bougainvilliers', '🌺', [['v-salon', 'Le salon de la villa', '🛋️'], ['v-cuisine', 'La cuisine', '🍳'], ['v-jardin', 'Le jardin et la piscine', '🏊', 1]]],
+  // 18/12 (demande du papa) : Dar El Kbira, la grande maison à étage : 4 pièces en bas, 6 en haut ; le 5e champ = l'étage (0 en bas, 1 en haut)
+  ['g', 'Dar El Kbira', '🏘️', [['g-entree', "L'entrée", '🚪', 0, 0], ['g-salon', 'Le grand salon', '🛋️', 0, 0], ['g-salle', 'La salle à manger', '🍽️', 0, 0], ['g-cuisine', 'La cuisine', '🍳', 0, 0],
+    ['g-palier', 'Le palier', '🪜', 0, 1], ['g-parents', 'La chambre des parents', '🛏️', 0, 1], ['g-enfants', 'La chambre des enfants', '🧸', 0, 1], ['g-bain', 'La salle de bain', '🛁', 0, 1], ['g-bureau', 'Le bureau', '💻', 0, 1], ['g-toit', 'La terrasse du toit', '☀️', 1, 1]]]];
+const PHOTOS = { 'g-toit':1, 'f-enclos':1, 'f-poulailler':1, 'f-etable':1, 'e-patio':1, 's-terrasse':1, 'a-jardin':1, 'o-terrasse':1, 'v-jardin':1 };
+const ALLROOMS = HOUSES.flatMap(h => h[3].map(r => [r[0], r[1], r[2], r[3] || 0, h, r[4] || 0]));
+// 18/12 : les étages (une maison dont une pièce a l'étage 1) ; les portes ◀ ▶ restent au même étage, l'escalier change d'étage
+const aEtages = H => H[3].some(r => r[4]);
+const etageDe = pid => (roomOf(pid) || [])[5] || 0;
+const NOM_ETAGE = ['En bas (rez-de-chaussée)', 'À l’étage'];
 const roomOf = pid => ALLROOMS.find(r => r[0] === pid);
 const roomsOf = pid => { const r = roomOf(pid); return r ? r[4][3] : ROOMS; };
 const dehors = pid => pid === 'm-jardin' || !!(roomOf(pid) || [])[3];
@@ -1467,23 +1483,34 @@ const ROOM0 = { 'm-salon':{ m:'m_chaux', s:'s_ciment', d:[['fenetre', 300, 330],
   'o-terrasse':{ m:'ciel', s:'s_terrasse', d:[['transat_raye', 360, 680], ['parasol_paille', 560, 660], ['planche_surf', 1100, 650], ['geraniums', 160, 690]] },
   'v-salon':{ m:'m_chaux', s:'s_tomettes', d:[['canape_angle', 520, 660], ['aquarium_mer', 980, 660], ['ancre_murale', 300, 290], ['lampe_arc', 1150, 640], ['tapis_rond', 520, 712]] },
   'v-cuisine':{ m:'m_zellige', s:'s_damier', d:[['frigo_retro', 220, 640], ['ilot_cuisine', 660, 670], ['etagere_epices', 980, 300]] },
-  'v-jardin':{ m:'ciel', s:'s_herbe', d:[['transat_raye', 300, 690], ['chateau_sable', 640, 700], ['palmier', 1100, 640], ['bouee_deco', 860, 700]] } };
+  'v-jardin':{ m:'ciel', s:'s_herbe', d:[['transat_raye', 300, 690], ['chateau_sable', 640, 700], ['palmier', 1100, 640], ['bouee_deco', 860, 700]] },
+  // 18/12 : Dar El Kbira (en bas : l'entrée, le salon, la salle à manger, la cuisine ; en haut : le palier, les chambres, la salle de bain, le bureau, le toit)
+  'g-entree':{ m:'m_zellige', s:'s_marbre', d:[['escalier', 1000, 690], ['console_entree', 520, 640], ['porte_manteau', 260, 650], ['pot_bougainvillier', 760, 680], ['tapis', 560, 712]] },
+  'g-salon':{ m:'m_chaux', s:'s_marbre', d:[['lustre_cristal', 640, 170], ['canape_rouge', 560, 660], ['table_basse', 580, 700], ['tele', 1040, 640], ['lampadaire', 220, 640], ['kilim', 600, 712]] },
+  'g-salle':{ m:'m_bois', s:'s_parquet', d:[['table_salle_manger', 600, 690], ['vaisselier', 1060, 650], ['fenetre', 260, 330], ['lustre_fer', 600, 180]] },
+  'g-cuisine':{ m:'m_zellige_vert', s:'s_damier', d:[['frigo', 200, 640], ['cuisiniere', 420, 640], ['evier', 640, 640], ['table_cuisine', 960, 690]] },
+  'g-palier':{ m:'m_chaux', s:'s_tomettes', d:[['escalier_colimacon', 260, 690], ['rambarde', 760, 690], ['moucharabieh', 760, 320], ['pot_bougainvillier', 1120, 680]] },
+  'g-parents':{ m:'m_rayures', s:'s_parquet', d:[['lit_double', 560, 680], ['table_chevet', 300, 690], ['table_chevet', 820, 690], ['fenetre', 1040, 330], ['lampadaire', 1120, 650]] },
+  'g-enfants':{ m:'m_etoiles', s:'s_moquette', d:[['lit_superpose', 360, 670], ['coffre_jouets', 760, 690], ['fenetre', 980, 330], ['tapis', 700, 712]] },
+  'g-bain':{ m:'m_zellige', s:'s_marbre', d:[['douche', 300, 680], ['lavabo', 700, 650], ['miroir', 700, 380], ['baignoire', 1030, 690]] },
+  'g-bureau':{ m:'m_bois', s:'s_parquet', d:[['bureau_ordi', 560, 680], ['bibliotheque', 1040, 650], ['fenetre', 260, 330], ['monstera', 160, 680]] },
+  'g-toit':{ m:'ciel', s:'s_terrasse', d:[['etendoir', 420, 690], ['geraniums', 160, 700], ['citronnier_pot', 1100, 670], ['jarre_geante', 860, 690]] } };
 const WALL_Y = 520, FLOOR_Y = [540, 714];   // le bas du mur ; la profondeur où l'on pose les meubles
 
 ALLROOMS.forEach(([pid, n, ic, , H]) => { PLACES[pid] = { n, sub:H[0] === 'm' ? 'ma maison' : H[1], ic, room:1, floors:[[40, 1240, 664], [40, 1240, 610], [40, 1240, 712]], items:[], start:{},
   get fixed(){ return decoList(pid); }, bg:() => roomBg(pid) }; });
-MAP.push(['m-salon', 92, 82, 'Ma maison', '🏡', 1], ['e-chambre', 10, 26, 'Dar Essil', '🐴', 1], ['s-chambre', 57, 26, 'Dar Salma', '🎨', 1], ['a-chambre', 71, 34, 'Dar Amine', '🚀', 1], ['f-enclos', 22, 70, 'La ferme', '🐄', 1]);
+MAP.push(['m-salon', 92, 82, 'Ma maison', '🏡', 1], ['e-chambre', 10, 26, 'Dar Essil', '🐴', 1], ['s-chambre', 57, 26, 'Dar Salma', '🎨', 1], ['a-chambre', 71, 34, 'Dar Amine', '🚀', 1], ['f-enclos', 22, 70, 'La ferme', '🐄', 1], ['g-entree', 40, 80, 'Dar El Kbira', '🏘️', 1]);
 
 const decoRoot = 'maison/';
 function texCss(v, sol){ if(!v || v === 'ciel') return ''; return v[0] === '#' ? `background:${v}` : `background:url(${decoRoot}tex/${v}.webp) 0 0/${sol ? 520 : 300}px ${sol ? 520 : 300}px`; }
 function roomBg(pid){
-  const RR = roomsOf(pid), M = S.mur[pid] || {}, i = RR.findIndex(r => r[0] === pid), prev = RR[(i + RR.length - 1) % RR.length], next = RR[(i + 1) % RR.length], jardin = dehors(pid);
+  const H0 = (roomOf(pid) || [])[4], et = etageDe(pid), RR = H0 && aEtages(H0) ? roomsOf(pid).filter(r => (r[4] || 0) === et) : roomsOf(pid), M = S.mur[pid] || {}, i = RR.findIndex(r => r[0] === pid), prev = RR[(i + RR.length - 1) % RR.length], next = RR[(i + 1) % RR.length], jardin = dehors(pid);
   const photo = PHOTOS[pid] && (M.m === 'ciel' || !M.m);   // 14/11 : le dehors des maisons des enfants et de la ferme en vraie photo (ComfyUI)
   const wall = photo ? `<div class="mwall" style="background:#bfe6ff url(houma/reel/${pid}.webp?v=1) center bottom/cover"></div>` : M.m === 'ciel' || (!M.m && jardin) ? `<div class="mwall ciel"><svg viewBox="0 0 1280 520" preserveAspectRatio="none"><circle cx="1120" cy="90" r="46" fill="#ffd84d"/><path d="M150 140q30-26 60 0 24-18 44 0zM640 90q34-30 68 0 26-20 50 0z" fill="#fff" opacity=".9"/><rect y="380" width="1280" height="140" fill="#fdfdf8"/><rect y="372" width="1280" height="14" fill="#1d6fb8"/>${[180, 520, 860, 1180].map(x => `<path d="M${x} 380v-150" stroke="#8a5a2b" stroke-width="10"/><circle cx="${x}" cy="215" r="42" fill="#2e9e4f"/><circle cx="${x + 30}" cy="236" r="30" fill="#3fb560"/>`).join('')}</svg></div>`
     : `<div class="mwall" style="${texCss(M.m || 'm_chaux')}"></div><div class="mshade"></div>`;
   const toile = `<canvas id="mpeint" width="1280" height="520"></canvas>`;
   return `<div class="bg room">${wall}${toile}<div class="mplinthe"${jardin ? ' style="display:none"' : ''}></div><div class="mfloor"><div style="${texCss(M.s || 's_parquet', 1)}"></div></div>
-    <button class="porte g" data-go="${prev[0]}" aria-label="Aller dans ${prev[1]}"><b>◀</b><span>${prev[2]}</span></button><button class="porte d" data-go="${next[0]}" aria-label="Aller dans ${next[1]}"><span>${next[2]}</span><b>▶</b></button></div>`;
+    <button class="porte g" data-go="${prev[0]}" aria-label="Aller dans ${prev[1]}"><b>◀</b><span>${prev[2]}</span></button><button class="porte d" data-go="${next[0]}" aria-label="Aller dans ${next[1]}"><span>${next[2]}</span><b>▶</b></button>${H0 && aEtages(H0) ? (() => { const autre = H0[3].find(r => (r[4] || 0) !== et); return `<button class="porte esc" data-go="${autre[0]}" aria-label="${et ? 'Descendre en bas' : 'Monter à l’étage'}"><b>${et ? '⬇️' : '⬆️'}</b><span>🪜 ${et ? 'En bas' : 'À l’étage'}</span></button>`; })() : ''}</div>`;
 }
 
 /* ---------- les meubles posés deviennent des FIXED ---------- */
@@ -1681,7 +1708,7 @@ function movePinch(){ const p = [...touches.values()]; if(!pinch || p.length < 2
 function endPinch(){ if(!pinch) return; const uid = pinch.uid; pinch = null; found('pincer'); save(); refreshDeco(uid); }
 
 /* ---------- le catalogue ---------- */
-const CATS = [['mer', '🐚 La mer'], ['salon', '🛋️ Salon'], ['cuisine', '🍳 Cuisine'], ['chambre', '🧸 Chambre'], ['bain', '🛁 Bain'], ['jardin', '🌳 Jardin'], ['mur', '🖼️ Murs'], ['peint', '🎨 Arabesques et graffitis'], ['tunisie', '🇹🇳 Tunisie'], ['enfants', '🧒 Essil, Salma, Amine'], ['ferme', '🐄 La ferme'], ['tapis', '🧶 Les tapis']];
+const CATS = [['etage', '🪜 L’étage'], ['mer', '🐚 La mer'], ['salon', '🛋️ Salon'], ['cuisine', '🍳 Cuisine'], ['chambre', '🧸 Chambre'], ['bain', '🛁 Bain'], ['jardin', '🌳 Jardin'], ['mur', '🖼️ Murs'], ['peint', '🎨 Arabesques et graffitis'], ['tunisie', '🇹🇳 Tunisie'], ['enfants', '🧒 Essil, Salma, Amine'], ['ferme', '🐄 La ferme'], ['tapis', '🧶 Les tapis']];
 let catOn = 'salon';
 function catalogue(cat){
   if(cat) catOn = cat; else { const r = (place || '').slice(2); catOn = place && place[0] === 'f' ? 'ferme' : place && 'esa'.includes(place[0]) && !dehors(place) ? 'enfants' : CATS.some(c => c[0] === r) ? r : catOn; }

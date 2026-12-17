@@ -1,5 +1,5 @@
 "use client"
-import { BASE, profil } from "@/lib/utils"
+import { BASE, profil, ilya } from "@/lib/utils"
 
 import { useEffect, useState } from "react"
 import Image from "next/image"
@@ -16,6 +16,7 @@ import {
 	useUserFollowers,
 	useUserFollowing,
 	usePostLikes,
+	usePostVues,
 } from "@/hooks/useUserLists"
 import { useFollowUser } from "@/hooks/useFollowUser"
 import { useUserStore } from "@/store/store"
@@ -25,7 +26,8 @@ import { useQueryClient } from "@tanstack/react-query"
 interface UsersListDialogProps {
 	children: React.ReactNode
 	username?: string
-	type: "followers" | "following" | "likes"
+	type: "followers" | "following" | "likes" | "vues" | "votes"
+	options?: string[]   // les réponses d'un sondage (liste « votes »)
 	title: string
 	postId?: string // Required for likes
 }
@@ -36,6 +38,7 @@ const UsersListDialog = ({
 	type,
 	title,
 	postId,
+	options,
 }: UsersListDialogProps) => {
 	const [open, setOpen] = useState(false)
 	const currentUsername = useUserStore((state) => state.username)
@@ -50,6 +53,8 @@ const UsersListDialog = ({
 		type === "following" && open
 	)
 	const likesQuery = usePostLikes(postId, type === "likes" && open)
+	const vuesQuery = usePostVues(postId, type === "vues" && open, "vues")
+	const votesQuery = usePostVues(postId, type === "votes" && open, "votes")
 	const queryClient = useQueryClient()
 
 	let users: User[] = []
@@ -72,6 +77,10 @@ const UsersListDialog = ({
 			case "likes":
 				queryClient.invalidateQueries({ queryKey: ["post-likes", postId] })
 				break
+			case "vues":
+			case "votes":
+				queryClient.invalidateQueries({ queryKey: ["post-" + type, postId] })
+				break
 		}
 	}, [open, type, username, postId, queryClient])
 
@@ -91,6 +100,14 @@ const UsersListDialog = ({
 			isLoading = likesQuery.isLoading
 			error = likesQuery.error
 			break
+		case "vues":
+		case "votes": {
+			const q = type === "vues" ? vuesQuery : votesQuery
+			users = q.data || []
+			isLoading = q.isLoading
+			error = q.error
+			break
+		}
 	}
 
 	return (
@@ -126,6 +143,7 @@ const UsersListDialog = ({
 									key={user._id}
 									user={user}
 									currentUsername={currentUsername}
+									detail={type === "votes" && options && typeof (user as any).choix === "number" ? `a voté « ${options[(user as any).choix] ?? "?"} »` : type === "vues" && (user as any).quand ? "a vu " + ilya((user as any).quand) : undefined}
 								/>
 							))}
 						</div>
@@ -143,9 +161,10 @@ const UsersListDialog = ({
 interface UserItemProps {
 	user: User
 	currentUsername: string | null
+	detail?: string
 }
 
-const UserItem = ({ user, currentUsername }: UserItemProps) => {
+const UserItem = ({ user, currentUsername, detail }: UserItemProps) => {
 	const isOwnProfile = user.username === currentUsername
 
 	const {
@@ -185,6 +204,7 @@ const UserItem = ({ user, currentUsername }: UserItemProps) => {
 					)}
 				</div>
 				{user.name && <p className="text-gray-500 text-xs truncate">{user.name}</p>}
+				{detail && <p className="text-[#0f766e] text-xs font-semibold truncate">{detail}</p>}
 			</div>
 
 			{!isOwnProfile && (

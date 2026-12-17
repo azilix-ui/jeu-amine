@@ -15,4 +15,5 @@ export type Comment = {
 		emailVerified: boolean
 	}[]
 	createdAt: string
+	parent?: string | null   // 18/12 : une réponse à ce commentaire
 }

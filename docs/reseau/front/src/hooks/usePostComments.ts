@@ -28,9 +28,10 @@ export const usePostComments = (postId: string, opts: { initial?: any[]; actif?:
 	})
 
 	const addCommentMutation = useMutation({
-		mutationFn: async (commentText: string) => {
+		mutationFn: async ({ commentText, parent }: { commentText: string; parent?: string | null }) => {
 			const response = await axios_instance.post(`/comments/create/${postId}`, {
 				text: commentText,
+				parent: parent || undefined,
 			})
 			if (!response.data.success) {
 				throw new Error(response.data.message || "Le commentaire n'est pas parti")
@@ -43,14 +44,14 @@ export const usePostComments = (postId: string, opts: { initial?: any[]; actif?:
 		},
 	})
 
-	const addComment = (commentText: string) => {
+	const addComment = (commentText: string, parent?: string | null) => {
 		toast.promise(
 			async () => {
-				await addCommentMutation.mutateAsync(commentText)
+				await addCommentMutation.mutateAsync({ commentText, parent })
 			},
 			{
 				loading: "Envoi…",
-				success: "Commentaire publié",
+				success: parent ? "Réponse publiée" : "Commentaire publié",
 				error: "Le commentaire n'est pas parti",
 			}
 		)

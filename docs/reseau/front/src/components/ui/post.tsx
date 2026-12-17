@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useRef, useState } from "react"
 import Link from "next/link"
 import Media from "@/components/ui/media"
 import { profil, ilya } from "@/lib/utils"
@@ -16,10 +16,15 @@ import UsersListDialog from "@/components/ui/users-list-dialog"
 import { type Post } from "@/types/post"
 import { usePostComments } from "@/hooks/usePostComments"
 import { usePostLikes } from "@/hooks/usePostLikes"
+import { useVue } from "@/hooks/useVue"
+import Sondage from "@/components/ui/sondage"
+import VuPar from "@/components/ui/vu-par"
 
 const Post = ({ postData }: { postData: Post }) => {
 	const [showHeartAnimation, setShowHeartAnimation] = useState(false)
 	const [supprime, setSupprime] = useState(false)
+	const boite = useRef<HTMLElement | null>(null)
+	useVue(postData._id, boite, !postData.estMoi)
 
 	const { comments, addComment } = usePostComments(postData._id, { initial: postData.comments })
 
@@ -46,7 +51,7 @@ const Post = ({ postData }: { postData: Post }) => {
 	if (!postData || supprime) return null
 
 	return (
-		<article className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm max-w-[470px] mx-auto">
+		<article ref={boite} className="bg-white border border-gray-200 rounded-2xl overflow-hidden shadow-sm max-w-[470px] mx-auto">
 			{/* Post Header */}
 			<div className="px-3 py-2">
 				<PostHeader
@@ -61,10 +66,10 @@ const Post = ({ postData }: { postData: Post }) => {
 
 			{/* Post Image */}
 			<div
-				className={`relative ${postData.video ? "aspect-[4/5]" : "aspect-square"} cursor-pointer bg-gray-100`}
+				className={`relative ${postData.video ? "aspect-[4/5]" : postData.sondage ? "min-h-[320px]" : "aspect-square"} cursor-pointer bg-gray-100`}
 				onDoubleClick={handleDoubleClick}
 			>
-				<Media image={postData.image} video={postData.video} musique={postData.musique} filtre={postData.filtre} alt={`Publication de ${postData.author.username}`} />
+				{postData.sondage ? <Sondage postId={postData._id} sondage={postData.sondage} /> : <Media image={postData.image} video={postData.video} musique={postData.musique} filtre={postData.filtre} alt={`Publication de ${postData.author.username}`} />}
 
 				{/* Heart Pop Animation */}
 				<AnimatePresence>
@@ -105,9 +110,10 @@ const Post = ({ postData }: { postData: Post }) => {
 				<div>
 					<UsersListDialog postId={postData._id} type="likes" title="J'aime">
 						<div className="text-sm font-semibold text-gray-900 cursor-pointer hover:text-gray-700 transition-colors">
-							{likesCount} {likesCount > 1 ? "j'aime" : "j'aime"}
+							❤️ {likesCount} j'aime{postData.commentsCount ? ` · 💬 ${comments.length || postData.commentsCount} commentaire${(comments.length || postData.commentsCount) > 1 ? "s" : ""}` : ""}
 						</div>
 					</UsersListDialog>
+					<VuPar postId={postData._id} vues={postData.vues} />
 
 					<div className="mt-2">
 						<Link href={profil(postData.author.username)} className="text-sm font-bold text-gray-900 mr-2">

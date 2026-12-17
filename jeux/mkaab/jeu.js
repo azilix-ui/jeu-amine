@@ -51,6 +51,7 @@ function menu(){
   const M = [
     { k:'petits', i:'🐣', t:'Les petits', s:petit() ? 'Pour toi, Amine : défais 1, 2, 3 coups !' : 'Défaire 1, 2, 3… coups (pour Amine)', x:sv ? `Niveau ${Math.min(PETITS.length, sv.petits + 1)} / ${PETITS.length}` : '' },
     { k:'decouvre', i:'🔍', t:'Découvrir le cube', s:'Commence ici : les faces, les centres, les arêtes, les coins, la marguerite', x:sv && sv.decouvre ? '✔ vu' : '' },
+    { k:'video', i:'📺', t:'La vidéo du tuto', s:'Le tuto vidéo de MB Cubing : la méthode simple pour débutants, en français' },
     { k:'film', i:'🎬', t:'Le film', s:'Regarde un cube résolu pas à pas, avec les explications', x:sv && sv.film ? '✔ vu' : '' },
     { k:'lecon', i:'🎓', t:'L\'école du cube', s:'La méthode débutant, leçon par leçon', x:sv ? `${Object.keys(sv.lecons).length} / 8 leçons` : '' },
     { k:'defi', i:'🏆', t:'Le grand défi', s:'Un cube tout mélangé : le guide suit chaque étape', x:sv && sv.defi.fait ? `Réussi ${sv.defi.fait} fois` : '' },
@@ -60,9 +61,18 @@ function menu(){
   $('lecons').innerHTML = `<button class="lecon" data-m="decouvre"><span class="n" style="background:#e3262f">0</span><span><b>🔍 Découvrir le cube</b><small>${sv && sv.decouvre ? '✔ vu' : 'commence ici !'}</small></span></button>` + ETAPES.map((E, i) => { const o = ouverte(i); return `<button class="lecon${o ? '' : ' ferme'}" data-l="${i}"><span class="n">${i + 1}</span><span><b>${E.e} ${E.t}</b><small>${sv && sv.lecons[i] ? STARS(sv.lecons[i]) : o ? 'à faire' : '🔒'}</small></span></button>`; }).join('');
 }
 $('modes').onclick = e => { const b = e.target.closest('[data-m]'); if(!b) return; if(!joueur){ choisir(); return; } const m = b.dataset.m;
+  if(m === 'video'){ video(); return; }
   if(m === 'lecon'){ if(!sv.decouvre){ lance('decouvre'); return; } let i = 0; while(i < 7 && sv.lecons[i]) i++; lance('lecon', i); } else lance(m, m === 'petits' ? Math.min(PETITS.length - 1, sv.petits) : 0); };
 $('lecons').onclick = e => { const d = e.target.closest('[data-m]'); if(d){ if(!joueur){ choisir(); return; } lance('decouvre'); return; } const b = e.target.closest('[data-l]'); if(!b) return; if(!joueur){ choisir(); return; } const i = +b.dataset.l; if(!ouverte(i)){ bulle('🔒 Finis d\'abord la leçon ' + i); return; } lance('lecon', i); };
 $('who').onclick = () => choisir();
+/* 18/12 : la vidéo YouTube choisie par le papa (MB Cubing, « méthode simple pour débutants »), lue dans le site (youtube-nocookie, sans pub ciblée) */
+const VIDEO = { id:'qiat-vhO-WI', debut:155 };
+function video(depuis = VIDEO.debut){
+  modal(`<h2>📺 Le tuto vidéo</h2><div style="position:relative;width:100%;aspect-ratio:16/9;border-radius:16px;overflow:hidden;background:#000"><iframe id="ytb" src="https://www.youtube-nocookie.com/embed/${VIDEO.id}?start=${depuis}&rel=0&playsinline=1&modestbranding=1" title="Le tuto vidéo du cube" style="position:absolute;inset:0;width:100%;height:100%;border:0" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>
+    <p style="font-size:15px">La vidéo de MB Cubing explique la même méthode que nos leçons. Mets pause et essaie sur ton cube !</p><div class="rang"><button class="pill" id="vDebut">⏮ Depuis le tout début</button><button class="pill go" id="vFerme">✔ Fermer</button></div>`);
+  $('modal').querySelector('.boite').style.maxWidth = '900px';
+}
+$('modal').addEventListener('click', e => { if(e.target.id === 'vDebut') video(0); else if(e.target.id === 'vFerme'){ $('modalC').innerHTML = ''; ferme(); $('modal').querySelector('.boite').style.maxWidth = ''; } });
 $('voixB').onclick = () => { voixOn = !voixOn; store.set('mkaab-voix', voixOn); $('voixB').textContent = voixOn ? '🔊' : '🔇'; };
 
 /* ---------- la scène 3D ---------- */
@@ -453,3 +463,4 @@ requestAnimationFrame(boucle);
 { const i = new Image(); i.onload = () => document.body.classList.add('fond'); i.src = IMG + 'fond.webp'; }
 place();
 (async () => { const n = window.Famille ? Famille.player() : null; if(n) await setJoueur(n); else menu(); })();
+$('bVideo').onclick = () => { if(G.mode === 'film'){ G.pause = true; try{ speechSynthesis.cancel(); }catch(e){} } video(); };
