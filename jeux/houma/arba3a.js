@@ -149,5 +149,19 @@ function maj(L){
     if(P && P.id === p.id && !P.seul && $('a4').classList.contains('on')){ const avant = P.grille; P = p; affiche(avant); }
   });
 }
-window.HLJ = { maj, invite, seul, get P(){ return P; } };
+// 19/12 : un bouton 🎲 bien visible dans la barre du haut (avant, Arba3a était seulement au bas du panneau 👫)
+function menu(){
+  const ici = window.HL ? (HL.enLigne || []).filter(p => p.nom !== moi()) : [];
+  panel(`<h2>🎲 Arba3a أربعة</h2><p>Aligne <b>4 jetons</b> de ta couleur : en ligne, en colonne ou en diagonale !</p>
+    <button class="pill" id="a4Seul" style="background:#e3262f;color:#fff">🤖 Jouer contre la machine</button>
+    <p style="margin-top:14px"><b>👫 Jouer avec un ami qui est là :</b></p>
+    ${ici.length ? ici.map(p => `<button class="pill" data-a4="${esc(p.nom)}" style="display:inline-flex;align-items:center;gap:8px"><img src="${HL.tete(p.nom)}" alt="" style="width:36px;height:36px;border-radius:50%;object-fit:cover">${esc(p.nom)}</button>`).join(' ') : '<p>Personne n’est dans la houma en ce moment. Joue contre la machine, ou demande à quelqu’un de venir !</p>'}
+    <br><button class="pill ghost" data-close>Fermer</button>`);
+  $('a4Seul').onclick = () => seul();
+  document.querySelectorAll('#panel [data-a4]').forEach(b => b.onclick = () => invite(b.dataset.a4));
+  parle('Arba3a ! Aligne 4 jetons. Joue contre la machine, ou avec un ami.');
+}
+const barre = document.getElementById('bAmis') || document.getElementById('bDisc');
+if(barre){ barre.insertAdjacentHTML('beforebegin', '<button class="tb" id="bA4" aria-label="Arba3a : aligner 4 jetons">🎲</button>'); document.getElementById('bA4').onclick = () => { try{ if(window.sfx) sfx.tap(); }catch(e){} menu(); }; }
+window.HLJ = { maj, invite, seul, menu, get P(){ return P; } };
 })();
