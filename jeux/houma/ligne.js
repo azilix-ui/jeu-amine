@@ -12,7 +12,7 @@ const MAISON = { essil:'e-chambre', salma:'s-chambre', amine:'a-chambre' };
 const EMOJIS = ['😀', '😂', '😍', '❤️', '👍', '👏', '🎉', '🐑', '🐔', '🥚', '🏠', '🚀'];
 const PHRASES = ['Coucou !', 'Viens chez moi !', 'On échange ?', 'Bravo !', 'Trop beau !', 'Merci !', 'Je mange, à tout à l’heure !', 'Bonne nuit !'];
 const PANIER_N = { oeuf:'un œuf', lait:'du lait', laine:'de la laine' };
-const HL = window.HL = { visite:null, msgs:[], enLigne:[], trocs:[], dernier:0, pret:false, rec:null, rentre, aller:visite };
+const HL = window.HL = { visite:null, msgs:[], enLigne:[], trocs:[], dernier:0, pret:false, rec:null, rentre, aller:visite, api:(f) => api(f), note:(...a) => note(...a), tete:n => tete(n), moi:() => moi() };
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : '';
 const moi = () => cap(player || '');
 const client = (() => { let c = store.get('houma-client', ''); if(!/^[0-9a-z]{8,40}$/.test(c)){ c = Math.random().toString(36).slice(2) + Date.now().toString(36); store.set('houma-client', c); } return c; })();
@@ -84,6 +84,7 @@ async function salut(){
     const nouveaux = (r.msgs || []).filter(m => m.id > HL.dernier);
     if(nouveaux.length){ HL.msgs = HL.msgs.concat(nouveaux).slice(-120); HL.dernier = Math.max(HL.dernier, ...nouveaux.map(m => m.id)); if(HL.pret) nouveaux.filter(m => m.nom !== moi()).forEach(annonce); }
     HL.trocs = r.trocs || []; trocs();
+    if(window.HLJ) HLJ.maj(r.parties || []);   // 19/12 : les invitations à Arba3a
     HL.pret = true; if($('hlMsgs')) listeMsgs(); else badges();
   }catch(e){}
   enCours = false;
@@ -138,13 +139,16 @@ function amis(){
   const T = HL.trocs.filter(t => ['offre', 'contre'].includes(t.statut));
   const montre = place && isRoom(place) && !HL.visite;
   panel(`<h2>👫 La houma en ligne</h2><p>Va chez tes amis, montre-leur ta maison et échangez des objets.</p>
-    ${noms.map(n => `<div class="hlami"><img src="${tete(n)}" alt=""><div class="q"><b>${esc(n)}</b><small>${etat(n)}</small></div><button data-v="${esc(n)}">🚪 Aller chez ${esc(n)}</button><button class="t" data-t="${esc(n)}">🤝 Échanger</button></div>`).join('')}
+    ${noms.map(n => `<div class="hlami"><img src="${tete(n)}" alt=""><div class="q"><b>${esc(n)}</b><small>${etat(n)}</small></div><button data-v="${esc(n)}">🚪 Aller chez ${esc(n)}</button><button class="t" data-t="${esc(n)}">🤝 Échanger</button>${HL.enLigne.some(x => x.nom === n) ? `<button data-j="${esc(n)}" style="background:#e3262f">🎲 Arba3a</button>` : ''}</div>`).join('')}
+    <div class="hlami"><img src="${AV}mascotte-fares.webp" alt=""><div class="q"><b>🎲 Arba3a أربعة</b><small>Aligne 4 jetons ! Invite un ami qui est là (bouton rouge), ou joue contre la machine.</small></div><button data-js="1" style="background:#e3262f">🤖 Contre la machine</button></div>
     ${T.length ? `<p><b>🤝 Les échanges en cours</b></p>${T.map(t => { const de = t.de === moi(); const qui = de ? t.a : t.de; const txt = de ? (t.statut === 'offre' ? `Tu proposes ${t.donne.n} à ${qui}. On attend sa réponse.` : `${qui} a répondu !`) : (t.statut === 'offre' ? `${qui} te propose ${t.donne.n}.` : `Tu as répondu à ${qui}. On attend.`);
       return `<div class="hlami"><img src="${decoRoot}${t.donne.t}.webp" alt="" style="border-radius:12px;background:#fff"><div class="q"><b>${esc(qui)}</b><small>${esc(txt)}</small></div>${aFaire(t) ? `<button data-x="${t.id}">👀 Voir</button>` : ''}<button class="t" data-an="${t.id}" style="background:#c3cfdf;color:var(--ink)">Annuler</button></div>`; }).join('')}` : ''}
     ${montre ? `<button class="pill" id="hlMontre">📣 Viens voir ! Montrer ${esc(lieuN(place))}</button><br>` : ''}
     ${HL.visite ? `<button class="pill" id="hlR2">🏡 Rentrer chez moi</button><br>` : ''}<button class="pill ghost" data-close>Fermer</button>`);
   $('panel').querySelectorAll('[data-v]').forEach(b => b.onclick = () => visite(b.dataset.v));
   $('panel').querySelectorAll('[data-t]').forEach(b => b.onclick = () => propose(b.dataset.t));
+  $('panel').querySelectorAll('[data-j]').forEach(b => b.onclick = () => window.HLJ && HLJ.invite(b.dataset.j));
+  $('panel').querySelectorAll('[data-js]').forEach(b => b.onclick = () => window.HLJ && HLJ.seul());
   $('panel').querySelectorAll('[data-x]').forEach(b => b.onclick = () => { const t = HL.trocs.find(x => x.id === +b.dataset.x); if(t) ouvreTroc(t); });
   $('panel').querySelectorAll('[data-an]').forEach(b => b.onclick = async () => { try{ await api({ action:'annule', id:b.dataset.an, nom:moi() }); toast('Échange annulé'); await salut(); amis(); }catch(e){ toast(e.message); } });
   if($('hlMontre')) $('hlMontre').onclick = async () => { try{ await api({ action:'montre', nom:moi(), lieu:place, titre:lieuN(place) }); closePanel(); toast('📣 Les autres sont prévenus ! Ils peuvent venir voir.'); found('montrer'); salut(); }catch(e){ toast(e.message); } };
@@ -155,7 +159,7 @@ function amis(){
 const monde = () => HL.visite ? HL.visite.mien : S;
 function mesObjets(){ const w = monde(), L = [];
   Object.entries(w.panier || {}).forEach(([t, n]) => { if(n > 0 && PANIER_N[t]) L.push({ g:'🧺 Mon panier', o:{ k:'p', t, n:PANIER_N[t] }, c:n }); });
-  Object.entries(w.deco || {}).forEach(([u, d]) => { const K = KAT[d.t]; if(K) L.push({ g:(PLACES[d.p] ? PLACES[d.p].n : 'Ma maison'), o:{ k:'d', t:d.t, u, n:K.n, g:d.k || 1 } }); });
+  Object.entries(w.deco || {}).forEach(([u, d]) => { const K = KAT[d.t]; if(K && d.t !== 'kit') L.push({ g:(PLACES[d.p] ? PLACES[d.p].n : 'Ma maison'), o:{ k:'d', t:d.t, u, n:K.n, g:d.k || 1 } }); });
   return L; }
 function choisir(titre, texte, cb, plus, avant){
   const L = mesObjets(); let g = '';

@@ -49,6 +49,8 @@ function hl(): PDO {
     $p->exec('CREATE TABLE IF NOT EXISTS presence (client TEXT PRIMARY KEY, nom TEXT NOT NULL, lieu TEXT, chez TEXT, vu INTEGER NOT NULL)');
     $p->exec('CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY, nom TEXT NOT NULL, type TEXT NOT NULL, texte TEXT, lieu TEXT, son TEXT, duree INTEGER, ts INTEGER NOT NULL, ip TEXT)');
     $p->exec('CREATE TABLE IF NOT EXISTS trocs (id INTEGER PRIMARY KEY, de TEXT NOT NULL, a TEXT NOT NULL, donne TEXT NOT NULL, contre TEXT, statut TEXT NOT NULL, ts INTEGER NOT NULL, maj INTEGER NOT NULL, app_a INTEGER NOT NULL DEFAULT 0, app_b INTEGER NOT NULL DEFAULT 0)');
+    // 19/12 : les jeux à deux (Arba3a : aligner 4 jetons) ; le serveur vérifie chaque coup
+    $p->exec('CREATE TABLE IF NOT EXISTS parties (id INTEGER PRIMARY KEY, jeu TEXT NOT NULL, a TEXT NOT NULL, b TEXT NOT NULL, grille TEXT NOT NULL, tour TEXT NOT NULL, statut TEXT NOT NULL, gagne TEXT, ligne TEXT, dernier INTEGER, ts INTEGER NOT NULL, maj INTEGER NOT NULL)');
     $p->exec('CREATE TABLE IF NOT EXISTS envois (ip TEXT NOT NULL, ts INTEGER NOT NULL)');
     $p->exec('CREATE TABLE IF NOT EXISTS site (client TEXT PRIMARY KEY, nom TEXT NOT NULL, av TEXT, page TEXT, vu INTEGER NOT NULL)');
     $cols = array_column($p->query('PRAGMA table_info(messages)')->fetchAll(), 'name');
@@ -86,6 +88,17 @@ function ajoute(string $nom, string $type, string $texte, string $lieu = '', str
     foreach (hl()->query('SELECT id, son FROM messages WHERE id <= ' . ($id - HL_GARDE)) as $v) { if ($v['son']) @unlink(hl_dossier() . '/' . $v['id'] . '.' . $v['son']); }
     hl()->exec('DELETE FROM messages WHERE id <= ' . ($id - HL_GARDE));
     return $id;
+}
+function partie(int $id): array { $s = hl()->prepare('SELECT * FROM parties WHERE id = ?'); $s->execute([$id]); $P = $s->fetch(); if (!$P) fail(404, 'Partie introuvable.'); return $P; }
+function partie_out(array $P): array { return ['id' => (int)$P['id'], 'jeu' => $P['jeu'], 'a' => $P['a'], 'b' => $P['b'], 'grille' => $P['grille'], 'tour' => $P['tour'], 'statut' => $P['statut'], 'gagne' => $P['gagne'], 'ligne' => $P['ligne'] ? json_decode($P['ligne'], true) : null, 'dernier' => $P['dernier'] === null ? null : (int)$P['dernier'], 'maj' => (int)$P['maj']]; }
+// 4 jetons alignés passant par (r, c) ? renvoie les 4 cases (ou plus), sinon null
+function arba3a_ligne(string $g, int $r, int $c, string $j): ?array {
+    foreach ([[0, 1], [1, 0], [1, 1], [1, -1]] as [$dr, $dc]) {
+        $l = [$r * 7 + $c];
+        foreach ([1, -1] as $s) for ($k = 1; $k < 4; $k++) { $y = $r + $dr * $k * $s; $x = $c + $dc * $k * $s; if ($y < 0 || $y > 5 || $x < 0 || $x > 6 || $g[$y * 7 + $x] !== $j) break; $l[] = $y * 7 + $x; }
+        if (count($l) >= 4) return $l;
+    }
+    return null;
 }
 function msg_out(array $m): array { return ['id' => (int)$m['id'], 'nom' => $m['nom'], 'type' => $m['type'], 'texte' => (string)$m['texte'], 'lieu' => (string)$m['lieu'], 'son' => $m['son'] ? 1 : 0, 'duree' => (int)$m['duree'], 'ts' => (int)$m['ts'], 'a' => (string)($m['a'] ?? '')]; }
 function troc_out(array $t): array { return ['id' => (int)$t['id'], 'de' => $t['de'], 'a' => $t['a'], 'donne' => json_decode($t['donne'], true), 'contre' => $t['contre'] ? json_decode($t['contre'], true) : null, 'statut' => $t['statut'], 'ts' => (int)$t['ts'], 'maj' => (int)$t['maj'], 'app_a' => (int)$t['app_a'], 'app_b' => (int)$t['app_b']]; }
@@ -126,7 +139,10 @@ try {
         $s = hl()->prepare("SELECT * FROM trocs WHERE (de = ? OR a = ?) AND (statut IN ('offre', 'contre') OR (statut = 'fait' AND ((a = ? AND app_b = 0) OR (de = ? AND app_a = 0))) OR maj > ?) ORDER BY id DESC LIMIT 30");
         $s->execute([$nom, $nom, $nom, $nom, $t - 900]);
         $d = (int)hl()->query("SELECT COALESCE(MAX(id), 0) FROM messages WHERE a = ''")->fetchColumn();
-        out(200, ['en_ligne' => array_values($en), 'msgs' => $msgs, 'trocs' => array_map('troc_out', $s->fetchAll()), 'dernier' => $d, 'now' => $t]);
+        $tr = array_map('troc_out', $s->fetchAll());
+        hl()->prepare("UPDATE parties SET statut = 'annule', maj = ? WHERE statut IN ('invite', 'encours') AND maj < ?")->execute([$t, $t - 900]);
+        $s = hl()->prepare("SELECT * FROM parties WHERE (a = ? OR b = ?) AND (statut IN ('invite', 'encours') OR maj > ?) ORDER BY id DESC LIMIT 6"); $s->execute([$nom, $nom, $t - 120]);
+        out(200, ['en_ligne' => array_values($en), 'msgs' => $msgs, 'trocs' => $tr, 'parties' => array_map('partie_out', $s->fetchAll()), 'dernier' => $d, 'now' => $t]);
     }
     if ($a === 'presents') {   // 17/11 : qui est sur le site (pastilles vertes de l'accueil, tableau du temps de jeu), sans se compter soi-même
         hl()->prepare('DELETE FROM site WHERE vu < ?')->execute([$t - 25]);
@@ -214,6 +230,45 @@ try {
         if ($T['a'] !== $nom || $T['statut'] !== 'fait') fail(409, 'Ce troc a déjà changé.');
         $s = hl()->prepare('UPDATE trocs SET app_b = 1, maj = ? WHERE id = ? AND app_b = 0'); $s->execute([$t, $T['id']]);
         out(200, ['ok' => $s->rowCount() > 0]);
+    }
+    // 19/12 : Arba3a (aligner 4 jetons) à deux tablettes. a = qui invite (jetons rouges, commence), b = l'invité (jaunes).
+    if ($a === 'jeu_invite') {
+        $de = nom($_POST['de'] ?? ''); $vers = nom($_POST['a'] ?? ''); if ($de === $vers) fail(400, 'Choisis un ami.');
+        hl()->prepare("UPDATE parties SET statut = 'annule', maj = ? WHERE statut IN ('invite', 'encours') AND ((a = ? AND b = ?) OR (a = ? AND b = ?))")->execute([$t, $de, $vers, $vers, $de]);
+        limite();
+        hl()->prepare("INSERT INTO parties (jeu, a, b, grille, tour, statut, ts, maj) VALUES ('arba3a', ?, ?, ?, 'a', 'invite', ?, ?)")->execute([$de, $vers, str_repeat('.', 42), $t, $t]);
+        out(200, ['partie' => partie_out(partie((int)hl()->lastInsertId()))]);
+    }
+    if ($a === 'jeu_repond') {
+        $P = partie((int)($_POST['id'] ?? 0)); $nom = nom($_POST['nom'] ?? '');
+        if ($P['b'] !== $nom || $P['statut'] !== 'invite') fail(409, 'Cette partie a déjà changé.');
+        hl()->prepare('UPDATE parties SET statut = ?, maj = ? WHERE id = ?')->execute([!empty($_POST['oui']) ? 'encours' : 'non', $t, $P['id']]);
+        out(200, ['partie' => partie_out(partie($P['id']))]);
+    }
+    if ($a === 'jeu_joue') {
+        $P = partie((int)($_POST['id'] ?? 0)); $nom = nom($_POST['nom'] ?? ''); $c = (int)($_POST['col'] ?? -1);
+        if ($P['statut'] !== 'encours') fail(409, 'La partie est finie.');
+        if ($P[$P['tour']] !== $nom) fail(409, 'Ce n\'est pas ton tour.');
+        if ($c < 0 || $c > 6) fail(400, 'Colonne inconnue.');
+        $g = $P['grille']; $r = -1; for ($y = 5; $y >= 0; $y--) if ($g[$y * 7 + $c] === '.') { $r = $y; break; }
+        if ($r < 0) fail(409, 'Cette colonne est pleine.');
+        $j = $P['tour'] === 'a' ? 'R' : 'J'; $g[$r * 7 + $c] = $j;
+        $l = arba3a_ligne($g, $r, $c, $j); $plein = strpos($g, '.') === false;
+        $statut = $l || $plein ? 'fini' : 'encours'; $gagne = $l ? $P['tour'] : ($plein ? 'nul' : null);
+        hl()->prepare('UPDATE parties SET grille = ?, tour = ?, statut = ?, gagne = ?, ligne = ?, dernier = ?, maj = ? WHERE id = ? AND grille = ?')
+            ->execute([$g, $P['tour'] === 'a' ? 'b' : 'a', $statut, $gagne, $l ? json_encode($l) : null, $r * 7 + $c, $t, $P['id'], $P['grille']]);
+        out(200, ['partie' => partie_out(partie($P['id']))]);
+    }
+    if ($a === 'jeu_etat') {
+        $P = partie((int)($_POST['id'] ?? 0)); $nom = nom($_POST['nom'] ?? '');
+        if (!in_array($nom, [$P['a'], $P['b']], true)) fail(403, 'Ce n\'est pas ta partie.');
+        out(200, ['partie' => partie_out($P)]);
+    }
+    if ($a === 'jeu_quitte') {
+        $P = partie((int)($_POST['id'] ?? 0)); $nom = nom($_POST['nom'] ?? '');
+        if (!in_array($nom, [$P['a'], $P['b']], true)) fail(403, 'Ce n\'est pas ta partie.');
+        if (in_array($P['statut'], ['invite', 'encours'], true)) hl()->prepare("UPDATE parties SET statut = 'annule', gagne = ?, maj = ? WHERE id = ?")->execute([$nom, $t, $P['id']]);
+        out(200, ['ok' => true]);
     }
     if ($a === 'historique') {
         parent();

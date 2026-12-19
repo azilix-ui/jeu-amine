@@ -782,3 +782,17 @@ Demandé par le papa avec le cahier des charges « Shadow Arena » (PDF dans `On
 - `ALLROOMS` a un 6e champ (l'étage) ; `aEtages(H)`, `etageDe(pid)` ; `roomBg` : les portes ◀ ▶ tournent dans les pièces du même étage, et le bouton `.porte.esc` (en haut au milieu) « ⬆️ 🪜 À l'étage / ⬇️ En bas » mène à la première pièce de l'autre étage. Le panneau 🏠 des pièces est rangé par étage.
 - Découverte `etage` (« Monter à l'étage ») ; sur la carte du quartier à (40 %, 80 %) ; `ROOM0` meuble chaque pièce au départ ; `g-toit` = photo (PHOTOS) `houma/reel/g-toit.webp` (docs/maison/build_etage.py).
 - 11 meubles (catégorie 🪜 L'étage, `docs/maison/etage_1218.py`, construits par `docs/maison/build.py <dossier>`) : escalier, escalier en colimaçon, rambarde, grande table, vaisselier, console de l'entrée, porte-manteau, bureau de l'ordinateur, étendoir, lustre en cristal (lumière), bougainvillier (2e essai : le pot bleu disparaissait avec le fond bleu).
+
+
+## Ma Houma · la cuisine en kit et Arba3a (19/12)
+
+**La cuisine en kit** (`jeux/houma/kit.js`, `window.KIT`) : tout est dessiné au canvas, en centimètres (module 60 cm, 8 places, 245 cm de haut ; plinthe 10, plan 88 + 4 + dessus 7 vu d'un peu en haut, crédence jusqu'à 150, meubles du haut 150-220, frigo 205, hotte et sa cheminée jusqu'en haut).
+- La description vit dans le meuble : `S.deco[uid] = { t:'kit', kit:{ bas:[8], haut:[8], plan, coul, poig, cred }, … }` (sauvegardée et synchronisée comme le reste ; visible chez un ami en visite ; exclue du troc).
+- ma-houma.html : `KAT.kit` (catégorie cachée `kitx`), `KITPX = 1.5` px de scène par cm ; `decoDef` prend la taille (`KIT.taille`) et l'image (`KIT.image`, PNG en mémoire, cache de 30) du kit, et la surface du plan (`KIT.plan`) pour y poser des objets ; `catalogue()` a le bouton « 🧰 Monter une cuisine en kit » ; toucher le kit ouvre « 🔧 La modifier ».
+- L'atelier `#kitA` : 5 étapes (les caissons et la colonne du frigo, les façades à clipser, le plan de travail, les meubles du haut et la hotte, la finition : 7 couleurs dont bois, 4 poignées, 4 crédences) ; on choisit une pièce puis on touche une place ; « Étape suivante » vérifie l'étape ; « Installer » refuse tant qu'il reste un caisson sans façade ou qu'il manque le plan. Voix (say) à chaque étape.
+
+**Arba3a أربعة** (`jeux/houma/arba3a.js`, `window.HLJ`) : aligner 4 jetons (grille 7 × 6), jeu original.
+- À deux tablettes : 👫 → bouton rouge « 🎲 Arba3a » à côté d'un ami en ligne. L'invité reçoit une carte « 🎲 Jouer ! » (par `salut`, toutes les 3 s : `parties` dans la réponse). Celui qui invite a les rouges et commence.
+- Serveur `api/houma.php` : table `parties` (grille de 42 caractères `.RJ`, tour a/b, statut invite / encours / fini / non / annule, gagne, ligne gagnante) ; `jeu_invite` (annule une partie en cours entre les deux), `jeu_repond`, `jeu_joue` (vérifie le tour, la colonne, la chute du jeton, 4 alignés ou match nul), `jeu_etat` (la tablette le demande chaque seconde pendant la partie), `jeu_quitte` ; parties oubliées annulées après 15 min.
+- Contre la machine : minimax profondeur 4, préférence pour le centre, un peu de hasard. Clavier 1-7. Classes CSS préfixées `a4` (les noms courts `.c`, `.j` existaient déjà dans Ma Houma).
+- **Pas encore fait** : décorer ensemble (proposé au papa : les changements de l'invité envoyés en direct à l'hôte, qui les enregistre).

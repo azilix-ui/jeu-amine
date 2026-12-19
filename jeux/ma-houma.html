@@ -683,7 +683,7 @@ const MAP = [['dar', 31, 30, 'Dar Yasmine', '🏠', 1], ['cafe', 47, 46, 'Le caf
 /* =====================================================================
    DÉCOUVERTES : la « progression » du monde libre. Rien n'est obligatoire : on les trouve en jouant.
    ===================================================================== */
-const DISC = [['etage', '🪜', 'Monter à l’étage'], ['the', '🫖', 'Servir le thé'], ['boire', '🥤', 'Boire un verre'], ['manger', '😋', 'Bon appétit'], ['piment', '🌶️', 'Ça pique !'], ['couscous', '🍲', 'Cuire le couscous'], ['frigo', '🧊', 'Ouvrir le frigo'],
+const DISC = [['cuisinekit', '🧰', 'Monter une cuisine en kit'], ['arba3a', '🎲', 'Gagner à Arba3a'], ['etage', '🪜', 'Monter à l’étage'], ['the', '🫖', 'Servir le thé'], ['boire', '🥤', 'Boire un verre'], ['manger', '😋', 'Bon appétit'], ['piment', '🌶️', 'Ça pique !'], ['couscous', '🍲', 'Cuire le couscous'], ['frigo', '🧊', 'Ouvrir le frigo'],
   ['dodo', '😴', 'Au lit'], ['bain', '🛁', 'Prendre un bain'], ['jasmin', '🌼', 'Faire fleurir le jasmin'], ['machmoum', '💐', 'Porter un machmoum'], ['citron', '🍋', 'Cueillir un citron'],
   ['fontaine', '⛲', 'La fontaine'], ['radio', '🎶', 'Mettre la musique'], ['darbouka', '🥁', 'Jouer de la darbouka'], ['chat', '🐈', 'Caresser le chat'], ['oiseau', '🐤', 'Faire chanter le canari'],
   ['trad', '✨', 'Tenue de fête'], ['chechia', '🧢', 'Porter la chéchia'], ['lampe', '💡', 'Allumer la lumière'], ['veillee', '🛋️', 'La veillée au salon'], ['super', '🦸', 'Super-héros'], ['astro', '🚀', 'Astronaute'], ['pyjama', '🌙', 'En pyjama'], ['tablier', '🧑‍🎓', "En tablier d'école"], ['plagiste', '🩴', 'En tenue de plage'],
@@ -1372,6 +1372,9 @@ const KAT_L = [
  ['c_panier', 'le couffin', 'couffin', 55, 'sol'],
  ['c_darbouka', 'la darbouka', 'couffin', 70, 'sol']];
 const KAT = Object.fromEntries(KAT_L.filter(k => DIMS[k[0]]).map(([id, n, cat, h, ou]) => [id, { id, n, cat, h, ou }]));
+// 19/12 : la cuisine en kit (houma/kit.js) : un meuble dessiné à la demande d'après S.deco[uid].kit
+KAT.kit = { id:'kit', n:'la cuisine en kit', cat:'kitx', h:360, ou:'sol' }; DIMS.kit = [2, 1];
+const KITPX = 1.5;   // pixels de la scène par centimètre (le frigo de 185 cm fait 270 px)
 // 04/12 : les décorations de Noël (houma/lieux/dims.js) : déclarées ici, AVANT la lecture de la sauvegarde, sinon elles disparaissaient au rechargement
 [['sapin_noel', 'le sapin de Noël', 'noel', 300, 'sol'], ['cadeau_r', 'le cadeau rouge', 'noel', 70, 'sol'], ['cadeau_b', 'le cadeau bleu', 'noel', 70, 'sol'],
  ['bonhomme_neige', 'le bonhomme de neige', 'noel', 190, 'sol'], ['couronne_noel', 'la couronne de Noël', 'noel', 110, 'mur'], ['guirlande_noel', 'la guirlande', 'noel', 70, 'mur']]
@@ -1519,11 +1522,11 @@ function decoZ(uid, depth = 0){ const d = S.deco[uid], K = KAT[d.t]; if(!K) retu
   const base = K.ou === 'mur' ? 110 : K.ou === 'plafond' ? 130 : (K.id.startsWith('tapis') || K.id === 'kilim' || K.id === 'mergoum' || K.cat === 'tapis') ? 150 : 200 + Math.round((d.y - 520) * 2.2);
   return Math.max(101, Math.min(1440, base + (d.z || 0))); }
 function decoDef(uid){
-  const d = S.deco[uid], K = KAT[d.t], dm = DIMS[d.t], B = MB[d.t] || {}, h = K.h * d.k, w = h * dm[0] / dm[1];
+  const d = S.deco[uid], K = KAT[d.t], kit = d.t === 'kit' && d.kit && window.KIT, kt = kit && KIT.taille(d.kit), dm = kt ? [kt.l, kt.h] : DIMS[d.t], B = kit ? { surf:KIT.plan(d.kit) } : MB[d.t] || {}, h = kt ? kt.h * KITPX * d.k : K.h * d.k, w = h * dm[0] / dm[1];
   const fx = v => (d.f ? .5 - v : v - .5) * w, fy = v => -(1 - v) * h, pts = L => L && L.map(a => [fx(a[0]), fy(a[1])]);
   const T = { deco:1, uid, t:d.t, K, B, w, h, seats:pts(B.seats), bed:pts(B.bed), bath:pts(B.bath), zz:() => decoZ(uid),
-    draw:s => `${faim(uid) ? `<i class="faim" style="left:${w / 2 - 22}px;top:${-12}px">🌾</i>` : ''}${K.ou === 'plafond' ? `<i class="cord" style="height:${Math.max(0, d.y - h)}px"></i>` : ''}<img class="dimg${K.cat === 'peint' ? ' peint' : ''}${s === 'on' && B.act ? ' on-' + B.act : ''}" src="${decoRoot}${d.t}.webp" alt="" draggable="false" style="transform:${d.f ? 'scaleX(-1) ' : ''}rotate(${d.r || 0}deg)">${s === 'on' && B.act === 'tele' ? '<i class="tvon"></i>' : ''}` };
-  if(B.surf){ const a = fx(B.surf[0]), b = fx(B.surf[1]); T.surf = [[Math.min(a, b), Math.max(a, b), fy(B.surf[2])]]; }
+    draw:s => `${faim(uid) ? `<i class="faim" style="left:${w / 2 - 22}px;top:${-12}px">🌾</i>` : ''}${K.ou === 'plafond' ? `<i class="cord" style="height:${Math.max(0, d.y - h)}px"></i>` : ''}<img class="dimg${K.cat === 'peint' ? ' peint' : ''}${s === 'on' && B.act ? ' on-' + B.act : ''}" src="${kit ? KIT.image(d.kit) : decoRoot + d.t + '.webp'}" alt="" draggable="false" style="transform:${d.f ? 'scaleX(-1) ' : ''}rotate(${d.r || 0}deg)">${s === 'on' && B.act === 'tele' ? '<i class="tvon"></i>' : ''}` };
+  if(B.surf && B.surf.length){ const a = fx(B.surf[0]), b = fx(B.surf[1]); T.surf = [[Math.min(a, b), Math.max(a, b), fy(B.surf[2])]]; }
   if(B.glow) T.glow = [fx(B.glow[0]), fy(B.glow[1]), B.glow[2] * Math.min(w, h)];
   if(B.act === 'lumiere' || B.act === 'feu' || B.act === 'tele' || B.act === 'balance' || B.act === 'bascule' || B.act === 'eau' || B.act === 'radio' || B.act === 'bulles') T.tap = ['', 'on'];
   return T; }
@@ -1574,6 +1577,9 @@ function tapDeco(uid){
   if(dbl){ d.f = d.f ? 0 : 1; refreshDeco(uid); sfx.wear(); found('miroir'); save(); return; }
   if(B.act === 'recolte' && (d.p || '').startsWith('f-')){ recolte(uid); return; }
   if(B.ferme !== undefined && (d.p || '').startsWith('f-')){ select(uid); if(faim(uid)){ if(nourriture()) nourrit(uid); else { cri(d.t); fx(d.x, d.y - T.h * .8, '🌾'); say('J’ai faim ! Apporte-moi du foin ou des grains.'); toast('J’ai faim ! Glisse du foin 🌾 ou des grains à côté de moi.'); } } else { cri(d.t); fx(d.x, d.y - T.h * .7, '💛'); found('chevre'); say(KAT[d.t].n); } return; }
+  if(d.t === 'kit' && window.KIT){ select(uid); pulse(uid, 'hop'); if(window.HL && HL.visite) return;
+    panel(`<h2>🧰 Ta cuisine en kit</h2><p>Tu peux la déplacer, l’agrandir avec deux doigts, ou la démonter pour la changer.</p><button class="pill" id="kMod">🔧 La modifier dans l’atelier</button><br><button class="pill ghost" data-close>Fermer</button>`);
+    $('kMod').onclick = () => { closePanel(); KIT.ouvre(d.kit, desc => { d.kit = desc; save(); render(); select(uid); pulse(uid, 'pop'); say('Ta cuisine est modifiée !'); }); }; return; }
   select(uid); pulse(uid, 'hop');
   const st = d.s === 'on' ? '' : 'on', a = B.act, at = (e, dy = .6) => fx(d.x, d.y - T.h * dy, e);
   if(T.tap){ d.s = st; S.fx[fxKey(uid)] = st; }
@@ -1714,9 +1720,11 @@ function catalogue(cat){
   if(cat) catOn = cat; else { const r = (place || '').slice(2); catOn = place && place[0] === 'f' ? 'ferme' : place && 'esa'.includes(place[0]) && !dehors(place) ? 'enfants' : CATS.some(c => c[0] === r) ? r : catOn; }
   const L = Object.values(KAT).filter(k => k.cat === catOn);
   panel(`<h2>🛋️ Décorer ${roomOf(place)[1].toLowerCase()}</h2><p>Touche un objet pour le mettre dans la pièce. Ensuite, fais-le glisser, pince-le pour l'agrandir, tourne-le avec deux doigts.</p>
+    ${window.KIT && !(window.HL && HL.visite) ? `<button class="pill" id="bKit" style="background:#18a84a;color:#fff;margin:4px 0 8px">🧰 Monter une cuisine en kit</button>` : ''}
     <div class="ktabs">${CATS.map(([k, n]) => `<button class="ktab${k === catOn ? ' on' : ''}" data-cat="${k}">${n}</button>`).join('')}</div>
     <div class="kgrid">${L.map(k => `<button class="kit" data-t="${k.id}" aria-label="${esc(k.n)}"><img src="${decoRoot}${k.id}.webp" alt="" loading="lazy"><span>${esc(k.n.replace(/^(le |la |les |l'|l’)/, ''))}</span></button>`).join('')}</div>
     <button class="pill" data-close>Fermer</button>`);
+  if($('bKit')) $('bKit').onclick = () => { sfx.tap(); closePanel(); KIT.ouvre(null, desc => { const uid = addDeco('kit', 640, 700); if(!uid) return; S.deco[uid].kit = desc; found('cuisinekit'); save(); render(); select(uid); pulse(uid, 'pop'); say('Ta cuisine est installée ! Tu peux la déplacer et l’agrandir.'); }); };
   $('panel').querySelector('.ktabs').onclick = e => { const b = e.target.closest('[data-cat]'); if(b){ sfx.tap(); catalogue(b.dataset.cat); } };
   $('panel').querySelector('.kgrid').onclick = e => { const b = e.target.closest('[data-t]'); if(!b) return; const uid = addDeco(b.dataset.t); if(!uid) return; closePanel(); save(); render(); select(uid); pulse(uid, 'pop'); sfx.star(); say(KAT[b.dataset.t].n); };
 }
@@ -1823,7 +1831,9 @@ DISC.push(['meuble', '🛋️', 'Meubler sa maison'], ['decoratrice', '🏡', '2
 fit(); loadVoix();
 (async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { S = fresh(); go('map'); await choose(); } window.__houma = { get S(){ return S; }, get place(){ return place; }, go, PLACES, CHARS, DISC, save:saveNow, hit, land }; })();
 </script>
-<script src="houma/ligne.js?v=1"></script>
+<script src="houma/ligne.js?v=2"></script>
+<script src="houma/kit.js?v=1"></script>
+<script src="houma/arba3a.js?v=2"></script>
 <script src="houma/plus.js?v=4"></script>
 <script src="houma/farceurs/dims.js?v=1"></script>
 <script src="houma/farceurs.js?v=1"></script>

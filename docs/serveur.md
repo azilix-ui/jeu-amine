@@ -245,3 +245,5 @@ En créant un lien d'invitation (ou après, bouton « ✏️ Les coins » de l'i
 
 ### Les coins d'un appareil qui a frappé à la porte (05/12)
 Dans l'administration, « Faire confiance… » demande aussi ce que l'appareil pourra ouvrir (même fenêtre que pour une invitation : tout le site, ou les espaces et jeux cochés). Les coins sont gardés dans `demandes.coins`, recopiés dans `appareils.coins` quand l'appareil entre (`ga_peut_entrer`). `ga_coins()` prend d'abord `appareils.coins`, sinon les coins de l'invitation, sinon tout le site. Bouton « 🔐 Les coins » sur chaque appareil invité ou accepté (action `appareil_coins`) : vaut dès sa prochaine page.
+
+- **19/12** : `api/houma.php` a la table `parties` et les actions `jeu_invite`, `jeu_repond`, `jeu_joue`, `jeu_etat`, `jeu_quitte` (Arba3a à deux tablettes dans Ma Houma, le serveur vérifie les coups) ; `salut` renvoie aussi `parties`. Voir docs/jeux-3d.md › Ma Houma · la cuisine en kit et Arba3a.
