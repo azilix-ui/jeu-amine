@@ -42,4 +42,25 @@ document.addEventListener('DOMContentLoaded',async()=>{
   document.getElementById('retry').hidden=false
  }
 })
+
+// Le jeu reste isolé dans son iframe. Seules les commandes du salon sont relayées.
+{
+ const game=document.querySelector('iframe[title="Tounes Squad"]')
+ const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+ let joined=false
+ const send=(data,keepalive=false)=>fetch('./team.php',{method:'POST',headers:{'Content-Type':'application/json','X-Squad':'team1'},body:JSON.stringify({...data,key}),cache:'no-store',redirect:'error',keepalive,signal:AbortSignal.timeout?.(6000)})
+ window.addEventListener('message',async event=>{
+  const msg=event.data
+  if(event.source!==game.contentWindow||msg?.type!=='ts-room'||!Number.isInteger(msg.seq))return
+  const answer=result=>game.contentWindow.postMessage({type:'ts-state',seq:msg.seq,result},'*')
+  try{
+   const res=await send(msg.payload)
+   if(!res.ok)throw Error()
+   const data=await res.json()
+   if(!data.error)joined=msg.payload.action!=='leave'
+   answer(data)
+  }catch{answer({error:'network'})}
+ })
+ window.addEventListener('pagehide',()=>{if(joined)send({action:'leave'},true).catch(()=>{})})
+}
 </script></body></html>
