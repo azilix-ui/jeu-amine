@@ -48,16 +48,123 @@ document.addEventListener('DOMContentLoaded',async()=>{
  const game=document.querySelector('iframe[title="Tounes Squad"]')
  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
  let joined=false
+// The parent alone owns the microphone. Audio travels directly between peers.
+const mic=document.createElement('button')
+mic.title='Micro de l’équipe · Échap pour accéder au bouton sur PC · M pour couper';mic.id='mic';mic.hidden=true;mic.textContent='MICRO OFF'
+mic.style.cssText='position:fixed;right:4%;top:calc(4% + 61px);z-index:5;padding:10px 9px;border-radius:8px;color:white;background:#091c35;border:1px solid #fff9;font:bold 12px Arial;touch-action:manipulation'
+document.body.append(mic)
+let stream=null,token='',myId=-1,epoch=0,monitor=0
+const peers=new Map()
+function closePeer(id){
+ const p=peers.get(id)
+ if(!p)return
+ peers.delete(id);p.pc.close();p.audio.srcObject=null;p.audio.remove()
+}
+function off(label='MICRO OFF'){
+ epoch++;clearTimeout(monitor);token=''
+ stream?.getTracks().forEach(t=>t.stop());stream=null
+ for(const id of peers.keys())closePeer(id)
+ mic.style.background='#091c35';mic.textContent=label
+}
+function refresh(){
+ if(!stream)return
+ const connected=[...peers.values()].filter(p=>p.pc.connectionState==='connected')
+ mic.textContent='MICRO ON · '+connected.length+'/2'
+ if([...peers.values()].some(p=>p.pc.connectionState==='failed'||p.blocked))mic.textContent='MICRO ON · Relancer'
+}
+mic.onclick=async()=>{
+ if(stream){off();game.focus();return}
+ const current=++epoch
+ mic.textContent='Autoriser…'
+ try{
+  if(!window.RTCPeerConnection||!navigator.mediaDevices)throw Error()
+  const capture=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+  if(current!==epoch||!joined||document.hidden){capture.getTracks().forEach(t=>t.stop());return}
+  stream=capture
+  stream.getAudioTracks()[0].onended=()=>{if(stream===capture)off()}
+  token=crypto.getRandomValues(new Uint32Array(2)).join('-')
+  mic.style.background='#087457';refresh()
+ }catch{off('Micro refusé · Réessayer')}
+ game.focus()
+}
+async function negotiate(p,id,desc){
+ if(p.busy)return
+ const {pc}=p
+ p.busy=true
+ try{
+  if(desc){
+   await pc.setRemoteDescription(desc)
+   if(desc.type==='answer')return
+  }
+  await pc.setLocalDescription(desc?await pc.createAnswer():await pc.createOffer())
+  if(pc.iceGatheringState!=='complete')await new Promise(resolve=>{
+   pc.onicegatheringstatechange=()=>{if(pc.iceGatheringState==='complete')resolve()}
+   setTimeout(resolve,3000)
+  })
+  if(peers.get(id)===p)p.pending={to:id,target:p.token,type:pc.localDescription.type,sdp:pc.localDescription.sdp}
+ }catch{p.blocked=true;refresh()}finally{p.busy=false}
+}
+function voices(data){
+ clearTimeout(monitor)
+ monitor=setTimeout(()=>{if(joined){off();mic.hidden=true}},11000)
+ if(!stream)return
+ for(const id of peers.keys())if(!data.players.some(x=>x.id===id&&x.voice===peers.get(id).token))closePeer(id)
+ for(const x of data.players){
+  const id=x.id
+  if(id===myId||!x.voice)continue
+  if(!peers.has(id)){
+   const pc=new RTCPeerConnection({iceServers:[]})
+   const audio=document.createElement('audio')
+   audio.autoplay=true;audio.setAttribute('playsinline','');document.body.append(audio)
+   const p={pc,audio,token:x.voice}
+   peers.set(id,p)
+   pc.onconnectionstatechange=refresh
+   pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>{p.blocked=true;refresh()})}
+   pc.addTrack(stream.getAudioTracks()[0],stream)
+   if(myId<id)negotiate(p,id)
+  }
+  const p=peers.get(id),msg=data.signals?.[id]
+  if(msg&&msg.target===token&&msg.from===p.token&&!p.pc.remoteDescription&&msg.type===(myId<id?'answer':'offer'))negotiate(p,id,{type:msg.type,sdp:msg.sdp})
+ }
+ refresh()
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)off()})
+window.addEventListener('pagehide',()=>off())
+
  const send=(data,keepalive=false)=>fetch('./team.php',{method:'POST',headers:{'Content-Type':'application/json','X-Squad':'team1'},body:JSON.stringify({...data,key}),cache:'no-store',redirect:'error',keepalive,signal:AbortSignal.timeout?.(6000)})
  window.addEventListener('message',async event=>{
   const msg=event.data
+  if(event.source===game.contentWindow&&msg?.type==='ts-mute'){off();return}
+  if(event.source===game.contentWindow&&msg?.type==='ts-progress'){
+   try{
+    const values=JSON.parse(localStorage.getItem('ts-XP-1')||'[0,0,0]')
+    if([0,1,2].includes(msg.id)&&Number.isSafeInteger(msg.points)){
+     values[msg.id]=Math.max(values[msg.id],msg.points)
+     localStorage.setItem('ts-XP-1',JSON.stringify(values))
+    }
+    game.contentWindow.postMessage({type:'ts-points',values},'*')
+   }catch{}
+   return
+  }
   if(event.source!==game.contentWindow||msg?.type!=='ts-room'||!Number.isInteger(msg.seq))return
   const answer=result=>game.contentWindow.postMessage({type:'ts-state',seq:msg.seq,result},'*')
   try{
-   const res=await send(msg.payload)
+   const leaving=msg.payload.action==='leave'
+   if(leaving){off();mic.hidden=true;joined=false}
+   const pending=[...peers.values()].find(p=>p.pending)
+   const signal=pending?.pending
+   const res=await send({...msg.payload,voice:token,signal,acks:Object.fromEntries([...peers].filter(([,p])=>p.pc.remoteDescription).map(([id,p])=>[id,p.token]))})
    if(!res.ok)throw Error()
    const data=await res.json()
-   if(!data.error)joined=msg.payload.action!=='leave'
+   if(pending&&pending.pending===signal)pending.pending=null
+   joined=!data.error&&!leaving
+   mic.hidden=!joined
+   if(joined){
+    myId=msg.payload.id
+    try{voices(data)}catch{off('Relancer le micro')}
+   }else off()
+   delete data.signals
+   data.players?.forEach(p=>delete p.voice)
    answer(data)
   }catch{answer({error:'network'})}
  })
