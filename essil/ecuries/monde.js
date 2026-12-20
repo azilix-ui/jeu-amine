@@ -194,16 +194,16 @@ export function createWorld(THREE, canvas, api){
 
   const CSO = [[-10, -14, 1.5708, 'vertical'], [12, -14, 1.5708, 'oxer'], [25, 0, 0, 'vertical'], [10, 14, -1.5708, 'vertical'], [-10, 8, -2.2, 'oxer'], [-22, -7, 3.1416, 'vertical'], [-9, -3, .35, 'vertical'], [0, 11, 1.0, 'oxer'], [15, 6, 2.4, 'vertical'], [25, -11, 3.1416, 'oxer'], [1, -20, -1.5708, 'oxer'], [-21, 17, 1.5708, 'vertical'], [21, 19, 1.5708, 'oxer']];   // 10/12 : 3 de plus pour les cours plus longs de Khayl
   function courseCSO(ep){
-    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 90, 220); grass(500); rect(70, 50, '#e3cf9f'); pano('pano_club');
-    fence(-35, -25, 35, -25); fence(35, -25, 35, 25); fence(35, 25, -35, 25); fence(-35, 25, -35, -25);
-    for(let i = 0; i < 40; i++){ const a = i / 40 * 6.283, r = 52 + Math.random() * 30; tree(Math.cos(a) * r * 1.2, Math.sin(a) * r, .9 + Math.random() * .8); }
-    for(let i = 0; i < 3; i++) for(let k = 0; k < 12; k++) box(group, 1.6, .5, 1, L(['#d7263d', '#1f3c88', '#ffc928'][(i + k) % 3]), -18 + k * 3.2, .5 + i * .7, 28 + i * 1.2);   // la tribune
+    scene.background = new THREE.Color('#aee0ff'); scene.fog = new THREE.Fog('#aee0ff', 90, 220); grass(500); rect(90, 64, '#e3cf9f'); pano('pano_club');   // 20/12 (Essil) : une plus grande carrière, 90 × 64 m
+    fence(-45, -32, 45, -32); fence(45, -32, 45, 32); fence(45, 32, -45, 32); fence(-45, 32, -45, -32);
+    for(let i = 0; i < 40; i++){ const a = i / 40 * 6.283, r = 62 + Math.random() * 30; tree(Math.cos(a) * r * 1.2, Math.sin(a) * r, .9 + Math.random() * .8); }
+    for(let i = 0; i < 3; i++) for(let k = 0; k < 12; k++) box(group, 1.6, .5, 1, L(['#d7263d', '#1f3c88', '#ffc928'][(i + k) % 3]), -18 + k * 3.2, .5 + i * .7, 35 + i * 1.2);   // la tribune
     const n = Math.min(ep.nb, CSO.length), h0 = ep.h0 || ep.h, haut = i => n > 1 ? h0 + (ep.h - h0) * i / (n - 1) : ep.h;   // 06/12 : de plus en plus haut
     const obs = CSO.slice(0, n).map(([x, z, a, type], i) => ({ x, z, a, type, w:3.6, h:+(haut(i) * (type === 'oxer' ? .95 : 1)).toFixed(2), lab:String(i + 1) }));
     // 06/12 (Khayl) : la détente avant le parcours : des barres au sol, un petit croisillon, un petit vertical
     if(ep.detente){ obs.unshift({ x:-29, z:-12, a:0, type:'sol', w:3.2, h:.12, lab:'D1' }, { x:-29, z:-3, a:0, type:'vertical', w:3.2, h:+(h0 * .7).toFixed(2), lab:'D2', det:true }, { x:-29, z:6, a:0, type:'vertical', w:3.2, h:+h0.toFixed(2), lab:'D3', det:true });
-      return { obs, start:[-29, -21, 0], bounds:[-34, 34, -24, 24], opt:n * 6.2 + 34, kind:'cso' }; }
-    return { obs, start:[-29, -19, 1.5708], bounds:[-34, 34, -24, 24], opt:n * 6.2 + 12, kind:'cso' };
+      return { obs, start:[-29, -21, 0], bounds:[-44, 44, -31, 31], opt:n * 6.2 + 34, kind:'cso' }; }
+    return { obs, start:[-29, -19, 1.5708], bounds:[-44, 44, -31, 31], opt:n * 6.2 + 12, kind:'cso' };
   }
   function courseCross(ep){
     scene.background = new THREE.Color('#b9e3ff'); scene.fog = new THREE.Fog('#b9e3ff', 110, 300); grass(900, '#86c463'); pano('pano_campagne', 280);
@@ -220,6 +220,22 @@ export function createWorld(THREE, canvas, api){
   // la balade (04/12, Khayl) : le chemin du cross sans obstacle, des balises à suivre et un gué ; on prend son temps
   function courseBalade(ep){
     const c = courseCross({ id:'balade', nb:ep.nb || 8, h:0 }); c.obs = c.obs.map(o => o.type === 'gue' ? o : Object.assign(o, { type:'balise', w:7, h:0 })); c.obs[c.obs.length - 1].type = 'fin'; c.kind = 'balade'; c.opt = 999; return c; }
+  // 20/12 (Essil) : la balade à la plage. Le sable, la mer à droite, des palmiers ; des balises le long de l'eau, on prend son temps
+  const plageX = z => 8 + 7 * Math.sin(z / 34) + 4 * Math.sin(z / 13);
+  function coursePlage(ep){
+    scene.background = new THREE.Color('#9fd8ff'); scene.fog = new THREE.Fog('#9fd8ff', 120, 320); pano('pano_plage', 260);
+    const sol = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), LT('t_sable', 60, '#f6e2b8')); sol.rotation.x = -Math.PI / 2; group.add(sol);
+    const mer = new THREE.Mesh(new THREE.PlaneGeometry(400, 700), new THREE.MeshLambertMaterial({ color:'#2f9fd0', transparent:true, opacity:.92 })); mer.rotation.x = -Math.PI / 2; mer.position.set(232, .05, 0); group.add(mer);
+    for(let z = -330; z < 330; z += 3){ const w = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), L('#ffffff')); w.rotation.x = -Math.PI / 2; w.position.set(31 + Math.sin(z * .3) * .8, .06, z); group.add(w); w.userData.vague = z; }
+    const mouille = new THREE.Mesh(new THREE.PlaneGeometry(10, 700), L('#d9be8c')); mouille.rotation.x = -Math.PI / 2; mouille.position.set(26, .03, 0); group.add(mouille);
+    const tronc = L('#8a6a40'), feuille = L('#3f8f4a');
+    for(let i = 0; i < 70; i++){ const z = -300 + i * 9 + Math.random() * 5, x = -16 - Math.random() * 40, hh = 6 + Math.random() * 4, pg = new THREE.Group(); pg.position.set(x, 0, z); pg.rotation.set((Math.random() - .5) * .25, Math.random() * 6, (Math.random() - .5) * .25); group.add(pg);
+      cyl(pg, .22, .34, hh, tronc, 0, hh / 2, 0, 7); for(let k = 0; k < 7; k++){ const f = new THREE.Mesh(new THREE.ConeGeometry(.35, 3.6, 4), feuille); f.position.set(Math.cos(k * .9) * 1.4, hh + .2, Math.sin(k * .9) * 1.4); f.rotation.set(Math.sin(k * .9) * 1.2, 0, -Math.cos(k * .9) * 1.2); pg.add(f); } }
+    const obs = [], n = ep.nb || 9;
+    for(let i = 0; i < n; i++){ const z = -110 + (i + 1) * 230 / (n + 1), x = plageX(z), x2 = plageX(z + .5); obs.push({ x, z, a:Math.atan2(x2 - x, .5), type:i === n - 1 ? 'fin' : 'balise', w:8, h:0 }); }
+    for(let k = 0; k < 150; k++){ const z = -120 + k * 1.7, d = new THREE.Mesh(new THREE.CircleGeometry(.5, 6), L('#c9a877')); d.rotation.x = -Math.PI / 2; d.position.set(plageX(z) + (k % 2 ? .6 : -.6), .04, z); group.add(d); }   // les traces de sabots
+    return { obs, start:[plageX(-120), -120, 0], bounds:[-40, 28, -140, 140], opt:999, kind:'balade', plage:true };
+  }
   // la course : une piste ovale ; des balises à passer dans l'ordre ; des adversaires qui galopent
   const OV = { a:55, b:32, lw:12, nb:8 };
   const ovP = (t, d = 0) => [(OV.a + d) * Math.cos(t), (OV.b + d) * Math.sin(t)];
@@ -307,17 +323,31 @@ export function createWorld(THREE, canvas, api){
 
   // it : { def, eq } ; ep : l'épreuve
   function openRide(it, ep, o = {}){
-    clear(); const c = ep.k === 'cso' ? courseCSO(ep) : ep.k === 'cross' ? courseCross(ep) : ep.k === 'course' ? courseCourse(ep) : ep.k === 'hunter' ? courseHunter(ep) : ep.k === 'western' ? courseWestern(ep) : ep.k === 'balade' ? courseBalade(ep) : courseDressage(ep);
+    clear(); const c = ep.k === 'cso' ? courseCSO(ep) : ep.k === 'cross' ? courseCross(ep) : ep.k === 'course' ? courseCourse(ep) : ep.k === 'hunter' ? courseHunter(ep) : ep.k === 'western' ? courseWestern(ep) : ep.k === 'balade' ? courseBalade(ep) : ep.k === 'plage' ? coursePlage(ep) : courseDressage(ep);
     c.obs.forEach(buildObstacle);
     const h = makeHorse(THREE, it.def, COAT[it.def.robe]); h.setEquip(it.eq, { rider:true, jacket:o.jacket, cru:!it.eq.selle }); group.add(h.root); h.root.rotation.order = 'YXZ';
     if(o.prof) prof(o.prof, c.kind);
     const s = it.def.s, form = o.form == null ? 1 : o.form;   // forme : 0.8 à 1.05 selon les soins
     R = { c, ep, h, it, x:c.start[0], z:c.start[1], a:c.start[2], v:0, gait:0, y:0, vy:0, airT:0, airLen:1, steer:0, next:0, pen:0, refus:0, bars:0, t:0, go:false, count:3.4, done:false, stam:100, msgT:0,
       vmax:[0, 1.7, 3.7, (6.0 + .5 * s[0]) * form], jumpH:(.78 + .17 * s[1]) * (.9 + .1 * form), endu:s[3], tol:.35 + .09 * s[2], mi:0, idx:0, dev:0, devN:0, gOK:0, gN:0, notes:[], haltT:0, falls:[], path:null, camP:new THREE.Vector3(), camL:new THREE.Vector3(), first:true, style:100, sec:0, touches:0, tour:1, tourne:0, prevAng:null, etr:'avec', assis:false, mode:null, cabre:0, cabreOK:false, o, eqBase:it.eq };
+    if(o.compagnons) compagnons(o.compagnons, c);
     if(c.kind === 'dressage') showPath(c.moves[0]);
     if(c.obs && c.obs.length){ const hmax = Math.max(...c.obs.map(b => b.h || 0)); if(hmax > 0) R.jumpH = Math.max(R.jumpH, hmax * 1.12 + .12); }   // 10/12 : chaque cheval peut franchir la plus haute barre (en sautant au bon moment)
     h.root.position.set(R.x, 0, R.z); h.root.rotation.y = R.a; start('ride'); rideCam(1); hud();
   }
+  /* 20/12 (Essil : « des cours avec Salma et Amine à côté pour de vrai ») : les compagnons de cours, à cheval, leur prénom au-dessus.
+     Dans une carrière, ils tournent sur la piste au trot (et parfois au pas) ; en balade, ils suivent la cavalière. */
+  function compagnons(L, c){ const boucle = c.kind === 'dressage' ? [9.5, 19.5] : c.kind === 'cso' || c.kind === 'hunter' ? [40, 27] : null;
+    R.comp = L.map((x, i) => { const h = makeHorse(THREE, x.def, COAT[x.def.robe]); h.setEquip(x.eq || { filet:'havane', selle:'havane', tapis:i ? 'violet' : 'vert' }, { rider:true, jacket:x.jacket }); group.add(h.root);
+      sprite(label(x.n, { bg:x.col || '#1f3c88', fs:52, w:256, h:80 }), 1.6, .5, 0, 3.1 * (x.def.t || 1), 0, h.root);
+      return { h, boucle, t:i * .5, v:0, i, lag:(i + 1) * 22, cote:i ? 2.8 : -2.8, pas:0 }; }); }
+  function bougeCompagnons(dt){ const P = (b, t) => { const per = 2 * (b[0] + b[1]); let d = ((t % 1) + 1) % 1 * per; if(d < 2 * b[0]) return [b[0] - d, -b[1]]; d -= 2 * b[0]; if(d < 2 * b[1]) return [-b[0], -b[1] + d]; d -= 2 * b[1]; if(d < 2 * b[0]) return [-b[0] + d, b[1]]; d -= 2 * b[0]; return [b[0], b[1] - d]; };
+    (R.hist = R.hist || []).unshift([R.x, R.z, R.a]); if(R.hist.length > 400) R.hist.pop();
+    R.comp.forEach(k => { let x, z, a, v;
+      if(k.boucle){ k.pas += dt; const cible = !R.go ? 0 : (Math.floor((k.pas + k.i * 9) / 14) % 3 === 2 ? 1.6 : 3.2); k.v += Math.max(-2 * dt, Math.min(2 * dt, cible - k.v)); const per = 2 * (k.boucle[0] + k.boucle[1]); k.t += k.v / per * dt;
+        [x, z] = P(k.boucle, k.t); const [x2, z2] = P(k.boucle, k.t + .002); a = Math.atan2(x2 - x, z2 - z); v = k.v; }
+      else { const H = R.hist[Math.min(R.hist.length - 1, k.lag)], H2 = R.hist[Math.min(R.hist.length - 1, k.lag + 6)]; const [fx, fz] = fwd(H[2]); x = H[0] + fz * k.cote; z = H[1] - fx * k.cote; a = H[2]; v = Math.hypot(H[0] - H2[0], H[1] - H2[1]) / (6 * Math.max(dt, .008)); }
+      k.h.root.position.set(x, 0, z); k.h.root.rotation.y = a; k.h.update(dt, { gait:v < .2 ? 0 : v < 2.6 ? 1 : v < 5 ? 2 : 3, speedK:v < 2.6 ? v / 1.7 : v < 5 ? v / 3.7 : v / 7 }); }); }
   // 06/12 (Khayl) : le moniteur est là, debout au bord de la piste (photo ComfyUI détourée), il regarde toujours la cavalière
   function prof(src, kind){ const pos = kind === 'dressage' ? [11.6, -2] : kind === 'cso' ? [-31.5, -23] : null; if(!pos) return;
     new THREE.TextureLoader().load(src, t => { if(!R) return; t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height, s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, transparent:true })); s.center.set(.5, 0); s.scale.set(1.8 * k, 1.8, 1); s.position.set(pos[0], 0, pos[1]); group.add(s); R.profS = s; }); }
@@ -325,7 +355,7 @@ export function createWorld(THREE, canvas, api){
     v.set(R.x - fx * back, hi + R.y * .5, R.z - fz * back); R.camP.lerp(v, R.first ? 1 : k); v.set(R.x + fx * 5, 1.2 + R.y * .6, R.z + fz * 5); R.camL.lerp(v, R.first ? 1 : k); R.first = false; cam.position.copy(R.camP); cam.lookAt(R.camL); }
   function msg(m, kind){ api.hud({ msg:m, kind }); }
   function hud(){ const c = R.c, o = { time:R.t, pen:R.pen, gait:R.gait, stam:R.stam, kind:c.kind, count:R.go ? 0 : Math.ceil(R.count - .4) };
-    if(c.kind === 'dressage'){ const m = c.moves[R.mi]; o.move = m ? m.txt : ''; o.want = m && m.g; o.mi = R.mi; o.mn = c.moves.length; o.notes = R.notes; o.m = m; o.etr = R.etr; o.assis = R.assis; o.mode = R.mode; o.req = m ? manque(m) : []; }
+    if(c.kind === 'dressage'){ const m = c.moves[R.mi]; o.move = m ? m.txt : ''; o.want = m && m.g; o.mi = R.mi; o.mn = c.moves.length; o.notes = R.notes; o.m = m; o.etr = R.etr; o.assis = R.assis; o.mode = R.mode; o.req = m ? manque(m) : []; o.live = m && m.d ? R.liveC : null; }
     else { o.next = R.next; o.nb = c.obs.length; o.opt = c.opt; o.lab = c.obs[R.next] && c.obs[R.next].lab; o.hNext = c.obs[R.next] && c.obs[R.next].h; o.det = c.obs.filter(b => b.lab && b.lab[0] === 'D').length;
       if(c.kind === 'course'){ o.place = place(); o.nb2 = c.rivals.length + 1; o.tour = Math.floor(R.next / OV.nb) + 1; o.tours = c.tours; }
       if(c.kind === 'hunter') o.score = Math.max(0, R.style);
@@ -354,7 +384,7 @@ export function createWorld(THREE, canvas, api){
     if(c.kind === 'course'){ res.place = elim ? c.rivals.length + 1 : 1 + c.rivals.filter(v => v.fini).length; res.nb = c.rivals.length + 1; res.rank = Math.min(3, res.place - 1); }
     else if(c.kind === 'hunter'){ const over = Math.max(0, R.t - c.opt); res.pct = elim ? 0 : Math.max(0, Math.min(100, R.style - over / 2)); res.bars = R.bars; res.refus = R.refus; res.regul = R.sec < 4 ? 'oui 👍' : 'à travailler'; res.rank = elim ? 3 : res.pct >= 70 ? 0 : res.pct >= 60 ? 1 : res.pct >= 50 ? 2 : 3; }
     else if(c.kind === 'western'){ res.touches = R.touches; res.total = R.t + R.touches * 5; const m = c.tmax; res.rank = elim ? 3 : res.total <= m[0] ? 0 : res.total <= m[1] ? 1 : res.total <= m[2] ? 2 : 3; }
-    else if(c.kind === 'dressage'){ const tot = R.notes.reduce((a, b) => a + b, 0), pct = R.notes.length ? tot / (R.notes.length * 10) * 100 : 0; res.notes = R.notes; res.pct = pct; res.rank = elim ? 3 : pct >= 70 ? 0 : pct >= 60 ? 1 : pct >= 50 ? 2 : 3; }
+    else if(c.kind === 'dressage'){ const tot = R.notes.reduce((a, b) => a + b, 0), pct = R.notes.length ? tot / (R.notes.length * 10) * 100 : 0; res.notes = R.notes; res.why = R.why || []; res.figs = c.moves.map(x => x.txt); res.pct = pct; res.rank = elim ? 3 : pct >= 70 ? 0 : pct >= 60 ? 1 : pct >= 50 ? 2 : 3; }
     else { const over = Math.max(0, R.t - c.opt), tp = c.kind === 'cso' ? Math.ceil(over / 4) : Math.round(over * .4 * 10) / 10; res.timePen = tp; res.jumpPen = R.pen; res.pen = R.pen + tp; res.bars = R.bars; res.refus = R.refus; res.opt = c.opt;
       res.rank = elim ? 3 : res.pen === 0 ? 0 : res.pen <= 4 ? 1 : res.pen <= (c.kind === 'cso' ? 8 : 20) ? 2 : 3; }
     api.sfx(res.rank < 3 ? 'bravo' : 'fin'); setTimeout(() => api.finish(res), 1400); }
@@ -401,6 +431,7 @@ export function createWorld(THREE, canvas, api){
         else { R.prevAng = null; R.tourne = 0; } } }
     // le hunter : le galop doit rester régulier entre les obstacles
     if(c.kind === 'hunter' && !R.done && R.next > 0 && R.y <= 0){ if(R.gait < 3){ R.style -= 2 * dt; R.sec += dt; if(!R.galW){ R.galW = 1; msg('Garde le galop : le jury regarde la régularité', 'warn'); } } else R.galW = 0; }
+    if(R.comp) bougeCompagnons(dt);
     // la course : les adversaires galopent sur la piste
     if(c.rivals) c.rivals.forEach((v, i) => { const fin = c.t0 + c.tours * 6.2832;
       if(!v.fini){ const k = (v.t - c.t0) / (fin - c.t0), sprint = k > .8 ? 1.06 : 1, cible = R.go ? v.vb * sprint * (1 + .04 * Math.sin(R.t * .5 + i * 2)) : 0; v.v += Math.max(-4 * dt, Math.min(3.2 * dt, cible - v.v)); }
@@ -413,14 +444,15 @@ export function createWorld(THREE, canvas, api){
     if(c.kind === 'dressage' && !R.done){ const m = c.moves[R.mi];
       if(m && m.halt && m.act){ const dist = Math.hypot(R.x - m.halt[0], R.z - m.halt[1]); R.haltD = Math.min(R.haltD == null ? 99 : R.haltD, dist);
         const ici = R.v < .15 && dist < 3.5, fait = m.act === 'cabre' ? R.cabreOK && R.cabre <= 0 : R.etr === m.act;
-        if(ici){ R.haltT += dt; if(R.haltT >= 1 && fait) note(Math.max(5, 10 - Math.max(0, dist - .5) * 2)); } else { if(R.haltD < 3 && dist > 8) note(3); }
+        if(ici){ R.haltT += dt; if(R.haltT >= 1 && fait) note(Math.max(5, 10 - Math.max(0, dist - .5) * 2), dist < 1.5 ? 'pile au bon endroit' : 'à ' + dist.toFixed(1).replace('.', ',') + ' m de la lettre'); } else { if(R.haltD < 3 && dist > 8) note(3, 'pas arrêtée : on est repartie trop tôt'); }
         api.hud({ halt:Math.min(1, R.haltT) }); }
       else if(m && m.halt){ const dist = Math.hypot(R.x - m.halt[0], R.z - m.halt[1]); R.haltD = Math.min(R.haltD == null ? 99 : R.haltD, dist);
-        if(R.v < .15 && dist < 3){ R.haltT += dt; if(R.haltT >= 3) note(Math.max(4, 10 - Math.max(0, dist - .5) * 2.4)); } else { R.haltT = 0; if(R.haltD < 3 && dist > 7) note(3); }
+        if(R.v < .15 && dist < 3){ R.haltT += dt; if(R.haltT >= 3) note(Math.max(4, 10 - Math.max(0, dist - .5) * 2.4), dist < 1.2 ? 'arrêt immobile, pile au bon endroit' : 'arrêt immobile, à ' + dist.toFixed(1).replace('.', ',') + ' m du rond'); } else { R.haltT = 0; if(R.haltD < 3 && dist > 7) note(3, 'pas d\'arrêt de 3 secondes'); }
         api.hud({ halt:R.haltT / 3 }); }
       else if(m){ let best = 1e9, bi = R.idx; for(let k = R.idx; k < Math.min(m.d.length, R.idx + 14); k++){ const dd = Math.hypot(R.x - m.d[k][0], R.z - m.d[k][1]); if(dd < best){ best = dd; bi = k; } } R.idx = bi;
         if(R.v > .3){ R.dev += Math.min(best, 4) * dt; R.devN += dt; R.gN += dt; if(R.gait === m.g && !manque(m).length) R.gOK += dt; }
-        if(R.idx >= m.d.length - 3 || (best > 13 && R.devN > 4)){ const avg = R.devN ? R.dev / R.devN : 4, gf = R.gN ? R.gOK / R.gN : 0; note(best > 13 ? 3 : 10 - Math.max(0, avg - R.tol) * 3.4 - (1 - gf) * 5); } }
+        if(R.idx >= m.d.length - 3 || (best > 13 && R.devN > 4)){ const avg = R.devN ? R.dev / R.devN : 4, gf = R.gN ? R.gOK / R.gN : 0; if(best > 13) note(3, 'on a quitté la figure'); else { const why = (avg <= R.tol + .3 ? 'bien sur la ligne' : avg <= R.tol + 1.2 ? 'un peu à côté de la ligne' : 'trop loin de la ligne') + ', ' + (gf >= .9 ? 'bonne allure' : gf >= .6 ? 'pas toujours ' + ['', 'au pas', 'au trot', 'au galop'][m.g] : 'pas ' + ['', 'au pas', 'au trot', 'au galop'][m.g]); note(10 - Math.max(0, avg - R.tol) * 3.4 - (1 - gf) * 5, why); } }
+        R.liveC = best <= R.tol + .3 ? 0 : best <= R.tol + 1.2 ? 1 : 2; }
     }
     let ck = 0; if(R.cabre > 0){ R.cabre -= dt; ck = Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - R.cabre / 2.4))); if(R.cabre <= 0) api.sfx('ok'); }
     const tk = h.def.t || 1; h.root.position.set(R.x - fx * .55 * ck * tk, R.y + .62 * ck * tk, R.z - fz * .55 * ck * tk); h.root.rotation.y = R.a; h.root.rotation.x = -.78 * ck;
@@ -440,7 +472,7 @@ export function createWorld(THREE, canvas, api){
   function setEtr(v){ if(!R || R.done) return; R.etr = v; R.h.setEquip(R.eqBase, { rider:true, jacket:R.o.jacket, cru:!R.eqBase.selle, etriers:v }); api.sfx('tap'); }
   function cabrer(){ if(!R || R.done || R.cabre > 0) return false; if(R.v > .3){ msg('Arrête-toi d\'abord : la pesade se demande à l\'arrêt', 'warn'); return false; }
     R.cabre = 2.4; api.sfx('cabre'); const m = R.c.moves && R.c.moves[R.mi]; if(m && m.act === 'cabre' && Math.hypot(R.x - m.halt[0], R.z - m.halt[1]) < 3.5) R.cabreOK = true; return true; }
-  function note(n){ n = Math.round(Math.max(0, Math.min(10, n)) * 2) / 2; R.notes.push(n); msg('Note : ' + String(n).replace('.', ',') + ' / 10', n >= 7 ? 'good' : n >= 5 ? 'warn' : 'bad'); api.sfx(n >= 7 ? 'ok' : 'tap');
+  function note(n, why){ n = Math.round(Math.max(0, Math.min(10, n)) * 2) / 2; R.notes.push(n); (R.why = R.why || []).push(why || ''); msg('Note : ' + String(n).replace('.', ',') + ' / 10' + (why ? ' · ' + why : ''), n >= 7 ? 'good' : n >= 5 ? 'warn' : 'bad'); api.sfx(n >= 7 ? 'ok' : 'tap');
     R.mi++; R.idx = 0; R.dev = R.devN = R.gOK = R.gN = 0; R.haltT = 0; R.haltD = null; R.cabreOK = false; const m = R.c.moves[R.mi]; showPath(m); if(!m) end(false); }
 
   return { __cam:cam, openStable, select, harness, refreshEquip, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stable:() => ST, openRide, setGait, gaitBy:d => R && setGait(R.gait + d), jump, steer:s => { if(R) R.steer = s; }, ride:() => R, stop, resize, mode:() => mode,

@@ -121,7 +121,8 @@ export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : {
         ctx.globalAlpha = .3 + .7 * Math.max(0, p.hp); ctx.drawImage(spotTex(p.kind), x - r / 2, y - r / 2, r, r); ctx.globalAlpha = 1; });
       if(s.eat > 0){ const a = ancre(it.def.id, 'naseau'); if(a){ const [x, y] = pt(P, a); ctx.font = `${Math.round(P.h * .09)}px serif`; ctx.textAlign = 'center'; ctx.fillText('🌾', x + Math.sin(s.eat * 6) * 4, y + P.h * .06); } }
       // la brosse dans la main
-      if(s.ptr && s.tool){ const ti = img(IMG + 'o-' + s.tool + '.webp'); if(ok(ti)){ const z = Math.max(54, P.h * .13); ctx.save(); ctx.translate(s.ptr[0], s.ptr[1]); ctx.rotate(Math.sin(t * 18) * .12); ctx.beginPath(); ctx.arc(0, 0, z / 2, 0, 7); ctx.closePath(); ctx.save(); ctx.clip(); ctx.drawImage(ti, -z / 2, -z / 2, z, z); ctx.restore(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); } }
+      if(s.ptr && s.tool === 'main'){ ctx.font = Math.max(48, P.h * .11) + 'px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('✋', s.ptr[0], s.ptr[1] - 20); }
+      else if(s.ptr && s.tool){ const ti = img(IMG + 'o-' + s.tool + '.webp'); if(ok(ti)){ const z = Math.max(54, P.h * .13); ctx.save(); ctx.translate(s.ptr[0], s.ptr[1]); ctx.rotate(Math.sin(t * 18) * .12); ctx.beginPath(); ctx.arc(0, 0, z / 2, 0, 7); ctx.closePath(); ctx.save(); ctx.clip(); ctx.drawImage(ti, -z / 2, -z / 2, z, z); ctx.restore(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.stroke(); ctx.restore(); } }
     }
     s.fx.forEach(f => { ctx.globalAlpha = Math.max(0, 1 - f.t / f.vie); const z = f.z * (1 + f.t * .8); ctx.drawImage(spotTex(f.k), f.x - z / 2, f.y - z / 2, z, z); }); ctx.globalAlpha = 1;
   }
@@ -148,6 +149,9 @@ export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : {
     if(s.sel < 0){ s.tx = Math.max(0, Math.min((s.list.length - 1) * espace(), s.tx - dx)); s.camX = s.tx; return; }
     const r = canvas.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top; s.ptr = [px, py];
     if(!s.tool || (O.zoom && s.spots.some(q => q.hp > 0))) return; const P = placeSoin(), it = s.list[s.sel], reach = Math.max(34, P.h * .085);
+    // 20/12 (Essil) : caresser avec la main, partout sur le cheval, même s'il n'est pas encore propre
+    if(s.tool === 'main'){ if(px < P.x || px > P.x + P.w || py < P.y || py > P.y + P.h) return; PT.pet += mv * 2.2; if(Math.random() < .08) fx('coeur', px, py, 1, 26);
+      if(PT.pet > W * .5){ PT.pet = 0; fx('coeur', px, py - 20, 3, 36); api.spot({ pet:true, main:true, horse:it }); } return; }
     let hit = false, wrong = null;
     s.spots.forEach(p => { if(p.hp <= 0) return; const a = ancre(it.def.id, p.a); const [sx, sy] = pt(P, [a[0] + p.j[0], a[1] + p.j[1]]); if(Math.hypot(sx - px, sy - py) > reach) return;
       const bons = ALT[p.kind] || [p.need]; if(!bons.includes(s.tool)){ wrong = wrong || p; return; }
