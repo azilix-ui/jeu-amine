@@ -8,51 +8,38 @@
 *{box-sizing:border-box}
 body{margin:0;color:white;background:radial-gradient(ellipse at 82% 0%,#137b9a,transparent 62%),#071930;font:16px system-ui}
 main{min-height:100svh;display:grid;place-items:center;padding:24px}
-form{width:min(100%,360px)}
+section{width:min(100%,360px)}
 h1{font:italic 1000 clamp(56px,13vw,84px)/.86 Arial;letter-spacing:-.06em;margin:20px 0 32px}
 em{color:#dcff42}
-label{font-weight:bold}input,button{display:block;width:100%;margin:12px 0;border-radius:10px;font:inherit;padding:15px;border:1px solid #fff6}
-input{background:#07162e;color:white}button{background:#dcff42;color:#0a1a31;font-weight:900;cursor:pointer}small{letter-spacing:3px}
 p{color:#ffdc95}a{color:#c4ecff}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
 [hidden]{display:none!important}
-@media(max-height:500px){h1{font-size:38px;margin:12px 0}h1 br{display:none}main{padding:10px}input,button{padding:10px}}
+@media(max-height:500px){h1{font-size:38px;margin:12px 0}h1 br{display:none}main{padding:10px}}
 </style>
 <script src="./temps.php" defer></script>
 </head><body>
-<main><form method="post" action="./jeu.php">
+<main><section>
 <small>★　 TUNISIE　 /　 06 MONDES</small><h1>TOUNES <br><em>SQUAD</em></h1>
-<label for="code">Code de Tounes Squad</label>
-<input id="code" name="code" type="password" maxlength="64" required autocomplete="off">
-<button type="submit">JOUER　❯❯</button>
-<p role="status" aria-live="polite"></p>
-<a href="/">← Retour à l’accueil</a>
-</form></main>
+<p role="status" aria-live="polite">Chargement du jeu…</p>
+<a href="./" hidden id="retry">Réessayer · </a><a href="/">Retour à l’accueil</a>
+</section></main>
 <iframe hidden title="Tounes Squad" sandbox="allow-scripts allow-pointer-lock" allow="fullscreen; autoplay" allowfullscreen></iframe>
 <script>
-const squadForm=document.querySelector('main form')
-squadForm.addEventListener('submit',async e=>{
- e.preventDefault()
- if(!window.Famille?.estJeu?.(location.pathname)){
-  squadForm.querySelector('p').textContent='Le contrôle du temps de jeu est indisponible. Recharge la page.'
-  return
- }
- const button=squadForm.querySelector('button'), info=squadForm.querySelector('p')
+document.addEventListener('DOMContentLoaded',async()=>{
+ const panel=document.querySelector('main'),info=panel.querySelector('[role=status]')
  const frame=document.querySelector('iframe[title="Tounes Squad"]')
- button.disabled=true
- info.textContent='Chargement du jeu…'
  try{
-  const res=await fetch('./jeu.php',{method:'POST',body:new FormData(squadForm),cache:'no-store',redirect:'error'})
-  if(res.status===401||res.status===403){location.reload();return}
-  if(res.status===422){info.textContent='Code du jeu incorrect. Réessaie !';return}
+  if(!window.Famille?.estJeu?.(location.pathname))throw Error()
+  const res=await fetch('./jeu.php',{cache:'no-store',redirect:'error'})
   if(!res.ok)throw Error()
   const html=await res.text()
   if(!html.includes('id="choices"'))throw Error()
   frame.srcdoc=html
   frame.hidden=false
-  squadForm.closest('main').hidden=true
+  panel.hidden=true
   frame.focus()
- }catch{info.textContent='Le jeu est momentanément indisponible. Réessaie dans un instant.'}
- finally{button.disabled=false;squadForm.reset()}
+ }catch{
+  info.textContent='Impossible de lancer le jeu pour le moment.'
+  document.getElementById('retry').hidden=false
+ }
 })
 </script></body></html>
-
