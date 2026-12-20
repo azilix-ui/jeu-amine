@@ -15,6 +15,7 @@ p{color:#ffdc95}a{color:#c4ecff}iframe{position:fixed;inset:0;width:100%;height:
 [hidden]{display:none!important}
 @media(max-height:500px){h1{font-size:38px;margin:12px 0}h1 br{display:none}main{padding:10px}}
 </style>
+<script src="./profil.js"></script>
 <script src="./temps.php" defer></script>
 </head><body>
 <main><section>
@@ -47,12 +48,31 @@ document.addEventListener('DOMContentLoaded',async()=>{
 {
  const game=document.querySelector('iframe[title="Tounes Squad"]')
  const key=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('')
+ squadProfile(game,Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join(''))
  let joined=false
 // The parent alone owns the microphone. Audio travels directly between peers.
 const mic=document.createElement('button')
 mic.title='Micro de l’équipe · Échap pour accéder au bouton sur PC · M pour couper';mic.id='mic';mic.hidden=true;mic.textContent='MICRO OFF'
 mic.style.cssText='position:fixed;right:4%;top:calc(4% + 61px);z-index:5;padding:10px 9px;border-radius:8px;color:white;background:#091c35;border:1px solid #fff9;font:bold 12px Arial;touch-action:manipulation'
-document.body.append(mic)
+const help=document.createElement('dialog')
+help.style.cssText='max-width:min(86vw,410px);color:white;background:#0b243c;border:1px solid #6c8fab;border-radius:16px;padding:22px;font:16px/1.45 Arial'
+help.innerHTML='<strong>Micro de l’équipe</strong><p></p><button style="padding:12px">Fermer</button> <button style="padding:12px;background:#d7ff53">Réessayer</button>'
+help.querySelector('button').onclick=()=>help.close()
+help.lastElementChild.onclick=()=>{help.close();mic.click()}
+const listen=document.createElement('button')
+listen.style.cssText=mic.style.cssText+';top:calc(4% + 104px)'
+listen.textContent='Activer le son';listen.hidden=true
+listen.onclick=()=>{for(const p of peers.values())if(p.audio.srcObject)p.audio.play().then(()=>{p.silent=false;refresh()}).catch(()=>{})}
+document.body.append(mic,listen,help)
+function failure(error){
+ const ios=/iPad|iPhone/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)
+ const denied=ios?'Sur iPad, ouvre le site dans Safari. Dans le menu de la page, ouvre les réglages du site et autorise le microphone. Vérifie aussi les restrictions de Temps d’écran.':'Dans les autorisations du site, autorise le microphone. Sur Android, vérifie aussi Paramètres → Applications → Chrome → Autorisations → Microphone.'
+ const msg={NotAllowedError:denied,SecurityError:denied,NotReadableError:'Le micro est occupé. Ferme les autres appels et réessaie.',NotFoundError:'Aucun micro détecté. Vérifie le micro ou le casque.',Unsupported:'Ouvre ce jeu directement dans Safari ou Chrome avec une connexion HTTPS.'}
+ off('Réessayer le micro')
+ help.querySelector('p').textContent=msg[error.name]||'Micro indisponible. Vérifie les réglages du navigateur et réessaie.'
+ if(help.showModal&&!help.open)help.showModal()
+ else help.open=true
+}
 let stream=null,token='',myId=-1,epoch=0,monitor=0
 const peers=new Map()
 function closePeer(id){
@@ -61,6 +81,7 @@ function closePeer(id){
  peers.delete(id);p.pc.close();p.audio.srcObject=null;p.audio.remove()
 }
 function off(label='MICRO OFF'){
+ listen.hidden=true;if(help.open)help.close()
  epoch++;clearTimeout(monitor);token=''
  stream?.getTracks().forEach(t=>t.stop());stream=null
  for(const id of peers.keys())closePeer(id)
@@ -68,6 +89,7 @@ function off(label='MICRO OFF'){
 }
 function refresh(){
  if(!stream)return
+ listen.hidden=![...peers.values()].some(p=>p.silent)
  const connected=[...peers.values()].filter(p=>p.pc.connectionState==='connected')
  mic.textContent='MICRO ON · '+connected.length+'/2'
  if([...peers.values()].some(p=>p.pc.connectionState==='failed'||p.blocked))mic.textContent='MICRO ON · Relancer'
@@ -77,14 +99,14 @@ mic.onclick=async()=>{
  const current=++epoch
  mic.textContent='Autoriser…'
  try{
-  if(!window.RTCPeerConnection||!navigator.mediaDevices)throw Error()
-  const capture=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:false})
+  if(!window.isSecureContext||!window.RTCPeerConnection||!navigator.mediaDevices?.getUserMedia)return failure({name:'Unsupported'})
+  const capture=await navigator.mediaDevices.getUserMedia({audio:true,video:false})
   if(current!==epoch||!joined||document.hidden){capture.getTracks().forEach(t=>t.stop());return}
   stream=capture
   stream.getAudioTracks()[0].onended=()=>{if(stream===capture)off()}
   token=crypto.getRandomValues(new Uint32Array(2)).join('-')
   mic.style.background='#087457';refresh()
- }catch{off('Micro refusé · Réessayer')}
+ }catch(error){if(current===epoch&&joined)failure(error);return}
  game.focus()
 }
 async function negotiate(p,id,desc){
@@ -119,7 +141,7 @@ function voices(data){
    const p={pc,audio,token:x.voice}
    peers.set(id,p)
    pc.onconnectionstatechange=refresh
-   pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>{p.blocked=true;refresh()})}
+   pc.ontrack=e=>{audio.srcObject=e.streams[0];audio.play().catch(()=>{p.silent=true;refresh()})}
    pc.addTrack(stream.getAudioTracks()[0],stream)
    if(myId<id)negotiate(p,id)
   }

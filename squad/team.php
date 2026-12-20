@@ -27,13 +27,14 @@ if(empty($r['players'])){
  $r=['players'=>[],'advanced'=>!empty($d['advanced']),'phase'=>'wait','round'=>0,'world'=>max(0,min(5,(int)($d['world']??0))),'easy'=>!empty($d['easy']),'kills'=>0,'hp'=>9,'bots'=>[],'last'=>$now,'serial'=>0];
 }
 function player($i,$key,$now){
- return ['id'=>$i,'key'=>$key,'seen'=>$now,'x'=>[0,-3,3][$i],'z'=>[13,8,8][$i],'yaw'=>[0,-.29,.29][$i],'pitch'=>0,'weapon'=>0,'shots'=>0,'score'=>0,'paused'=>false,'fireAt'=>0];
+ return ['id'=>$i,'key'=>$key,'seen'=>$now,'x'=>[0,-3,3,-2,2][$i],'z'=>[13,8,8,11,11][$i],'yaw'=>[0,-.29,.29,-.15,.15][$i],'pitch'=>0,'weapon'=>0,'shots'=>0,'score'=>0,'paused'=>false,'fireAt'=>0];
 }
 $me=array_search($key,array_map(static function($p){return $p['key'];},$r['players']),true);
 if($me===false){
  if($action!=='join')reply(['error'=>'gone']);
  $me=(int)($d['id']??-1);
- if($me<0||$me>2||isset($r['players'][$me]))reply(['error'=>'taken','used'=>array_keys($r['players'])]);
+ if(count($r['players'])>=3)reply(['error'=>'full']);
+ if($me<0||$me>4||isset($r['players'][$me]))reply(['error'=>'taken','used'=>array_keys($r['players'])]);
  $r['players'][$me]=player($me,$key,$now);
 }
 $advanced=!empty($r['advanced']);
