@@ -19,6 +19,7 @@ export function cle(res){
   if(res.kind === 'dressage' || res.kind === 'hunter') return [0, -(res.pct || 0), res.time || 0];
   if(res.kind === 'course') return [0, res.place || 9, res.time || 0];
   if(res.kind === 'western') return [0, res.total || res.time || 0, 0];
+  if(res.kind === 'libre') return [0, 0, 0];   // 22/12 : une balade ensemble : pas de classement
   return [0, res.pen || 0, res.time || 0];
 }
 const compare = (a, b) => { const x = cle(a), y = cle(b); for(let i = 0; i < 3; i++) if(x[i] !== y[i]) return x[i] - y[i]; return 0; };
@@ -28,6 +29,7 @@ export function resume(res){
   if(res.kind === 'dressage' || res.kind === 'hunter') return f1(res.pct) + ' %';
   if(res.kind === 'course') return res.place + (res.place === 1 ? 'er' : 'e') + ' · ' + f1(res.time) + ' s';
   if(res.kind === 'western') return f1(res.total) + ' s';
+  if(res.kind === 'libre') return '🌿 balade finie (' + Math.round((res.time || 0) / 60) + ' min)';
   return f1(res.pen) + ' pt · ' + f1(res.time) + ' s';
 }
 
@@ -91,7 +93,7 @@ export class Duel {
     while(this.actif){
       const t0 = performance.now(), o = this.etat; let msg = null;
       if(this.sortant){ msg = { f:this.sortant, cheval:this.o.cheval() }; }
-      else if(o && o.map){ msg = { x:Math.round(o.map.x * 10) / 10, z:Math.round(o.map.z * 10) / 10, n:o.next, nb:o.nb || o.mn || o.tours, pen:o.kind === 'hunter' ? Math.round(o.score) : o.pen, k:o.kind, pl:o.place, t:Math.round(o.time) }; }
+      else if(o && o.map){ msg = { x:Math.round(o.map.x * 10) / 10, z:Math.round(o.map.z * 10) / 10, a:Math.round(o.map.a * 100) / 100, hd:this.o.chevalDef ? this.o.chevalDef() : null, n:o.next, nb:o.nb || o.mn || o.tours, pen:o.kind === 'hunter' ? Math.round(o.score) : o.pen, k:o.kind, pl:o.place, t:Math.round(o.time) }; }
       try{ const r = await post({ action:'sync', code:this.code, client:this.client, since:this.since, msgs:msg || [] });
         if(this.since === 0) this.since = r.id; else { this.since = r.id; r.msgs.forEach(m => this.recoit(m.c, m.m)); } }catch(e){}
       this.tableau();
@@ -109,9 +111,11 @@ export class Duel {
     let T = $('duelHud'); if(!T){ T = document.createElement('div'); T.id = 'duelHud'; document.body.appendChild(T); }
     if(!this.actif || this.o.ecran() !== 'ride'){ T.style.display = 'none'; return; } T.style.display = '';
     T.innerHTML = '<b>🏆 Concours entre nous</b>' + this.room.joueurs.map(j => { const c = j.client, a = this.autres[c] || {}, r = this.res[c], moi = c === this.client;
-      const txt = r ? '🏁 ' + resume(r) : moi ? 'toi' : a.n != null ? (a.k === 'dressage' ? 'figure ' + (a.n + 1) : a.k === 'course' ? (a.pl || '?') + (a.pl === 1 ? 'er' : 'e') : 'obstacle ' + Math.min((a.n || 0) + 1, a.nb || 99)) + (a.k === 'hunter' ? ' · ' + a.pen + ' %' : a.pen != null && a.k !== 'dressage' && a.k !== 'course' ? ' · ' + a.pen + ' pt' : '') : 'en route…';
+      const txt = r ? '🏁 ' + resume(r) : moi ? 'toi' : a.k === 'libre' ? '🌿 en balade' : a.n != null ? (a.k === 'dressage' ? 'figure ' + (a.n + 1) : a.k === 'course' ? (a.pl || '?') + (a.pl === 1 ? 'er' : 'e') : 'obstacle ' + Math.min((a.n || 0) + 1, a.nb || 99)) + (a.k === 'hunter' ? ' · ' + a.pen + ' %' : a.pen != null && a.k !== 'dressage' && a.k !== 'course' ? ' · ' + a.pen + ' pt' : '') : 'en route…';
       return `<div><i style="background:${this.couleur(c)}"></i>${esc(j.nom)}<span>${txt}</span></div>`; }).join(''); }
   // les autres cavaliers sur la petite carte
+  // 22/12 : les autres cavaliers, pour les voir en 3D (monde.js bougeAutres)
+  fantomes(){ if(!this.actif) return null; return Object.entries(this.autres).filter(([c, a]) => a.x != null && !this.res[c] && a.hd).map(([c, a]) => ({ id:c, x:a.x, z:a.z, a:a.a || 0, def:a.hd, n:this.nom(c), col:this.couleur(c) })); }
   carte(g, X, Y){ if(!this.actif) return; for(const c in this.autres){ const a = this.autres[c]; if(a.x == null || this.res[c]) continue; g.fillStyle = this.couleur(c); g.strokeStyle = '#fff'; g.lineWidth = 2; g.beginPath(); g.arc(X(a.x), Y(a.z), 7, 0, 7); g.fill(); g.stroke(); } }
   podium(){
     this.podiumFait = true; const cl = this.room.joueurs.map(j => ({ j, r:this.res[j.client] })).sort((a, b) => compare(a.r, b.r)), moi = cl.findIndex(x => x.j.client === this.client), prime = [50, 30, 20][moi] || 0;

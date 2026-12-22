@@ -236,6 +236,43 @@ export function createWorld(THREE, canvas, api){
     for(let k = 0; k < 150; k++){ const z = -120 + k * 1.7, d = new THREE.Mesh(new THREE.CircleGeometry(.5, 6), L('#c9a877')); d.rotation.x = -Math.PI / 2; d.position.set(plageX(z) + (k % 2 ? .6 : -.6), .04, z); group.add(d); }   // les traces de sabots
     return { obs, start:[plageX(-120), -120, 0], bounds:[-40, 28, -140, 140], opt:999, kind:'balade', plage:true };
   }
+  /* 22/12 (Essil : « pour les promenades, pas toujours au même endroit, une nature vraiment différente, pas de balise, on se balade librement, et super joli ») :
+     la balade libre, sans balise ni chrono, dans un des paysages de Tunisie : forêt d'Aïn Draham, montagnes de Kroumirie, dunes de Douz, oasis de Tozeur,
+     champs de fleurs du Cap Bon, plage. Un grand terrain, un panorama photo (ComfyUI, essil/ecuries/img/pano_*.webp), des arbres, des fleurs, de l'eau. */
+  const ECIMG = new URL('img/', import.meta.url).href;
+  function panoE(nom, R0){ const t = new THREE.TextureLoader().load(ECIMG + nom + '.webp'); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.repeat.set(-3, 1); t.wrapT = THREE.ClampToEdgeWrapping;
+    const haut = 2 * Math.PI * R0 / 3 / 2.9; const m = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, haut, 64, 1, true), new THREE.MeshBasicMaterial({ map:t, side:THREE.BackSide, fog:false })); m.position.y = haut * .28; m.userData.garde = true; m.userData.pano = true; group.add(m); }
+  function palmierG(x, z, s = 1){ const pg = new THREE.Group(); pg.position.set(x, 0, z); pg.rotation.set((Math.random() - .5) * .25, Math.random() * 6, (Math.random() - .5) * .25); pg.scale.setScalar(s); group.add(pg); const hh = 6 + Math.random() * 3;
+    cyl(pg, .22, .34, hh, L('#8a6a40'), 0, hh / 2, 0, 7); for(let k = 0; k < 7; k++){ const f = new THREE.Mesh(new THREE.ConeGeometry(.35, 3.6, 4), L('#3f8f4a')); f.position.set(Math.cos(k * .9) * 1.4, hh + .2, Math.sin(k * .9) * 1.4); f.rotation.set(Math.sin(k * .9) * 1.2, 0, -Math.cos(k * .9) * 1.2); pg.add(f); } }
+  function semis(n, col, taille, rmin, rmax, y = .1){ const im = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(taille, 0), L(col), n), o = new THREE.Object3D();
+    for(let i = 0; i < n; i++){ const a = Math.random() * 6.283, r = rmin + Math.sqrt(Math.random()) * (rmax - rmin); o.position.set(Math.cos(a) * r, y, Math.sin(a) * r); o.scale.setScalar(.6 + Math.random() * .8); o.updateMatrix(); im.setMatrixAt(i, o.matrix); } group.add(im); }
+  function colline(x, z, r, h, col){ const m = new THREE.Mesh(new THREE.SphereGeometry(r, 18, 10, 0, 6.283, 0, Math.PI / 2), L(col)); m.scale.y = h / r; m.position.set(x, -.2, z); group.add(m); }
+  function courseLibre(ep){ const env = ep.env || 'foret', SOL = { foret:['t_herbe', '#cfe6bd'], montagne:['t_herbe', '#d8ecc6'], desert:['t_sable', '#f6dcaa'], oasis:['t_sable', '#f3dfb4'], fleurs:['t_herbe', '#e6f5d0'], plage:['t_sable', '#f6e2b8'] }[env] || ['t_herbe', '#ffffff'];
+    const ciel = { foret:'#b9dcf2', montagne:'#a9d4f5', desert:'#8ec9f5', oasis:'#9fd2f5', fleurs:'#b5dcf7', plage:'#9fd8ff' }[env];
+    scene.background = new THREE.Color(ciel); scene.fog = new THREE.Fog(ciel, env === 'foret' ? 50 : 110, env === 'foret' ? 190 : 330);
+    const sol = new THREE.Mesh(new THREE.PlaneGeometry(700, 700), LT(SOL[0], 60, SOL[1])); sol.rotation.x = -Math.PI / 2; group.add(sol);
+    panoE('pano_' + env, 300);
+    const rnd = (a, b) => a + Math.random() * (b - a), loin = (x, z) => Math.hypot(x, z) > 9;
+    if(env === 'foret'){ for(let i = 0; i < 520; i++){ const x = rnd(-170, 170), z = rnd(-170, 170); if(loin(x, z) && Math.abs(x - 10 * Math.sin(z / 20)) > 6) tree(x, z, .9 + Math.random() * 1.6); }
+      semis(900, '#5c8f3c', .35, 6, 160); semis(300, '#7a5230', .25, 8, 160, .05);
+      for(let k = 0; k < 220; k++){ const z = -170 + k * 1.6, d = new THREE.Mesh(new THREE.CircleGeometry(2.4, 8), L('#9b8462')); d.rotation.x = -Math.PI / 2; d.position.set(10 * Math.sin(z / 20), .02, z); group.add(d); } }   // le chemin de la forêt
+    else if(env === 'montagne'){ for(let i = 0; i < 26; i++){ const a = i / 26 * 6.283, r = rnd(120, 200); colline(Math.cos(a) * r, Math.sin(a) * r, rnd(40, 75), rnd(25, 60), ['#6f9a4a', '#7fa35a', '#8a8a7a'][i % 3]); }
+      for(let i = 0; i < 12; i++){ const a = Math.random() * 6.283, r = rnd(40, 100); colline(Math.cos(a) * r, Math.sin(a) * r, rnd(12, 25), rnd(6, 14), '#7fae56'); }
+      for(let i = 0; i < 160; i++){ const x = rnd(-150, 150), z = rnd(-150, 150); if(loin(x, z)) tree(x, z, .8 + Math.random()); } semis(240, '#9a948a', .8, 10, 150, .2); semis(700, '#f2e7b0', .14, 4, 120); }
+    else if(env === 'desert'){ for(let i = 0; i < 40; i++){ const a = Math.random() * 6.283, r = rnd(30, 200); colline(Math.cos(a) * r, Math.sin(a) * r, rnd(14, 40), rnd(4, 14), ['#e9c98d', '#e2bd7c', '#f0d39c'][i % 3]); }
+      for(let i = 0; i < 8; i++) palmierG(rnd(-60, 60), rnd(40, 90)); semis(120, '#b99a6a', .4, 10, 150, .15); }
+    else if(env === 'oasis'){ const lac = new THREE.Mesh(new THREE.CircleGeometry(38, 40), new THREE.MeshLambertMaterial({ color:'#2f8fc0', transparent:true, opacity:.92 })); lac.rotation.x = -Math.PI / 2; lac.position.set(0, .05, 60); group.add(lac);
+      const bord = new THREE.Mesh(new THREE.RingGeometry(38, 44, 40), L('#8fb062')); bord.rotation.x = -Math.PI / 2; bord.position.set(0, .04, 60); group.add(bord);
+      for(let i = 0; i < 70; i++){ const a = Math.random() * 6.283, r = rnd(44, 75); palmierG(Math.cos(a) * r, 60 + Math.sin(a) * r, .8 + Math.random() * .5); }
+      for(let i = 0; i < 18; i++){ const a = Math.random() * 6.283, r = rnd(130, 210); colline(Math.cos(a) * r, Math.sin(a) * r, rnd(20, 45), rnd(5, 15), '#e7c88e'); } }
+    else if(env === 'fleurs'){ semis(2600, '#d7263d', .22, 6, 170, .35); semis(1400, '#ffd23f', .18, 6, 170, .3); semis(700, '#ffffff', .16, 6, 170, .28); semis(500, '#8a4fd8', .16, 6, 170, .3);
+      for(let i = 0; i < 90; i++){ const x = rnd(-160, 160), z = rnd(-160, 160); if(loin(x, z) && Math.hypot(x, z) > 20){ const g = new THREE.Group(); g.position.set(x, 0, z); group.add(g); cyl(g, .25, .35, 2, L('#7a6a50'), 0, 1, 0, 6); const c = new THREE.Mesh(new THREE.IcosahedronGeometry(2.2, 0), L('#8fa978')); c.position.y = 3; c.scale.y = .75; g.add(c); } }
+      for(let i = 0; i < 10; i++){ const a = i / 10 * 6.283; colline(Math.cos(a) * 190, Math.sin(a) * 190, 70, 30, '#8fbf6a'); } }
+    else { const mer = new THREE.Mesh(new THREE.PlaneGeometry(400, 700), new THREE.MeshLambertMaterial({ color:'#2f9fd0', transparent:true, opacity:.92 })); mer.rotation.x = -Math.PI / 2; mer.position.set(232, .05, 0); group.add(mer);
+      for(let z = -330; z < 330; z += 3){ const w = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 3.2), L('#ffffff')); w.rotation.x = -Math.PI / 2; w.position.set(31 + Math.sin(z * .3) * .8, .06, z); group.add(w); }
+      for(let i = 0; i < 70; i++) palmierG(-16 - Math.random() * 40, -300 + i * 9); semis(200, '#d6c3a0', .2, 5, 150, .05); }
+    return { obs:[], start:[ep.dx || 0, 0, 0], bounds:[-160, env === 'plage' ? 30 : 160, -160, 160], opt:999, kind:'libre', env };
+  }
   // la course : une piste ovale ; des balises à passer dans l'ordre ; des adversaires qui galopent
   const OV = { a:55, b:32, lw:12, nb:8 };
   const ovP = (t, d = 0) => [(OV.a + d) * Math.cos(t), (OV.b + d) * Math.sin(t)];
@@ -323,7 +360,7 @@ export function createWorld(THREE, canvas, api){
 
   // it : { def, eq } ; ep : l'épreuve
   function openRide(it, ep, o = {}){
-    clear(); const c = ep.k === 'cso' ? courseCSO(ep) : ep.k === 'cross' ? courseCross(ep) : ep.k === 'course' ? courseCourse(ep) : ep.k === 'hunter' ? courseHunter(ep) : ep.k === 'western' ? courseWestern(ep) : ep.k === 'balade' ? courseBalade(ep) : ep.k === 'plage' ? coursePlage(ep) : courseDressage(ep);
+    clear(); const c = ep.k === 'cso' ? courseCSO(ep) : ep.k === 'cross' ? courseCross(ep) : ep.k === 'course' ? courseCourse(ep) : ep.k === 'hunter' ? courseHunter(ep) : ep.k === 'western' ? courseWestern(ep) : ep.k === 'balade' ? courseBalade(ep) : ep.k === 'plage' ? coursePlage(ep) : ep.k === 'libre' ? courseLibre(ep) : courseDressage(ep);
     c.obs.forEach(buildObstacle);
     const h = makeHorse(THREE, it.def, COAT[it.def.robe]); h.setEquip(it.eq, { rider:true, jacket:o.jacket, cru:!it.eq.selle }); group.add(h.root); h.root.rotation.order = 'YXZ';
     if(o.prof) prof(o.prof, c.kind);
@@ -363,6 +400,14 @@ export function createWorld(THREE, canvas, api){
       pts.frustumCulled = false; group.add(pts); R.met = { pts, k, v:k === 'pluie' ? 16 : 1.6 }; } }
   function meteoPas(dt){ const M = R.met, a = M.pts.geometry.attributes.position, t = R.t || 0; M.pts.position.set(R.x, 0, R.z);
     for(let i = 0; i < a.count; i++){ let y = a.getY(i) - M.v * dt; if(y < 0) y += 22; a.setY(i, y); if(M.k === 'neige') a.setX(i, a.getX(i) + Math.sin(t * .8 + i) * .01); } a.needsUpdate = true; }
+  // 22/12 : les autres cavaliers en ligne (journée portes ouvertes, concours entre nous) : leurs chevaux en 3D, à leur place
+  function bougeAutres(dt){ const L = api.autres() || [], vus = new Set(); R.fant = R.fant || {};
+    L.forEach(a => { if(!a.def || a.x == null) return; vus.add(a.id); let f = R.fant[a.id];
+      if(!f){ const h = makeHorse(THREE, a.def, COAT[a.def.robe]); h.setEquip(a.eq || { filet:'havane', selle:'havane', tapis:'rose' }, { rider:true, jacket:a.col || '#2f9e44' }); group.add(h.root); sprite(label(a.n || '?', { bg:a.col || '#1f6b44', fs:52, w:256, h:80 }), 1.6, .5, 0, 3.1 * (a.def.t || 1), 0, h.root); f = R.fant[a.id] = { h, x:a.x, z:a.z, a:a.a || 0, v:0 }; }
+      const px = f.x, pz = f.z; f.x += (a.x - f.x) * Math.min(1, dt * 4); f.z += (a.z - f.z) * Math.min(1, dt * 4); let d = (a.a || 0) - f.a; while(d > Math.PI) d -= 6.283; while(d < -Math.PI) d += 6.283; f.a += d * Math.min(1, dt * 5);
+      f.v = f.v * .8 + Math.hypot(f.x - px, f.z - pz) / Math.max(dt, .008) * .2; f.h.root.position.set(f.x, 0, f.z); f.h.root.rotation.y = f.a;
+      f.h.update(dt, { gait:f.v < .2 ? 0 : f.v < 2.6 ? 1 : f.v < 5 ? 2 : 3, speedK:f.v < 2.6 ? f.v / 1.7 : f.v < 5 ? f.v / 3.7 : f.v / 7 }); });
+    Object.keys(R.fant).forEach(k => { if(!vus.has(k)){ group.remove(R.fant[k].h.root); delete R.fant[k]; } }); }
   // 06/12 (Khayl) : le moniteur est là, debout au bord de la piste (photo ComfyUI détourée), il regarde toujours la cavalière
   function prof(src, kind){ const pos = kind === 'dressage' ? [11.6, -2] : kind === 'cso' ? [-31.5, -23] : null; if(!pos) return;
     new THREE.TextureLoader().load(src, t => { if(!R) return; t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height, s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, transparent:true })); s.center.set(.5, 0); s.scale.set(1.8 * k, 1.8, 1); s.position.set(pos[0], 0, pos[1]); group.add(s); R.profS = s; }); }
@@ -405,7 +450,7 @@ export function createWorld(THREE, canvas, api){
     api.sfx(res.rank < 3 ? 'bravo' : 'fin'); setTimeout(() => api.finish(res), 1400); }
   function rideTick(dt){
     const c = R.c, h = R.h;
-    if(!R.go){ R.count -= dt; if(R.count <= .4){ R.go = true; api.sfx('cloche'); if(c.kind !== 'dressage') R.gait = 2; } h.update(dt, { gait:0 }); rideCam(1); hud(); return; }
+    if(!R.go){ R.count -= dt; if(R.count <= .4){ R.go = true; api.sfx('cloche'); if(c.kind !== 'dressage' && c.kind !== 'libre') R.gait = 2; } h.update(dt, { gait:0 }); if(R.comp) bougeCompagnons(dt); rideCam(1); hud(); return; }
     if(!R.done) R.t += dt;
     // l'allure et la vitesse
     const target = R.cabre > 0 ? 0 : R.gait === 2 && R.mode ? (R.mode === 'ras' ? 2.5 : 4.9) : R.vmax[R.gait], acc = R.v < target ? 3.6 : 6; R.v += Math.max(-acc * dt, Math.min(acc * dt, target - R.v));
@@ -448,6 +493,7 @@ export function createWorld(THREE, canvas, api){
     if(c.kind === 'hunter' && !R.done && R.next > 0 && R.y <= 0){ if(R.gait < 3){ R.style -= 2 * dt; R.sec += dt; if(!R.galW){ R.galW = 1; msg('Garde le galop : le jury regarde la régularité', 'warn'); } } else R.galW = 0; }
     if(R.comp) bougeCompagnons(dt);
     if(R.met) meteoPas(dt);
+    if(api.autres) bougeAutres(dt);
     // la course : les adversaires galopent sur la piste
     if(c.rivals) c.rivals.forEach((v, i) => { const fin = c.t0 + c.tours * 6.2832;
       if(!v.fini){ const k = (v.t - c.t0) / (fin - c.t0), sprint = k > .8 ? 1.06 : 1, cible = R.go ? v.vb * sprint * (1 + .04 * Math.sin(R.t * .5 + i * 2)) : 0; v.v += Math.max(-4 * dt, Math.min(3.2 * dt, cible - v.v)); }
@@ -491,6 +537,7 @@ export function createWorld(THREE, canvas, api){
   function note(n, why){ n = Math.round(Math.max(0, Math.min(10, n)) * 2) / 2; R.notes.push(n); (R.why = R.why || []).push(why || ''); msg('Note : ' + String(n).replace('.', ',') + ' / 10' + (why ? ' · ' + why : ''), n >= 7 ? 'good' : n >= 5 ? 'warn' : 'bad'); api.sfx(n >= 7 ? 'ok' : 'tap');
     R.mi++; R.idx = 0; R.dev = R.devN = R.gOK = R.gN = 0; R.haltT = 0; R.haltD = null; R.cabreOK = false; const m = R.c.moves[R.mi]; showPath(m); if(!m) end(false); }
 
-  return { __cam:cam, openStable, select, harness, refreshEquip, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stable:() => ST, openRide, setGait, gaitBy:d => R && setGait(R.gait + d), jump, steer:s => { if(R) R.steer = s; }, ride:() => R, stop, resize, mode:() => mode,
+  function termine(){ if(R && !R.done) end(false); }
+  return { __cam:cam, termine, openStable, select, harness, refreshEquip, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stable:() => ST, openRide, setGait, gaitBy:d => R && setGait(R.gait + d), jump, steer:s => { if(R) R.steer = s; }, ride:() => R, stop, resize, mode:() => mode,
     setEtr, setAssis:b => { if(R){ R.assis = !!b; api.sfx('tap'); } }, setMode:m => { if(R){ R.mode = m || null; api.sfx('tap'); } }, cabrer };
 }

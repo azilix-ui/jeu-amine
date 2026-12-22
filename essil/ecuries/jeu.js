@@ -250,7 +250,7 @@ let world = null, worldP = null;
 function loadWorld(){
   if(worldP) return worldP;
   worldP = (async () => { const THREE = await import('../../lib/three-0.170.0.module.min.js'), M = await import('./monde.js'); try{ await document.fonts.load('800 50px "Baloo 2"'); }catch(e){}
-    world = M.createWorld(THREE, $('gl'), { sfx, toast, hud:rideHud, finish:rideEnd, pick:i => openCare(ownedIds()[i]), spot:onSpot }); return world; })();
+    world = M.createWorld(THREE, $('gl'), { sfx, toast, hud:rideHud, finish:rideEnd, autres:() => duel && duel.actif ? duel.fantomes() : null, pick:i => openCare(ownedIds()[i]), spot:onSpot }); return world; })();
   worldP.catch(() => { worldP = null; }); return worldP;
 }
 const ORDRE_CH = Object.fromEntries([...CHEVAUX, ...CLUB_VENTE, ...PRESTIGE].map((h, i) => [h.id, i]));
@@ -341,12 +341,14 @@ const rankOf = id => S.best[id] == null ? 9 : S.best[id];
 function renderConcours(){
   decay(); const ids = ownedIds(); $('cHorses').innerHTML = ids.map(id => `<button class="chip ${id === S.cur ? 'on' : ''}" data-h="${id}">${DEF[id].n}</button>`).join('');
   const h = S.horses[S.cur], d = DEF[S.cur], f = formOf(S.cur); $('cForm').innerHTML = `${d.race} · ${STATS.map((n, i) => n.toLowerCase() + ' ' + d.s[i]).join(', ')}. Forme du jour : <b>${f > 1 ? 'excellente' : f > .94 ? 'bonne' : f > .88 ? 'moyenne' : 'petite forme'}</b>${h.dirt > .5 ? ' (il aurait besoin d\'un bon pansage)' : ''}${h.faim < 40 ? ' (il a faim)' : ''}.`;
-  $('cList').innerHTML = EPREUVES.map(ep => { const lock = ep.need && rankOf(ep.need) > 2, r = rankOf(ep.id);
-    return `<button class="ep ${lock ? 'lock' : ''}" data-ep="${ep.id}"><span>${lock ? '🔒' : ep.ic}</span><div><b>${ep.n}</b><small>${lock ? 'Gagne d\'abord une médaille dans ' + EPREUVES.find(x => x.id === ep.need).n : ep.d + ' · jusqu\'à ' + ep.gain[0] + ' 🪙'}</small></div><span>${['🥇', '🥈', '🥉', '🎗️'][r] || ''}</span></button>`; }).join('');
+  $('cList').innerHTML = EPREUVES.map(ep => { const lock = ep.need && rankOf(ep.need) > 2, r = rankOf(ep.id); if(ep.haut && lock && rankOf(EPREUVES.find(x => x.id === ep.need).need || '') > 2) return '';
+    return `<button class="ep ${lock ? 'lock' : ''}" data-ep="${ep.id}"><span>${lock ? '🔒' : ep.ic}</span><div><b>${ep.n}</b><small>${lock ? 'Gagne d\'abord une médaille dans ' + EPREUVES.find(x => x.id === ep.need).n : !qualifiee(ep) ? (S.invits && S.invits[ep.id] ? '📬 Tu as une invitation ! · ' : '📞 Sur invitation ou après un test · ') + ep.d : ep.d + ' · jusqu\'à ' + ep.gain[0].toLocaleString('fr-FR') + ' 🪙' + (ep.loin ? ' · 🚛 on y va en camion' : '')}</small></div><span>${['🥇', '🥈', '🥉', '🎗️'][r] || ''}</span></button>`; }).join('');
 }
 $('cHorses').onclick = e => { const b = e.target.closest('[data-h]'); if(!b) return; sfx('tap'); S.cur = b.dataset.h; save(); renderConcours(); };
 $('cList').onclick = e => { const b = e.target.closest('[data-ep]'); if(!b) return; const ep = EPREUVES.find(x => x.id === b.dataset.ep), h = S.horses[S.cur];
   if(ep.need && rankOf(ep.need) > 2){ sfx('ko'); toast('Cette épreuve se débloque avec une médaille dans l\'épreuve d\'avant.'); return; }
+  if(!qualifiee(ep)){ sfx('tap'); qualifMenu(ep); return; }
+  { const r = niveauCheval(ep); if(r){ sfx('ko'); toast(r, 4200); return; } }
   if(h.poulain && !pretConcours(h.poulain)){ sfx('ko'); toast(`${DEF[S.cur].n} est encore en éducation : finis toutes ses étapes (🍼 à l'écurie) avant les concours.`, 3600); return; }
   if(!h.eq.filet || !h.eq.selle){ sfx('ko'); toast('Il faut un filet et une selle pour monter !'); return; }
   if(h.faim < 15){ sfx('ko'); toast(`${DEF[S.cur].n} a trop faim pour travailler : va le nourrir à l'écurie.`); return; }
@@ -360,16 +362,17 @@ function briefing(ep){
     : ['Suis la figure dessinée au sol, <b>à l\'allure demandée</b> : bleu = pas, jaune = trot, rose = galop.', 'Le juge note chaque figure sur 10 : plus tu es précise, mieux c\'est.', 'Pour l\'arrêt en X : passe à l\'arrêt dans le rond et ne bouge plus pendant 3 secondes.'];
   modal(`<h2>${ep.ic} ${ep.n}</h2><p style="margin:0;text-align:center;color:var(--mist)">avec ${DEF[S.cur].n}</p><ul style="margin:0;padding-left:20px;line-height:1.5;font-size:16.5px">${txt.map(t => `<li>${t}</li>`).join('')}</ul>
     <p style="margin:0;font-size:15px;color:var(--mist)">◀ ▶ pour tourner · ＋ － pour changer d'allure (pas, trot, galop)${['cso', 'cross', 'hunter'].includes(ep.k) ? ' · 🐎 pour sauter' : ''}. Au clavier : les flèches${['cso', 'cross', 'hunter'].includes(ep.k) ? ' et Espace' : ''}.</p><div class="row c"><button class="pill go" id="mYes">En selle !</button><button class="pill" id="mNo">Retour</button></div>`);
-  $('mNo').onclick = () => { sfx('tap'); closeModal(); }; $('mYes').onclick = () => { sfx('tap'); closeModal(); prepare(ep); };
+  $('mNo').onclick = () => { sfx('tap'); closeModal(); }; $('mYes').onclick = () => { sfx('tap'); closeModal(); transport(ep, () => prepare(ep)); };
 }
 async function startRide(ep){
   if(!ep.essai && S.horses[S.cur] && S.horses[S.cur].pre){ S.horses[S.cur].pre = null; save(); }
   // 20/12 : une reprise de dressage différente à chaque fois (reprise.js) ; en duel, la même pour les deux
-  if(ep.k === 'dressage' && !ep.moves && !ep.galop){ const niv = +(ep.id.match(/\d/) || [1])[0], graine = duel && duel.actif ? 'duel-' + aujourdhui() + ep.id : player + '-' + Date.now(); ep = Object.assign({}, ep, { moves:reprise(niv, graine).moves, niv }); }
+  if(ep.k === 'dressage' && !ep.moves && !ep.galop){ const niv = +(ep.id.match(/\d/) || [1])[0], graine = duel && duel.actif ? 'duel-' + aujourdhui() + ep.id : player + '-' + Date.now(); ep = Object.assign({}, ep, { moves:reprise(Math.min(3, niv), graine, Math.max(0, niv - 3) * 3 - (ep.test ? 3 : 0)).moves, niv }); }
   rideEp = ep; go('ride'); $('count').textContent = '…';
   try{ await loadWorld(); }catch(e){ toast('La 3D ne démarre pas sur cet appareil.'); go('concours'); return; }
   if(cur !== 'ride') return; document.body.classList.add('g3'); const dres = ep.k === 'dressage', saute = ['cso', 'cross', 'hunter'].includes(ep.k);
-  $('bJ').style.visibility = saute ? '' : 'hidden'; $('rmove').style.display = dres ? 'block' : 'none'; $('arrow').style.display = dres ? 'none' : ''; $('rPen').style.display = dres ? 'none' : ''; hudC = {};
+  const libre = ep.k === 'libre'; $('bJ').style.visibility = saute ? '' : 'hidden'; $('rmove').style.display = dres ? 'block' : 'none'; $('arrow').style.display = dres || libre ? 'none' : ''; $('rPen').style.display = dres || libre ? 'none' : ''; $('rNext').style.display = libre ? 'none' : ''; hudC = {};
+  if(libre) toast(`${ep.ic} Balade libre : va où tu veux ! Touche ✖ en haut à gauche pour rentrer.`, 4200);
   $('rPen').style.background = '';
   const hid = ep.essai || S.cur;
   world.openRide({ def:DEF[hid], eq:ep.essai ? { filet:'havane', selle:'havane', tapis:'marine', amortisseur:'blanc' } : S.horses[hid].eq }, ep, { form:ep.essai ? 1 : formOf(hid) + tenueBonus(ep), prof:ep.moniteur ? KIMG + 'p_' + ep.moniteur + '.webp' : null, meteo:meteo().k, compagnons:ep.avec ? compagnonsDe() : null });
@@ -405,8 +408,10 @@ function rideEnd(res){
   if(rideEp.cours) return coursEnd(res);
   if(rideEp.essai) return essaiEnd(res);
   if(rideEp.educ) return educEnd(res);
+  if(rideEp.test) return testEnd(res);
+  if(res.kind === 'libre' && duel && duel.actif) return;
   const ep = rideEp, h = S.horses[S.cur], d = DEF[S.cur], rank = res.rank, gain = ep.gain[rank], better = rank < rankOf(ep.id);
-  if(better) S.best[ep.id] = rank; S.n.concours++; h.sueur = true; if(h.pj !== aujourdhui()) h.dirt = Math.min(1, h.dirt + (ep.k === 'cross' ? .5 : .3)); h.flots = h.flots || {}; if(!res.elim && rank === 0) h.flots.or = (h.flots.or || 0) + 1; else if(!res.elim && rank < 3) h.flots.bleu = (h.flots.bleu || 0) + 1; h.faim = Math.max(0, h.faim - (ep.k === 'cross' ? 30 : 20)); h.moral = Math.min(100, h.moral + (rank < 3 ? 12 : 3)); h.t = Date.now(); coins(gain); if(rank < 3) party(); save();
+  if(better) S.best[ep.id] = rank; if(ep.haut || /3$/.test(ep.id)) contact(ep, rank); S.n.concours++; h.sueur = true; if(h.pj !== aujourdhui()) h.dirt = Math.min(1, h.dirt + (ep.k === 'cross' ? .5 : .3)); h.flots = h.flots || {}; if(!res.elim && rank === 0) h.flots.or = (h.flots.or || 0) + 1; else if(!res.elim && rank < 3) h.flots.bleu = (h.flots.bleu || 0) + 1; h.faim = Math.max(0, h.faim - (ep.k === 'cross' ? 30 : 20)); h.moral = Math.min(100, h.moral + (rank < 3 ? 12 : 3)); h.t = Date.now(); coins(gain); if(rank < 3) party(); save();
   const f = n => String(Math.round(n * 10) / 10).replace('.', ',');
   const lines = res.kind === 'dressage' ? `<span>Note finale</span><b>${f(res.pct)} %</b></div><details class="feuille"><summary>📋 La feuille du juge (${res.notes.length} figures)</summary><ol>${res.notes.map((n, i) => `<li><b>${f(n)} / 10</b> ${esc(res.figs && res.figs[i] || '')}${res.why && res.why[i] ? `<small>${esc(res.why[i])}</small>` : ''}</li>`).join('')}</ol><p>Le juge ne note pas au hasard : sur chaque figure, il regarde <b>la distance à la ligne</b> (plus ton cheval est fort en dressage, plus il pardonne) et <b>le temps passé à la bonne allure</b>. Un arrêt : 3 secondes immobile, dans le rond.</p></details><div class="res">` :
     res.kind === 'course' ? `<span>Ta place</span><b>${res.place}${res.place === 1 ? 're' : 'e'} sur ${res.nb}</b><span>Temps</span><b>${f(res.time)} s</b>` :
@@ -427,7 +432,7 @@ hold('bUp', () => world && world.gaitBy(1)); hold('bDn', () => world && world.ga
 addEventListener('keydown', e => { if(cur !== 'ride' || !world || $('modal').classList.contains('on')) return; const k = e.key; if(['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' '].includes(k)) e.preventDefault(); if(e.repeat) return;
   if(k === 'ArrowLeft'){ sL = true; steer(); } else if(k === 'ArrowRight'){ sR = true; steer(); } else if(k === 'ArrowUp') world.gaitBy(1); else if(k === 'ArrowDown') world.gaitBy(-1); else if(k === ' ') world.jump(); });
 addEventListener('keyup', e => { if(e.key === 'ArrowLeft'){ sL = false; steer(); } else if(e.key === 'ArrowRight'){ sR = false; steer(); } });
-$('rQuit').onclick = () => { sfx('tap'); go(rideEp && rideEp.essai ? 'market' : rideEp && rideEp.educ ? 'stable' : rideEp && rideEp.cours ? 'cours' : 'concours'); };
+$('rQuit').onclick = () => { sfx('tap'); if(rideEp && rideEp.k === 'libre' && world){ world.termine(); return; } go(rideEp && rideEp.essai ? 'market' : rideEp && rideEp.educ ? 'stable' : rideEp && rideEp.cours ? 'cours' : 'concours'); };
 
 /* =====================================================================
    LES GALOPS 1 À 7 (15/11) : une théorie (8 sur 10) puis une épreuve à cheval ; le diplôme reste dans S.galops
@@ -672,8 +677,7 @@ function compagnonsDe(){ const moi = (player || '').toLowerCase(); let L = COPAI
 const COURS_TYPES = [
   { id:'dres', ic:'🎩', n:'Cours de dressage', d:'Une reprise nouvelle à chaque cours : cercles, diagonales, serpentines, arrêts.' },
   { id:'saut', ic:'🚧', n:'Cours de saut', d:'Un petit parcours dans la grande carrière, avec le moniteur au bord de la piste.' },
-  { id:'plage', ic:'🏖️', n:'Balade à la plage', d:'Le long de la mer, au pas, au trot et au galop sur le sable mouillé.' },
-  { id:'balade', ic:'🌿', n:'Balade dans la campagne', d:'Suivre les balises dans les champs et traverser le gué.' } ];
+  { id:'libre', ic:'🌿', n:'Balade libre', d:'Sans balise, où tu veux : forêt, montagnes, dunes, oasis, champs de fleurs ou plage.' } ];
 const nivCours = () => Math.min(3, 1 + Math.floor((S.lecons.dres || 0) / 3));
 function renderCours(){ const B = $('coBody'); S.moniteur = S.moniteur || 'sonia'; if(S.coursAvec == null) S.coursAvec = true; const ids = ownedIds();
   if(!ids.length){ B.innerHTML = '<p>Achète d\'abord un cheval chez le marchand.</p>'; return; }
@@ -693,14 +697,15 @@ function renderCours(){ const B = $('coBody'); S.moniteur = S.moniteur || 'sonia
     const ep = t.id === 'dres' ? Object.assign(base, { id:'cours-dres', k:'dressage', niv:nivCours(), moves:reprise(nivCours(), player + Date.now()).moves })
       : t.id === 'saut' ? Object.assign({}, EPREUVES.find(e => e.id === 'cso1'), base, { id:'cours-saut', nb:6, h:.5 + .1 * nivCours() })
       : t.id === 'plage' ? Object.assign(base, { id:'cours-plage', k:'plage', nb:9 }) : Object.assign(base, { id:'cours-balade', k:'balade', nb:8 });
+    if(t.id === 'libre'){ sfx('tap'); choixLieu(base); return; }
     sfx('tap'); const tip = { dres:'Regarde bien la ligne au sol et la couleur : bleu le pas, jaune le trot, rose le galop. Le juge, c\'est moi aujourd\'hui !', saut:'Garde un galop régulier et appuie sur 🐎 juste avant la barre.', plage:'On longe la mer en passant entre les balises. Profite du paysage !', balade:'On suit les balises, et au gué on passe tranquillement dans l\'eau.' }[t.id];
     modal(`<div class="hamza"><img src="${KIMG}m_${m.id}.webp" alt="${m.n}" style="border-radius:16px;object-fit:cover"><div class="bulle">Bonjour ${esc(player)} ! ${tip}${ep.avec ? ' ' + compagnonsDe().map(c => c.n).join(' et ') + ' sont déjà en selle.' : ''}</div></div><p style="margin:0;font-size:15px;color:var(--mist)">◀ ▶ pour tourner · ＋ － pour changer d'allure${t.id === 'saut' ? ' · 🐎 pour sauter' : ''}.</p><div class="row c"><button class="pill go" id="mYes">C'est parti !</button><button class="pill" id="mNo">Retour</button></div>`);
     $('mNo').onclick = () => { sfx('tap'); closeModal(); }; $('mYes').onclick = () => { sfx('tap'); closeModal(); prepare(ep); }; });
 }
 function coursEnd(res){ const ep = rideEp, h = S.horses[S.cur], d = DEF[S.cur], m = MONITEURS.find(x => x.id === ep.moniteur) || MONITEURS[0], f = n => String(Math.round(n * 10) / 10).replace('.', ',');
   const et = res.elim ? 0 : ep.k === 'dressage' ? (res.pct >= 75 ? 3 : res.pct >= 60 ? 2 : res.pct >= 45 ? 1 : 0) : ep.k === 'cso' ? [3, 2, 1, 0][res.rank] : 3;
-  const gain = ep.k === 'dressage' || ep.k === 'cso' ? 30 + 25 * et : 40;
-  S.lecons[ep.cours] = (S.lecons[ep.cours] || 0) + (et > 0 ? 1 : 0); h.moral = Math.min(100, h.moral + (ep.cours === 'plage' ? 25 : ep.cours === 'balade' ? 18 : 8)); h.faim = Math.max(0, h.faim - 12); h.sueur = true; h.t = Date.now(); coins(gain); if(et >= 2) party(); save();
+  const gain = ep.k === 'dressage' || ep.k === 'cso' ? 30 + 25 * et : ep.k === 'libre' ? Math.min(60, 10 + Math.round(res.time / 6)) : 40;
+  S.lecons[ep.cours] = (S.lecons[ep.cours] || 0) + (et > 0 ? 1 : 0); h.moral = Math.min(100, h.moral + (ep.k === 'libre' ? Math.min(25, 5 + res.time / 12) : ep.cours === 'plage' ? 25 : ep.cours === 'balade' ? 18 : 8)); h.faim = Math.max(0, h.faim - 12); h.sueur = true; h.t = Date.now(); coins(gain); if(et >= 2) party(); save();
   const mot = ep.k === 'dressage' ? (et === 3 ? 'Magnifique reprise, bravo !' : et === 2 ? 'C\'est bien ! Regarde ta feuille : on travaillera les figures les moins bien notées.' : et === 1 ? 'Pas mal. Reste bien sur la ligne et garde la bonne allure.' : 'On recommence tranquillement : suis bien la ligne au sol.') : ep.k === 'cso' ? (et === 3 ? 'Sans faute ! Tu montes de mieux en mieux.' : 'Pense à sauter au bon moment, quand le bouton devient vert.') : 'Quelle belle balade ! ' + d.n + ' est tout content.';
   const lignes = ep.k === 'dressage' ? `<div class="res"><span>Note</span><b>${f(res.pct)} %</b></div><details class="feuille"><summary>📋 Ta feuille de reprise</summary><ol>${res.notes.map((n, i) => `<li><b>${f(n)} / 10</b> ${esc(res.figs[i] || '')}<small>${esc((res.why || [])[i] || '')}</small></li>`).join('')}</ol></details>` : ep.k === 'cso' ? `<div class="res"><span>Fautes</span><b>${res.pen} pt${res.pen > 1 ? 's' : ''}</b></div>` : '';
   modal(`<div class="medal">${'⭐'.repeat(et) || '🙂'}</div><h2>${ep.ic} ${ep.n} terminé${ep.k === 'plage' || ep.k === 'balade' ? 'e' : ''}</h2><div class="hamza"><img src="${KIMG}m_${m.id}.webp" alt="" style="border-radius:16px;object-fit:cover;width:84px;height:100px"><div class="bulle">${mot}</div></div>${lignes}<div class="res"><span>Gain</span><b>+ ${gain} 🪙</b></div>
@@ -869,14 +874,72 @@ function meteo(t = Date.now()){ const d = new Date(t), m = d.getMonth(), hiver =
   let a = 0, k = T[T.length - 1][0]; for(const [n, p] of T){ a += p; if(x < a){ k = n; break; } }
   return Object.assign({ k, froid:hiver || k === 'neige' || k === 'pluie' }, METEOS[k]); }
 
+/* ---------- 22/12 : le très haut niveau : invitations, tests, camion ; les balades libres ; les portes ouvertes ---------- */
+const qualifiee = ep => !ep.haut || (S.qualif && S.qualif[ep.id]);
+const STATS_N = ['vitesse', 'saut', 'dressage', 'endurance'];
+function niveauCheval(ep, id = S.cur){ if(!ep.req) return null; const d = DEF[id]; return d.s[ep.req[0]] >= ep.req[1] ? null : `${d.n} n'a pas encore le niveau : il faut un cheval avec ${STATS_N[ep.req[0]]} ${ep.req[1]} ou plus (regarde au marchand, rayon 💎 Grand prix).`; }
+// l'organisateur te contacte quand tu gagnes à haut niveau
+function contact(ep, rank){ if(rank > 0) return; const suite = EPREUVES.find(e => e.need === ep.id && e.haut); if(!suite || qualifiee(suite)) return;
+  S.invits = S.invits || {}; if(S.invits[suite.id]) return; S.invits[suite.id] = { de:['M. Ben Ammar, président du jury', 'Mme Gharbi, organisatrice', 'Le comité du concours'][Math.floor(Math.random() * 3)], t:Date.now() }; save();
+  setTimeout(() => { modal(`<div class="medal">📞</div><h2>On t'appelle !</h2><p style="margin:0;text-align:center"><b>${S.invits[suite.id].de}</b> : « Bravo pour ta victoire ! Nous serions très heureux de vous accueillir au <b>${esc(suite.n)}</b>, à ${esc(suite.loin)}. »</p><div class="row c"><button class="pill go" id="mYes">J'accepte l'invitation !</button><button class="pill" id="mNo">Plus tard</button></div>`);
+    $('mNo').onclick = () => { sfx('tap'); closeModal(); }; $('mYes').onclick = () => { S.qualif = S.qualif || {}; S.qualif[suite.id] = 1; delete S.invits[suite.id]; save(); closeModal(); sfx('bravo'); party(); toast(`Tu es inscrite au ${suite.n} !`); }; }, 2600); }
+function qualifMenu(ep){ const inv = S.invits && S.invits[ep.id];
+  modal(`<h2>${ep.ic} ${esc(ep.n)}</h2><p style="margin:0;text-align:center">${esc(ep.d)}</p><p style="margin:0">À ce niveau, on ne s'inscrit pas comme ça : il faut <b>être invitée</b> (gagne l'épreuve d'avant, l'organisateur t'appellera) ou <b>réussir un test</b> devant le jury.</p>
+    ${inv ? `<p style="margin:0">📬 <b>${esc(inv.de)}</b> t'a invitée !</p>` : ''}
+    <div class="row c">${inv ? '<button class="pill go" id="qInv">✔ Accepter l\'invitation</button>' : ''}<button class="pill sun" id="qTest" ${S.coins < 50 ? 'disabled' : ''}>📞 Demander un test · 50 🪙</button><button class="pill" id="mNo">Retour</button></div>`);
+  $('mNo').onclick = () => { sfx('tap'); closeModal(); };
+  if($('qInv')) $('qInv').onclick = () => { S.qualif = S.qualif || {}; S.qualif[ep.id] = 1; delete S.invits[ep.id]; save(); closeModal(); sfx('bravo'); renderConcours(); };
+  $('qTest').onclick = () => { const r = niveauCheval(ep); if(r){ sfx('ko'); toast(r, 4200); return; } closeModal(); coins(-50);
+    const t = Object.assign({}, ep, { id:ep.id, test:true, n:'Test · ' + ep.n, nb:ep.nb ? Math.ceil(ep.nb * .6) : ep.nb, tours:ep.tours ? 1 : ep.tours });
+    modal(`<h2>📞 Le test</h2><p style="margin:0;text-align:center">Le jury t'attend pour une épreuve plus courte. Il faut finir dans les deux premiers (ou 65 % en dressage) pour être acceptée.</p><div class="row c"><button class="pill go" id="mYes">C'est parti</button></div>`);
+    $('mYes').onclick = () => { closeModal(); transport(t, () => prepare(t)); }; }; }
+function testEnd(res){ const ep = rideEp, ok = !res.elim && (res.kind === 'dressage' ? res.pct >= 65 : res.rank <= 1);
+  if(ok){ S.qualif = S.qualif || {}; S.qualif[ep.id] = 1; save(); party(); }
+  modal(`<div class="medal">${ok ? '🎫' : '🙂'}</div><h2>${ok ? 'Test réussi !' : 'Pas cette fois…'}</h2><p style="margin:0;text-align:center">${ok ? `Le jury t'accepte au <b>${esc(EPREUVES.find(e => e.id === ep.id).n)}</b>. Tu peux t'y inscrire quand tu veux.` : 'Le jury te conseille de t\'entraîner encore un peu. Tu pourras redemander un test.'}</p><div class="row c"><button class="pill go" id="mNo">${ok ? '🏆 Aux concours' : 'D\'accord'}</button></div>`);
+  $('mNo').onclick = () => { sfx('tap'); closeModal(); go('concours'); }; }
+// le camion : on choisit le cheval qu'on montera, on le charge, on roule jusqu'au concours
+function transport(ep, suite){ if(!ep.loin){ suite(); return; } const ids = ownedIds().filter(id => !S.horses[id].poulain || pretConcours(S.horses[id].poulain));
+  const draw = () => modal(`<h2>🚛 Le départ pour ${esc(ep.loin)}</h2><p style="margin:0;text-align:center">Quel cheval emmènes-tu ?</p>
+    <div class="row c" style="flex-wrap:wrap;gap:6px">${ids.map(id => `<button class="chip ${id === S.cur ? 'on' : ''}" data-vh="${id}">${esc(nomDe(id))}</button>`).join('')}</div>
+    <div class="van"><img class="vc" src="${IMG}van.webp" alt="Le camion"><img class="vh" id="vH" src="${photo(S.cur)}" alt=""></div>
+    <div class="zbar" style="width:100%;flex:none;height:14px"><i id="vP"></i></div><p id="vT" style="margin:0;text-align:center;font-weight:800">Touche « Charger » : ${esc(nomDe(S.cur))} monte dans le camion par la rampe.</p>
+    <div class="row c"><button class="pill go" id="vGo">🐴 Charger ${esc(nomDe(S.cur))}</button><button class="pill" id="mNo">Annuler</button></div>`);
+  draw();
+  $('mBox').onclick = e => { const b = e.target.closest('[data-vh]'); if(b){ const r = niveauCheval(ep, b.dataset.vh); if(r && !ep.test){ sfx('ko'); toast(r, 3800); return; } sfx('tap'); S.cur = b.dataset.vh; save(); draw(); return; }
+    if(e.target.id === 'mNo'){ sfx('tap'); $('mBox').onclick = null; closeModal(); return; }
+    if(e.target.id === 'vGo'){ const bt = e.target; bt.disabled = true; sfx('hennit'); $('vH').classList.add('monte'); $('vT').textContent = `${nomDe(S.cur)} monte dans le camion… On ferme la rampe, on attache la longe.`;
+      setTimeout(() => { $('vT').textContent = `En route vers ${ep.loin} ! 🛣️`; sfx('sabot1'); let p = 0; const iv = setInterval(() => { p += 4; const i = $('vP'); if(i) i.style.width = p + '%';
+        if(p >= 100){ clearInterval(iv); $('vT').textContent = `Arrivée à ${ep.loin} ! On décharge ${nomDe(S.cur)}, il regarde partout 👀`; sfx('ok'); setTimeout(() => { $('mBox').onclick = null; closeModal(); suite(); }, 1400); } }, 90); }, 1500); } }; }
+
+/* ---------- les balades libres (cours) ---------- */
+const LIEUX = [['foret', '🌲', 'La forêt d\'Aïn Draham', 'Des chênes-lièges et des pins, un chemin sous les arbres'], ['montagne', '⛰️', 'Les montagnes de Kroumirie', 'De grandes collines vertes et des rochers'], ['desert', '🏜️', 'Les dunes de Douz', 'Le Sahara, le sable doré à perte de vue'], ['oasis', '🌴', 'L\'oasis de Tozeur', 'Un lac bleu entouré de palmiers'], ['fleurs', '🌺', 'Les champs du Cap Bon', 'Des coquelicots et des fleurs jaunes, des oliviers'], ['plage', '🏖️', 'La plage d\'Hammamet', 'Le long de la mer, sur le sable']];
+function choixLieu(base){ modal(`<h2>🌿 Où vas-tu te balader ?</h2><p style="margin:0;text-align:center">Pas de balise : tu vas où tu veux. Touche ✖ en haut pour rentrer.</p><div class="taches">${LIEUX.map(([k, ic, n, d]) => `<button data-li="${k}"><span>${ic}</span><div>${n}<br><small style="color:var(--mist);font-weight:600">${d}</small></div></button>`).join('')}</div><div class="row c"><button class="pill" id="mNo">Retour</button></div>`);
+  $('mNo').onclick = () => { sfx('tap'); closeModal(); };
+  $('mBox').querySelectorAll('[data-li]').forEach(b => b.onclick = () => { closeModal(); const L = LIEUX.find(x => x[0] === b.dataset.li); prepare(Object.assign({}, base, { id:'libre-' + L[0], k:'libre', env:L[0], n:'Balade · ' + L[2], ic:L[1] })); }); }
+
+/* ---------- la journée portes ouvertes : inviter Salma et Amine (en ligne), monter et se balader ensemble ---------- */
+const PO_EPS = [{ id:'po-foret', k:'libre', env:'foret', n:'Balade ensemble en forêt', ic:'🌲', d:'Tout le monde se promène librement dans la forêt d\'Aïn Draham' }, { id:'po-plage', k:'libre', env:'plage', n:'Balade ensemble à la plage', ic:'🏖️', d:'Au bord de la mer, chacun son cheval' }, { id:'po-oasis', k:'libre', env:'oasis', n:'Balade ensemble à l\'oasis', ic:'🌴', d:'Autour du lac, sous les palmiers' }, { id:'po-fleurs', k:'libre', env:'fleurs', n:'Balade dans les champs de fleurs', ic:'🌺', d:'Les coquelicots du Cap Bon' }];
+async function portesOuvertes(){ go('duel'); const d = duelObj(); if(!d.room){ await d.cree(); }
+  const qui = COPAINS.map(c => c.n).filter(n => n.toLowerCase() !== (player || '').toLowerCase());
+  modal(`<h2>🎉 Journée portes ouvertes</h2><p style="margin:0;text-align:center">Qui invites-tu aux Écuries ? Ils recevront un message sur leur tablette, et quand ils ouvriront les Écuries ils pourront rejoindre ta journée avec le code <b>${d.code || '…'}</b>.</p>
+    <div class="row c">${qui.map(n => `<button class="chip on" data-pq="${n}">✔ ${n}</button>`).join('')}</div><p style="margin:0;color:var(--mist);font-size:15px">Ensuite, choisis ce que vous faites : une balade ensemble (forêt, plage, oasis, fleurs) ou un concours entre vous. Chacun monte son cheval.</p>
+    <div class="row c"><button class="pill go" id="mYes">✉️ Envoyer les invitations</button><button class="pill" id="mNo">Pas maintenant</button></div>`);
+  const choix = new Set(qui); $('mBox').querySelectorAll('[data-pq]').forEach(b => b.onclick = () => { const n = b.dataset.pq; choix.has(n) ? choix.delete(n) : choix.add(n); b.classList.toggle('on'); b.textContent = (choix.has(n) ? '✔ ' : '') + n; });
+  $('mNo').onclick = () => { sfx('tap'); closeModal(); };
+  $('mYes').onclick = async () => { closeModal(); let ok = 0;
+    for(const n of choix){ try{ const f = new FormData(); f.append('action', 'ecrit'); f.append('de', player || ''); f.append('a', n); f.append('texte', `🎉 ${player} t'invite à sa journée portes ouvertes aux Écuries ! Ouvre « Les Écuries » puis « Concours entre nous » et entre le code ${d.code} : on monte et on se balade ensemble 🐴`);
+      const r = await fetch('/api/houma.php', { method:'POST', body:f, credentials:'same-origin' }); const j = await r.json().catch(() => ({})); if(r.ok && j.id) ok++; }catch(e){} }
+    sfx('cloche'); toast(ok ? `Invitations envoyées à ${[...choix].join(' et ')} ✉️ Code : ${d.code}` : `Donne-leur le code ${d.code} : ils l'entrent dans « Concours entre nous ».`, 5000); d.rend(); }; }
+
 /* =====================================================================
    CONCOURS ENTRE NOUS (21/11, demandé par Essil) : en ligne, voir duel.js
    ===================================================================== */
 let duel = null;
-const duelObj = () => duel || (duel = new Duel({ joueur:() => player, avatar:n => new URL(avatarOf(n), location.href).pathname, ecran:() => cur, go, toast, sfx, coins, party, EPREUVES,
+const duelObj = () => duel || (duel = new Duel({ joueur:() => player, avatar:n => new URL(avatarOf(n), location.href).pathname, ecran:() => cur, go, toast, sfx, coins, party, EPREUVES:[...PO_EPS, ...EPREUVES],
+  chevalDef:() => { const d = DEF[S.cur]; return d ? { id:d.id, n:d.n, race:d.race, robe:d.robe, t:d.t } : null; },
   cheval:() => DEF[S.cur] ? DEF[S.cur].n : '', fermeModal:closeModal,
   peutMonter:() => { const h = S.horses[S.cur]; if(!h.eq.filet || !h.eq.selle){ toast('Il faut un filet et une selle pour monter !'); return false; } if(h.faim < 15){ toast(`${DEF[S.cur].n} a trop faim : va le nourrir à l'écurie.`); return false; } return true; },
-  depart:ep => { closeModal(); if(S.horses[S.cur].pre) S.horses[S.cur].pre = null; toast(`${ep.ic} ${ep.n} : tout le monde part en même temps !`, 3000); startRide(ep); } }));
+  depart:ep => { closeModal(); if(S.horses[S.cur].pre) S.horses[S.cur].pre = null; if(ep.k === 'libre' && duel && duel.room){ const i = duel.room.joueurs.findIndex(j => j.client === duel.client); ep = Object.assign({}, ep, { dx:(i % 2 ? 1 : -1) * Math.ceil(i / 2) * 3.2 }); } toast(`${ep.ic} ${ep.n} : tout le monde part en même temps !`, 3000); startRide(ep); } }));
 
 /* =====================================================================
    NAVIGATION
@@ -894,8 +957,9 @@ function go(name){
 }
 document.addEventListener('click', e => { const s = e.target.closest('[data-snd]'); if(s){ setSnd(!sndOn); sfx('tap'); return; } const b = e.target.closest('[data-go]'); if(b){ audio(); sfx('tap'); go(b.dataset.go); } });
 $('who1').onclick = async () => { sfx('tap'); await choose(); };
+$('tPO').onclick = () => { sfx('tap'); portesOuvertes(); };
 $('play').onclick = async () => { audio(); sfx('hennit'); if(!player && !(await choose())) return; go('hub'); };
 $('modal').addEventListener('click', e => { if(e.target.id === 'modal' && $('mNo')) $('mNo').click(); });
 addEventListener('pagehide', () => { if(S) save(); });
 setSnd(sndOn);
-(async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { player = null; $('who1').innerHTML = 'Qui joue ?'; } window.__ecu = { get S(){ return S; }, openCare, DEF, refreshDefs, educMenu, educLance, essai, renomme, echeances, demandeAide, faitTache, offres, seller, prepare, get world(){ return world; }, get duel(){ return duel; }, go, coins, save }; })();
+(async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { player = null; $('who1').innerHTML = 'Qui joue ?'; } window.__ecu = { get S(){ return S; }, get dobj(){ return duelObj(); }, transport, qualifMenu, choixLieu, portesOuvertes, startRide, rideEnd, get rideEp(){ return rideEp; }, openCare, DEF, refreshDefs, educMenu, educLance, essai, renomme, echeances, demandeAide, faitTache, offres, seller, prepare, get world(){ return world; }, get duel(){ return duel; }, go, coins, save }; })();

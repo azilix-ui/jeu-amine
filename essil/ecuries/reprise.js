@@ -23,7 +23,7 @@ function rond(l, diam){ const r = diam === 20 ? T : diam === 15 ? 7.5 : 5, [x, z
 /* Les figures possibles depuis une lettre et une main : { type, de, droite (main exigée), fin, finDroite } */
 const DIAG = { K:['M', true], M:['K', true], F:['H', false], H:['F', false] };   // lettre de départ → [arrivée, main exigée au départ]
 
-export function reprise(niv = 1, graine = 'x'){
+export function reprise(niv = 1, graine = 'x', plus = 0){   // plus : des figures en plus (le haut niveau)
   const r = rng('reprise:' + niv + ':' + graine), choix = a => a[Math.floor(r() * a.length)];
   const M = [], gTrans = () => niv === 1 ? choix([1, 2, 2]) : niv === 2 ? choix([1, 2, 2, 3]) : choix([2, 2, 3, 3, 1]);
   const gEntree = niv === 3 ? choix([2, 3]) : 2;
@@ -33,7 +33,7 @@ export function reprise(niv = 1, graine = 'x'){
   const pistes = piste('C', droite ? 'M' : 'H', droite);
   const g0 = niv === 1 ? 1 : 2;
   M.push({ txt:`Pars ${ALL[g0]} jusqu'à C, puis la piste ${MAIN(droite)} jusqu'à ${droite ? 'M' : 'H'}`, g:g0, p:[[0, 0], ...pistes], fig:'piste' }); cur = droite ? 'M' : 'H';
-  const nb = [4, 5, 6][niv - 1]; let derniere = '';
+  const nb = [4, 5, 6][niv - 1] + plus; let derniere = '';
   const aller = (vers, g) => { if(cur === vers) return; const L = lettresDe(cur, vers, droite);
     M.push({ txt:`${ALL[g][0].toUpperCase() + ALL[g].slice(1)} : la piste ${L.join(', ')}`, g, p:piste(cur, vers, droite), fig:'piste' }); cur = vers; };
   for(let n = 0; n < nb; n++){

@@ -180,7 +180,17 @@ export const EPREUVES = [
   { id:'hunter3', k:'hunter', n:'Hunter · Club Élite', ic:'🏅', h:1.0, nb:10, d:'10 obstacles d\'1 m : rythme parfait exigé', gain:[420, 290, 180, 40], need:'hunter2' },
   { id:'west1', k:'western', n:'Western · Barrel 1', ic:'🤠', tmax:[40, 46, 54], d:'Les 3 tonneaux en trèfle, au pas et au trot', gain:[140, 90, 60, 20] },
   { id:'west2', k:'western', n:'Western · Barrel 2', ic:'🤠', tmax:[30, 35, 42], d:'Plus vite : tourne serré autour des tonneaux', gain:[250, 170, 100, 30], need:'west1' },
-  { id:'west3', k:'western', n:'Western · Barrel Pro', ic:'🏅', tmax:[24, 28, 34], d:'Au galop, sans toucher un tonneau', gain:[420, 290, 180, 40], need:'west2' }
+  { id:'west3', k:'western', n:'Western · Barrel Pro', ic:'🏅', tmax:[24, 28, 34], d:'Au galop, sans toucher un tonneau', gain:[420, 290, 180, 40], need:'west2' },
+  // 22/12 (Essil) : le très haut niveau, loin du club (on y va en camion) ; il faut une invitation ou réussir un test, et un cheval qui a le niveau (req : [qualité, minimum])
+  { id:'cso4', k:'cso', n:'CSO · Amateur Élite · 1,15 m', ic:'🚛', h:1.15, nb:10, d:'Au Haras de Sidi Thabet : 10 obstacles de 1,15 m', gain:[700, 480, 300, 60], need:'cso3', haut:1, loin:'Haras de Sidi Thabet', req:[1, 4] },
+  { id:'cso5', k:'cso', n:'CSO · Pro 1 · 1,35 m', ic:'🏆', h:1.35, nb:11, d:'Au Club hippique de Carthage : 11 obstacles de 1,35 m', gain:[1400, 950, 600, 100], need:'cso4', haut:2, loin:'Club hippique de Carthage', req:[1, 5] },
+  { id:'cso6', k:'cso', n:'Grand Prix CSI 5* · 1,50 m', ic:'👑', h:1.5, nb:12, d:'Le Grand Prix international d\'Hammamet : 12 obstacles de 1,50 m', gain:[3000, 2000, 1200, 200], need:'cso5', haut:3, loin:'Hammamet (CSI 5*)', req:[1, 5] },
+  { id:'dres4', k:'dressage', n:'Dressage · Pro Saint-Georges', ic:'🚛', d:'À Sidi Thabet : une longue reprise au galop, figures serrées', gain:[700, 480, 300, 60], need:'dres3', haut:1, loin:'Haras de Sidi Thabet', req:[2, 4] },
+  { id:'dres5', k:'dressage', n:'Dressage · Grand Prix', ic:'👑', d:'Le Grand Prix de dressage de Tunis : la reprise la plus longue', gain:[2500, 1700, 1000, 150], need:'dres4', haut:3, loin:'Tunis (Grand Prix)', req:[2, 5] },
+  { id:'cross4', k:'cross', n:'Cross · CCI 2*', ic:'🚛', h:1.05, nb:14, d:'Le complet de Bizerte : 14 obstacles, chrono serré', gain:[800, 550, 340, 70], need:'cross3', haut:1, loin:'Bizerte', req:[3, 4] },
+  { id:'cross5', k:'cross', n:'Cross · CCI 4*', ic:'👑', h:1.15, nb:16, d:'Le grand complet de Tabarka : 16 obstacles, le plus dur', gain:[2600, 1800, 1100, 160], need:'cross4', haut:3, loin:'Tabarka (CCI 4*)', req:[3, 5] },
+  { id:'hunter4', k:'hunter', n:'Hunter · Pro', ic:'🚛', h:1.1, nb:10, d:'À Sousse : 10 obstacles d\'1,10 m, le style parfait', gain:[750, 500, 320, 60], need:'hunter3', haut:1, loin:'Écurie de Sousse', req:[1, 4] },
+  { id:'course4', k:'course', n:'Course · Prix de Tunis', ic:'🚛', tours:3, rivaux:7, niv:1.08, d:'À l\'hippodrome de Kassar Saïd : 3 tours contre 7 cracks', gain:[900, 600, 380, 70], need:'course3', haut:2, loin:'Hippodrome de Kassar Saïd', req:[0, 5] }
 ];
 setSelle([
   { id:'pommeau', n:'Le pommeau', x:38, y:15, r:'L\'avant de la selle, relevé au-dessus du garrot. Il ne doit jamais toucher le garrot.' },

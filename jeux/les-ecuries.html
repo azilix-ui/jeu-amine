@@ -266,6 +266,9 @@ body.g3 #gl{display:block}
 #pListe.met-neige .pre::before{content:'';position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,rgba(255,255,255,.85));pointer-events:none}
 @keyframes tombe{to{background-position:0 46px,0 29px}}
 @media (prefers-reduced-motion:reduce){#pListe .pre::after{animation:none}}
+.tile.c13{background:#ffe8f1}
+.van{position:relative;height:200px;margin:4px 0}.van .vc{position:absolute;right:0;bottom:0;height:190px;max-width:72%;object-fit:contain}
+.van .vh{position:absolute;left:0;bottom:4px;height:120px;object-fit:contain;transition:transform 1.4s ease-in,opacity 1.4s ease-in}.van .vh.monte{transform:translateX(120%) scale(.6);opacity:0}
 </style>
 </head>
 <body>
@@ -290,10 +293,11 @@ body.g3 #gl{display:block}
     <button class="tile c5" data-go="market"><span aria-hidden="true">🐴</span><div><b>Le marchand de chevaux</b><small id="hubMarket">Agrandis ton écurie</small></div></button>
     <button class="tile c6" data-go="galops"><span aria-hidden="true">🎓</span><div><b>Les galops</b><small id="hubGalops">Passe tes examens, du galop 1 au galop 7</small></div></button>
     <button class="tile c7" data-go="pres"><span aria-hidden="true">🌳</span><div><b>Les prés</b><small>Hamza emmène tes chevaux brouter : 3 par pré</small></div></button>
-    <button class="tile c9" data-go="cours"><span aria-hidden="true">🧑‍🏫</span><div><b>Les cours</b><small>Dressage, saut, balade à la plage : avec un moniteur, et Salma et Amine à côté</small></div></button>
+    <button class="tile c9" data-go="cours"><span aria-hidden="true">🧑‍🏫</span><div><b>Les cours</b><small>Dressage, saut, balades libres (forêt, dunes, oasis, plage…) avec Salma et Amine à côté</small></div></button>
     <button class="tile c10" data-go="personnel"><span aria-hidden="true">🧑‍🌾</span><div><b>Le personnel</b><small id="hubAide">Embauche quelqu'un pour t'aider chaque jour</small></div></button>
     <button class="tile c11" data-go="proprios"><span aria-hidden="true">💼</span><div><b>Les propriétaires</b><small id="hubProp">Accueille des chevaux en pension : 200 🪙 par mois</small></div></button>
     <button class="tile c12" data-go="carriere"><span aria-hidden="true">🏜️</span><div><b>La carrière</b><small id="hubSable">Herse le sable avant de monter</small></div></button>
+    <button class="tile c13" id="tPO"><span aria-hidden="true">🎉</span><div><b>Portes ouvertes</b><small>Invite Salma et Amine : monter et se balader ensemble, en ligne</small></div></button>
     <button class="tile c8" data-go="duel"><span aria-hidden="true">🤝</span><div><b>Concours entre nous</b><small>En ligne avec ta sœur ou ton frère : qui gagnera ?</small></div></button>
   </div></div>
 </section>
