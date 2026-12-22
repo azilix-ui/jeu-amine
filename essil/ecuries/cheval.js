@@ -18,6 +18,14 @@ function coatTexture(THREE, coat, seed){
 
 export function makeHorse(THREE, def, coat){
   const L = (color, map) => new THREE.MeshLambertMaterial({ color, map: map || null });
+  // 22/12 : les finitions des tapis, amortisseurs, guêtres, cloches, licols, bonnets : pailleté (brillant, des petits éclats) ou doux (velours, mouton)
+  const TXC = {};
+  function bruitTex(k, f){ if(TXC[k]) return TXC[k]; const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); f(g); const t = new THREE.CanvasTexture(c); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); t.colorSpace = THREE.SRGBColorSpace; return TXC[k] = t; }
+  const pailleteTex = () => bruitTex('p', g => { g.fillStyle = '#d8d8d8'; g.fillRect(0, 0, 64, 64); for(let i = 0; i < 260; i++){ g.fillStyle = ['#ffffff', '#fff6c2', '#c9c9c9', '#f0f0ff'][i % 4]; g.fillRect(Math.random() * 64, Math.random() * 64, 1.6, 1.6); } });
+  const laineTex = () => bruitTex('d', g => { g.fillStyle = '#eeeeee'; g.fillRect(0, 0, 64, 64); for(let i = 0; i < 200; i++){ g.fillStyle = `rgba(${i % 2 ? 255 : 200},${i % 2 ? 255 : 200},${i % 2 ? 255 : 200},.5)`; g.beginPath(); g.arc(Math.random() * 64, Math.random() * 64, 1 + Math.random() * 2.2, 0, 7); g.fill(); } });
+  const assombrit = (hex, k) => { const n = parseInt(String(hex).slice(1), 16); return '#' + [(n >> 16) & 255, (n >> 8) & 255, n & 255].map(v => Math.round(v * k).toString(16).padStart(2, '0')).join(''); };
+  function matFin(hex, fin){ if(fin === 'p') return new THREE.MeshPhongMaterial({ color:hex, map:pailleteTex(), shininess:90, specular:'#ffffff', emissive:assombrit(hex, .12) });
+    if(fin === 'd') return L(hex, laineTex()); return L(hex); }
   const tex = coat.p ? coatTexture(THREE, coat, hash(def.id)) : null;
   const mBody = tex ? L('#ffffff', tex) : L(coat.b), mMane = L(coat.m), mLeg = L(coat.l), mHoof = L('#2a2522'), mWhite = L('#f3efe6'), mDark = L('#151214');
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body);
@@ -83,23 +91,35 @@ export function makeHorse(THREE, def, coat){
 
   function setEquip(eq = {}, o = {}){
     clear(tack); clear(headTack); clear(rider); rider.visible = !!o.rider; reins = null;
-    const col = k => eq[k] ? HEX[eq[k]] || '#555' : null, harn = o.tack !== false;
-    // tapis, amortisseur, selle
-    const arc = (r, len, half, mat, z, y = 1.27) => { const m = add(tack, new THREE.CylinderGeometry(r, r, len, 18, 1, true, Math.PI - half, half * 2), mat, 0, y, z); m.rotation.x = Math.PI / 2; mat.side = THREE.DoubleSide; return m; };
-    if(harn && col('tapis')){ arc(.36, .66, 1.32, L('#f4f1ea'), .08); arc(.364, .62, 1.28, L(col('tapis')), .08); }
-    if(harn && col('amortisseur')){ arc(.38, .5, .6, L(col('amortisseur')), .06); arc(.376, .54, .64, L('#f4f1ea'), .06); }
+    // 22/12 : une couleur peut avoir une finition : « rose~p » (pailleté) ou « rose~d » (doux : velours, mouton)
+    const col = k => eq[k] ? HEX[String(eq[k]).split('~')[0]] || '#555' : null, fin = k => eq[k] ? String(eq[k]).split('~')[1] || '' : '', harn = o.tack !== false;
+    const M = k => matFin(col(k), fin(k));
+    // tapis, amortisseur, selle (22/12 : plus réalistes, bien posés sur le dos : le tapis dépasse de la selle, l'amortisseur en mouton entre les deux)
+    const arc = (r, len, half, mat, z, y = 1.27) => { const m = add(tack, new THREE.CylinderGeometry(r, r, len, 24, 1, true, Math.PI - half, half * 2), mat, 0, y, z); m.rotation.x = Math.PI / 2; mat.side = THREE.DoubleSide; return m; };
+    if(harn && col('tapis')){ arc(.358, .7, 1.36, L('#f4f1ea'), .07); arc(.362, .66, 1.32, M('tapis'), .07); arc(.364, .6, .14, L('#f4f1ea'), .07).rotation.y = 0;   // le liseré, puis le tapis, et le passepoil du dessus
+      [1, -1].forEach(s => { const e = add(tack, new THREE.PlaneGeometry(.18, .1), L('#f4f1ea'), s * .366, 1.3, .2); e.rotation.y = s * Math.PI / 2; e.material.side = THREE.DoubleSide; }); }   // l'écusson du tapis
+    if(harn && col('amortisseur')){ arc(.372, .46, .62, M('amortisseur'), .05); const bord = fin('amortisseur') === 'd' ? L('#f7f2e6', laineTex()) : L('#f4f1ea'); arc(.376, .5, .66, bord, .05); }
     if(harn && col('selle')){
-      const m = L(col('selle')), seat = add(tack, new THREE.BoxGeometry(.3, .07, .46), m, 0, 1.675, .05); seat.geometry.translate(0, 0, 0);
-      add(tack, new THREE.BoxGeometry(.2, .1, .1), m, 0, 1.72, .27).rotation.x = -.35;      // pommeau
-      add(tack, new THREE.BoxGeometry(.3, .12, .09), m, 0, 1.73, -.2).rotation.x = .45;     // troussequin
-      [1, -1].forEach(s => { const q = add(tack, new THREE.BoxGeometry(.03, .5, .4), m, s * .355, 1.4, .1); q.rotation.z = s * .12; q.rotation.x = .1;
+      const m = L(col('selle')), m2 = L(assombrit(col('selle'), .8));
+      // le siège creusé : un morceau de cylindre couché, plus bas au milieu
+      const sg0 = new THREE.BoxGeometry(.3, .06, .48, 4, 1, 12), pp = sg0.attributes.position; for(let i = 0; i < pp.count; i++){ const z = pp.getZ(i), x = pp.getX(i); pp.setY(i, pp.getY(i) + 1.6 * z * z - .25 * x * x); } sg0.computeVertexNormals(); add(tack, sg0, m, 0, 1.672, .04);
+      add(tack, new THREE.BoxGeometry(.29, .045, .44), m2, 0, 1.655, .04);                    // le dessous du siège (panneaux)
+      add(tack, new THREE.BoxGeometry(.22, .09, .1), m, 0, 1.73, .27).rotation.x = -.35;      // pommeau
+      add(tack, new THREE.BoxGeometry(.3, .11, .08), m, 0, 1.74, -.2).rotation.x = .5;        // troussequin
+      [1, -1].forEach(s => { const q = add(tack, new THREE.CylinderGeometry(.24, .24, .028, 16, 1, false, 0, Math.PI), m, s * .352, 1.42, .12); q.rotation.z = s * (Math.PI / 2 - .12); q.rotation.y = Math.PI / 2;   // le quartier arrondi
+        add(tack, new THREE.BoxGeometry(.02, .12, .07), m2, s * .36, 1.58, .27);              // le taquet de genou
         if(o.etriers === 'sans'){ add(tack, new THREE.BoxGeometry(.012, .3, .03), L('#3a2a20'), s * .2, 1.66, .34).rotation.z = s * 1.1; ring(tack, L('#c9ced6'), .055, .012, -s * .12, 1.62, .36, 0, 0); return; }   // 06/12 : les étriers croisés devant la selle
         add(tack, new THREE.BoxGeometry(.012, .42, .03), L('#3a2a20'), s * .385, 1.3, .12);                                   // étrivière
         if(o.etriers !== 'etriv') ring(tack, L('#c9ced6'), .055, .012, s * .39, 1.05, .12, 0, Math.PI / 2); });                // étrier
       const sg = add(tack, new THREE.CylinderGeometry(.35, .35, .08, 18, 1, true, -1.9, 3.8), L('#3a2a20'), 0, 1.27, .22); sg.rotation.x = Math.PI / 2; sg.material.side = THREE.DoubleSide;   // sangle
     }
     // guêtres et cloches
-    legs.forEach(l => { l.guetre.visible = harn && !!col('guetres'); if(col('guetres')) l.guetre.material.color.set(col('guetres')); if(l.cloche){ l.cloche.visible = harn && !!col('cloches'); if(col('cloches')) l.cloche.material.color.set(col('cloches')); } });
+    legs.forEach(l => { l.guetre.visible = harn && !!col('guetres'); if(col('guetres')) l.guetre.material = M('guetres'); if(l.cloche){ l.cloche.visible = harn && !!col('cloches'); if(col('cloches')) l.cloche.material = M('cloches'); } });
+    // le nœud papillon de concours, sur la nuque (22/12)
+    if(eq.noeud){ const mn = matFin(HEX[String(eq.noeud).split('~')[0]] || eq.noeud, String(eq.noeud).split('~')[1] || ''); [1, -1].forEach(s => { const c = add(headTack, new THREE.ConeGeometry(.06, .12, 4), mn, s * .055, .13, -.12); c.rotation.z = s * Math.PI / 2; }); add(headTack, new THREE.SphereGeometry(.025, 8, 6), mn, 0, .13, -.12); }
+    // le bonnet : sur les oreilles (22/12)
+    if(col('bonnet')){ const mb = M('bonnet'); ears.forEach(e => { const b = add(headTack, new THREE.ConeGeometry(.058, .17, 8), mb, e.position.x, e.position.y + .005, e.position.z); b.rotation.copy(e.rotation); });
+      const cap = add(headTack, new THREE.SphereGeometry(.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2.4), mb, 0, .09, .02); cap.scale.set(1, .5, 1.05); }
     // sur la tête : le filet pour monter, sinon le licol
     const filet = harn && o.filet !== false && col('filet');
     if(filet){
@@ -111,7 +131,7 @@ export function makeHorse(THREE, def, coat){
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(18), 3));
       reins = new THREE.Line(g, new THREE.LineBasicMaterial({ color:col('filet') })); reins.frustumCulled = false; body.add(reins); tack.userData.reins = reins;
     } else if(col('licol') && o.licol !== false){
-      const m = L(col('licol'));
+      const m = M('licol');
       ring(headTack, m, .134, .017, 0, -.03, .4); ring(headTack, m, .182, .017, 0, 0, .03);
       [1, -1].forEach(s => strap(headTack, m, [s * .175, 0, .04], [s * .13, -.04, .4], .034));
       ring(headTack, L('#d9c58a'), .03, .008, 0, -.17, .38, Math.PI / 2, 0);

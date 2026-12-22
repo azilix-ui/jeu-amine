@@ -188,7 +188,7 @@ export function createWorld(THREE, canvas, api){
   function pano(nom, R = 200){ const t = tex(nom, 1); t.repeat.set(-3, 1);   // -3 : vu de l'intérieur, l'image n'est pas à l'envers
     t.wrapT = THREE.ClampToEdgeWrapping;
     const haut = 2 * Math.PI * R / 3 / 1.825; if(scene.fog){ scene.fog.near = R * .7; scene.fog.far = R * 1.8; } const m = new THREE.Mesh(new THREE.CylinderGeometry(R, R, haut, 64, 1, true), new THREE.MeshBasicMaterial({ map:t, side:THREE.BackSide, fog:false }));
-    m.position.y = 3; m.rotation.y = Math.random() * 6.28; m.userData.garde = true; group.add(m); return m; }
+    m.position.y = 3; m.rotation.y = Math.random() * 6.28; m.userData.garde = true; m.userData.pano = true; group.add(m); return m; }
   function grass(size, col = '#7fbf5f'){ const p = new THREE.Mesh(new THREE.PlaneGeometry(size, size), col === '#c9b27a' ? L(col) : LT('t_herbe', size / 6, '#e8f5dc')); p.rotation.x = -Math.PI / 2; group.add(p); }
   function rect(w, d, col, y = .02, x = 0, z = 0){ const sable = col === '#e3cf9f' || col === '#d9b47a'; const p = new THREE.Mesh(new THREE.PlaneGeometry(w, d), sable ? LT('t_sable', 1, col === '#d9b47a' ? '#f0d2a0' : '#ffffff') : L(col)); if(sable){ p.material.map = p.material.map.clone(); p.material.map.repeat.set(w / 8, d / 8); p.material.map.needsUpdate = true; } p.rotation.x = -Math.PI / 2; p.position.set(x, y, z); group.add(p); return p; }
 
@@ -331,6 +331,7 @@ export function createWorld(THREE, canvas, api){
     R = { c, ep, h, it, x:c.start[0], z:c.start[1], a:c.start[2], v:0, gait:0, y:0, vy:0, airT:0, airLen:1, steer:0, next:0, pen:0, refus:0, bars:0, t:0, go:false, count:3.4, done:false, stam:100, msgT:0,
       vmax:[0, 1.7, 3.7, (6.0 + .5 * s[0]) * form], jumpH:(.78 + .17 * s[1]) * (.9 + .1 * form), endu:s[3], tol:.35 + .09 * s[2], mi:0, idx:0, dev:0, devN:0, gOK:0, gN:0, notes:[], haltT:0, falls:[], path:null, camP:new THREE.Vector3(), camL:new THREE.Vector3(), first:true, style:100, sec:0, touches:0, tour:1, tourne:0, prevAng:null, etr:'avec', assis:false, mode:null, cabre:0, cabreOK:false, o, eqBase:it.eq };
     if(o.compagnons) compagnons(o.compagnons, c);
+    if(o.meteo) meteo(o.meteo);
     if(c.kind === 'dressage') showPath(c.moves[0]);
     if(c.obs && c.obs.length){ const hmax = Math.max(...c.obs.map(b => b.h || 0)); if(hmax > 0) R.jumpH = Math.max(R.jumpH, hmax * 1.12 + .12); }   // 10/12 : chaque cheval peut franchir la plus haute barre (en sautant au bon moment)
     h.root.position.set(R.x, 0, R.z); h.root.rotation.y = R.a; start('ride'); rideCam(1); hud();
@@ -348,6 +349,20 @@ export function createWorld(THREE, canvas, api){
         [x, z] = P(k.boucle, k.t); const [x2, z2] = P(k.boucle, k.t + .002); a = Math.atan2(x2 - x, z2 - z); v = k.v; }
       else { const H = R.hist[Math.min(R.hist.length - 1, k.lag)], H2 = R.hist[Math.min(R.hist.length - 1, k.lag + 6)]; const [fx, fz] = fwd(H[2]); x = H[0] + fz * k.cote; z = H[1] - fx * k.cote; a = H[2]; v = Math.hypot(H[0] - H2[0], H[1] - H2[1]) / (6 * Math.max(dt, .008)); }
       k.h.root.position.set(x, 0, z); k.h.root.rotation.y = a; k.h.update(dt, { gait:v < .2 ? 0 : v < 2.6 ? 1 : v < 5 ? 2 : 3, speedK:v < 2.6 ? v / 1.7 : v < 5 ? v / 3.7 : v / 7 }); }); }
+  /* 22/12 (Essil : « on est en hiver : des fois il neige, il pleut, il y a du brouillard, c'est nuageux ») : la météo du jour.
+     Le ciel et le brouillard changent, la photo du paysage s'assombrit, la pluie et la neige tombent autour de la cavalière, la neige blanchit le sol. */
+  function meteo(k){ const ciel = { nuages:'#c3d3e0', gris:'#aab4be', pluie:'#8e99a4', brouillard:'#d5dbe0', neige:'#dfe6ee', vent:'#bcd6ea' }[k]; if(!ciel) return;
+    scene.background = new THREE.Color(ciel); const f = scene.fog || (scene.fog = new THREE.Fog(ciel, 60, 220)); f.color = new THREE.Color(ciel);
+    if(k === 'brouillard'){ f.near = 8; f.far = 75; } else if(k === 'pluie' || k === 'neige'){ f.near = Math.min(f.near, 40); f.far = Math.min(f.far, 160); } else if(k === 'gris'){ f.far = Math.min(f.far, 200); }
+    const teinte = { nuages:'#d9e0e6', gris:'#a9b0b6', pluie:'#8f979e', brouillard:'#e8ebee', neige:'#e8edf2', vent:'#eef3f6' }[k];
+    group.traverse(o => { if(o.userData && o.userData.pano && o.material){ o.material.color = new THREE.Color(teinte); if(k === 'brouillard'){ o.material.transparent = true; o.material.opacity = .25; } } });
+    if(k === 'neige'){ const p = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshBasicMaterial({ color:'#eef3f8', transparent:true, opacity:.78, depthWrite:false, polygonOffset:true, polygonOffsetFactor:-4 })); p.rotation.x = -Math.PI / 2; p.position.y = .06; p.renderOrder = 2; group.add(p); }
+    if(k === 'pluie' || k === 'neige'){ const n = k === 'pluie' ? 1800 : 1400, pos = new Float32Array(n * 3); for(let i = 0; i < n; i++){ pos[i * 3] = (Math.random() - .5) * 60; pos[i * 3 + 1] = Math.random() * 22; pos[i * 3 + 2] = (Math.random() - .5) * 60; }
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+      const pts = new THREE.Points(g, new THREE.PointsMaterial({ color:k === 'pluie' ? '#c9d6e3' : '#ffffff', size:k === 'pluie' ? .08 : .24, transparent:true, opacity:k === 'pluie' ? .7 : .95, depthWrite:false }));
+      pts.frustumCulled = false; group.add(pts); R.met = { pts, k, v:k === 'pluie' ? 16 : 1.6 }; } }
+  function meteoPas(dt){ const M = R.met, a = M.pts.geometry.attributes.position, t = R.t || 0; M.pts.position.set(R.x, 0, R.z);
+    for(let i = 0; i < a.count; i++){ let y = a.getY(i) - M.v * dt; if(y < 0) y += 22; a.setY(i, y); if(M.k === 'neige') a.setX(i, a.getX(i) + Math.sin(t * .8 + i) * .01); } a.needsUpdate = true; }
   // 06/12 (Khayl) : le moniteur est là, debout au bord de la piste (photo ComfyUI détourée), il regarde toujours la cavalière
   function prof(src, kind){ const pos = kind === 'dressage' ? [11.6, -2] : kind === 'cso' ? [-31.5, -23] : null; if(!pos) return;
     new THREE.TextureLoader().load(src, t => { if(!R) return; t.colorSpace = THREE.SRGBColorSpace; const k = t.image.width / t.image.height, s = new THREE.Sprite(new THREE.SpriteMaterial({ map:t, transparent:true })); s.center.set(.5, 0); s.scale.set(1.8 * k, 1.8, 1); s.position.set(pos[0], 0, pos[1]); group.add(s); R.profS = s; }); }
@@ -432,6 +447,7 @@ export function createWorld(THREE, canvas, api){
     // le hunter : le galop doit rester régulier entre les obstacles
     if(c.kind === 'hunter' && !R.done && R.next > 0 && R.y <= 0){ if(R.gait < 3){ R.style -= 2 * dt; R.sec += dt; if(!R.galW){ R.galW = 1; msg('Garde le galop : le jury regarde la régularité', 'warn'); } } else R.galW = 0; }
     if(R.comp) bougeCompagnons(dt);
+    if(R.met) meteoPas(dt);
     // la course : les adversaires galopent sur la piste
     if(c.rivals) c.rivals.forEach((v, i) => { const fin = c.t0 + c.tours * 6.2832;
       if(!v.fini){ const k = (v.t - c.t0) / (fin - c.t0), sprint = k > .8 ? 1.06 : 1, cible = R.go ? v.vb * sprint * (1 + .04 * Math.sin(R.t * .5 + i * 2)) : 0; v.v += Math.max(-4 * dt, Math.min(3.2 * dt, cible - v.v)); }

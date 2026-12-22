@@ -143,8 +143,15 @@ export const RAYONS = [
   { id:'tapis', n:'Tapis de selle', ic:'🟦', prix:60, cols:TOUT, d:'Sous la selle : il protège le dos et boit la transpiration.' },
   { id:'amortisseur', n:'Amortisseur', ic:'☁️', prix:50, cols:TOUT, d:'Entre le tapis et la selle : il amortit les chocs.' },
   { id:'guetres', n:'Guêtres', ic:'🦵', prix:70, cols:TOUT, d:'Les jambières : elles protègent les tendons.' },
-  { id:'cloches', n:'Cloches', ic:'🔔', prix:40, cols:TOUT, d:'Sur les pieds de devant : elles protègent les talons.' }
+  { id:'cloches', n:'Cloches', ic:'🔔', prix:40, cols:TOUT, d:'Sur les pieds de devant : elles protègent les talons.' },
+  // 22/12 (Essil) : le bonnet, la longe et la couverture, en couleurs
+  { id:'bonnet', n:'Bonnet', ic:'🧢', prix:35, cols:TOUT, d:'Le bonnet sur les oreilles : contre les mouches, et si joli avec le tapis assorti.' },
+  { id:'longe', n:'Longe', ic:'🪢', prix:20, cols:TOUT, d:'Pour l\'attacher et le mener en main.' },
+  { id:'couverture', n:'Couverture', ic:'🧥', prix:90, cols:TOUT, d:'Pour le pré et le box quand il fait froid, ou qu\'il pleut.' }
 ];
+// 22/12 : les finitions (sauf selle et filet, en cuir) : « ~p » pailleté, « ~d » doux (velours, mouton)
+export const FINIS = [['', 'Uni', 1], ['p', '✨ Pailleté', 1.5], ['d', '☁️ Doux', 1.3]];
+export const SANS_FINI = ['selle', 'filet'];
 export const NOURRITURE = [
   { id:'foin', n:'Foin', ic:'🌾', f:35, m:2, d:'La base du repas : le cheval mange du fourrage presque toute la journée.' },
   { id:'granules', n:'Granulés', ic:'🥣', f:25, m:4, d:'La ration : de l\'énergie pour le travail. Pas juste avant ni juste après l\'effort.' },

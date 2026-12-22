@@ -256,6 +256,15 @@ body.g3 #gl{display:block}
 .hinfo{margin:auto;color:var(--navy2);font-size:18px;text-align:center;padding:10px}
 #hGhost{position:fixed;width:110px;height:110px;object-fit:contain;transform:translate(-50%,-60%);pointer-events:none;display:none;z-index:50;filter:drop-shadow(0 8px 10px #0007)}
 @keyframes non{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.sw.fp,.dot.fp{background-image:radial-gradient(circle,#fff 1.2px,transparent 1.6px),radial-gradient(circle,#fff6b0 1px,transparent 1.4px)!important;background-size:9px 9px,13px 13px;background-position:0 0,4px 6px;box-shadow:inset 0 0 0 2px rgba(255,255,255,.5)}
+.sw.fd,.dot.fd{background-image:radial-gradient(circle,rgba(255,255,255,.35) 2px,transparent 3px)!important;background-size:7px 7px;box-shadow:inset 0 0 6px 3px rgba(255,255,255,.45)}
+/* 22/12 : la météo sur les prés */
+#pListe.met-neige .pre::after,#pListe.met-pluie .pre::after{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(circle,#fff 1.6px,transparent 2.2px),radial-gradient(circle,#fff 1.1px,transparent 1.6px);background-size:46px 46px,29px 29px;animation:tombe 6s linear infinite}
+#pListe.met-pluie .pre::after{background-image:linear-gradient(170deg,transparent 46%,rgba(220,235,255,.7) 48%,transparent 50%);background-size:18px 34px;animation-duration:.6s}
+#pListe.met-brouillard .pre::after,#pListe.met-gris .pre::after{content:'';position:absolute;inset:0;pointer-events:none;background:rgba(220,226,232,.55)}
+#pListe.met-neige .pre::before{content:'';position:absolute;left:0;right:0;bottom:0;height:22%;background:linear-gradient(transparent,rgba(255,255,255,.85));pointer-events:none}
+@keyframes tombe{to{background-position:0 46px,0 29px}}
+@media (prefers-reduced-motion:reduce){#pListe .pre::after{animation:none}}
 </style>
 </head>
 <body>
@@ -361,7 +370,7 @@ body.g3 #gl{display:block}
   <div class="top"><button class="pill" id="sBack" aria-label="Retour">←</button><h2 id="sName" style="text-shadow:0 2px 0 #fff8">Nos écuries</h2><div class="coins" data-coins>🪙 0</div></div>
   <div class="ecs" id="sEcs"></div>
   <div class="bars" id="sBars"></div>
-  <div class="side" id="sSide"><button class="pill sun" id="sEquip">👗 Équiper</button><button class="pill" id="sFeed">🥕 Nourrir</button><button class="pill" id="sInfo">ℹ️ Fiche</button><button class="pill" id="sBox">🧹 Faire le box</button><button class="pill" id="sDeco">🎀 Son box</button><button class="pill sun" id="sEduc">🍼 Son éducation</button><button class="pill" id="sMove">🚚 Déménager</button><button class="pill" id="sNom">✏️ Renommer</button></div>
+  <div class="side" id="sSide"><button class="pill sun" id="sEquip">👗 Équiper</button><button class="pill sun" id="sEduc">🍼 Son éducation</button><button class="pill" id="sFeed">🥕 Nourrir</button><button class="pill" id="sBox">🧹 Faire le box</button><button class="pill" id="sCoif">💇 Coiffure</button><button class="pill" id="sCouv">🧥 Couverture</button><button class="pill" id="sPlus">⋯ Plus</button><span hidden><button class="pill" id="sInfo">ℹ️ Fiche</button><button class="pill" id="sDeco">🎀 Son box</button><button class="pill" id="sMove">🚚 Déménager</button><button class="pill" id="sNom">✏️ Renommer</button></span></div>
   <div class="navs" id="sNavs"><button class="pill" id="sPrev" aria-label="Cheval précédent">◀</button><button class="pill" id="sNext" aria-label="Cheval suivant">▶</button></div>
   <div class="hint" id="sHint">Touche un cheval pour t'en occuper</div>
   <div class="tray" id="sTray"></div>

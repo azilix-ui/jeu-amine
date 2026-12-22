@@ -100,7 +100,10 @@ export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : {
         if(D.fer) deco('fer', P.x + P.w * .9, P.y - 70 * k, 52 * k);
         if(au){ ctx.save(); ctx.globalAlpha = .9; ctx.font = `800 ${Math.round(22 * k + 8)}px "Baloo 2", Nunito, sans-serif`; ctx.textAlign = 'center'; ctx.fillStyle = '#3f6b35'; ctx.fillText('🌳 au pré avec Hamza', P.x + P.w / 2, P.y + P.h * .55); ctx.restore(); }
         else { ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h * .985, P.w * .42, P.h * .035, 0, 0, 7); ctx.fill();
-        const resp = 1 + Math.sin(t * 1.6 + i) * .004; ctx.translate(P.x + P.w / 2, P.y + P.h); ctx.scale(1, resp); if(ok(P.im)) ctx.drawImage(P.im, -P.w / 2, -P.h, P.w, P.h); ctx.restore(); }
+        const resp = 1 + Math.sin(t * 1.6 + i) * .004; ctx.translate(P.x + P.w / 2, P.y + P.h); ctx.scale(1, resp); if(ok(P.im)) ctx.drawImage(P.im, -P.w / 2, -P.h, P.w, P.h); ctx.restore();
+          if(O.deco) O.deco(ctx, P, it, AN[it.def.id]);
+          // 22/12 (Essil : « que les chevaux soient vraiment dans leur box ») : la porte du box, devant ses jambes
+          const po = O.porte && IM[O.porte()] || (O.porte && img(O.porte())); if(ok(po)){ const pw = Math.max(P.w * 1.12, 260 * k), ph = pw * po.naturalHeight / po.naturalWidth; ctx.drawImage(po, P.x + P.w / 2 - pw / 2, H * .985 - ph, pw, ph); } }
         // devant : les fleurs, le jasmin, la balle de foin
         if(D.fleurs) deco('fleurs', P.x + P.w * .02, H * .9 - 40 * k, 130 * k, 0, true);
         if(D.jasmin) deco('jasmin', P.x + P.w * 1.04, H * .9 - 50 * k, 95 * k, 0, true);
@@ -117,6 +120,7 @@ export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : {
       const P = placeSoin(), it = s.list[s.sel];
       ctx.save(); ctx.fillStyle = 'rgba(0,0,0,.3)'; ctx.beginPath(); ctx.ellipse(P.x + P.w / 2, P.y + P.h * .985, P.w * .45, P.h * .04, 0, 0, 7); ctx.fill();
       const resp = 1 + Math.sin(t * 1.6) * .005; ctx.translate(P.x + P.w / 2, P.y + P.h); ctx.scale(1, resp); if(ok(P.im)) ctx.drawImage(P.im, -P.w / 2, -P.h, P.w, P.h); ctx.restore();
+      if(O.deco) O.deco(ctx, P, it, AN[it.def.id]);
       // les taches
       s.spots.forEach(p => { if(p.hp <= 0) return; const a = ancre(it.def.id, p.a); if(!a) return; const [x, y] = pt(P, [a[0] + p.j[0], a[1] + p.j[1]]), r = P.h * TAILLE[p.kind];
         ctx.globalAlpha = .3 + .7 * Math.max(0, p.hp); ctx.drawImage(spotTex(p.kind), x - r / 2, y - r / 2, r, r); ctx.globalAlpha = 1; });

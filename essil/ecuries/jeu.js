@@ -1,5 +1,5 @@
 /* Les Écuries d'Essil — l'interface : la cour, le club-house (cours et quiz), la sellerie, le marchand, l'écurie, les concours. */
-import { FILET, SELLE, ROBES, RACES, OUTILS, ORDRE, PANSAGE_QCM, HARNAIS_QCM, CHEVAUX, STATS, COULEURS, HEX, RAYONS, NOURRITURE, EPREUVES, BROSSES, DEPART_BROSSES } from './data.js';
+import { FILET, SELLE, ROBES, RACES, OUTILS, ORDRE, PANSAGE_QCM, HARNAIS_QCM, CHEVAUX, STATS, COULEURS, HEX, RAYONS, NOURRITURE, EPREUVES, BROSSES, DEPART_BROSSES, FINIS, SANS_FINI, COAT } from './data.js';
 import { GALOPS } from './galops.js';
 import { Duel } from './duel.js';
 import { NOUVEAUX } from '../khayl/chevaux.js';
@@ -192,16 +192,18 @@ function endQuiz(){
 /* =====================================================================
    LA SELLERIE ET LE MARCHAND
    ===================================================================== */
-let rayon = 'brosses';
+let rayon = 'brosses', fini = '';
+const hexOf = v => HEX[String(v || '').split('~')[0]] || '#555';
 const owns = (r, c) => !!S.owned[r + ':' + c];
 function renderShop(){
   $('shopTabs').innerHTML = `<button class="chip ${rayon === 'brosses' ? 'on' : ''}" data-r="brosses">🧽 Brosses</button><button class="chip ${rayon === 'boxes' ? 'on' : ''}" data-r="boxes">🎀 Les boxes</button><button class="chip ${rayon === 'plus' ? 'on' : ''}" data-r="plus">🎒 Encore plus</button>` + RAYONS.map(r => `<button class="chip ${r.id === rayon ? 'on' : ''}" data-r="${r.id}">${r.ic} ${r.n}</button>`).join('');
   if(rayon === 'brosses') return renderBrosses();
   if(rayon === 'boxes') return renderBoxes();
   if(rayon === 'plus') return renderPlus();
-  const r = RAYONS.find(x => x.id === rayon), cur = S.horses[S.cur], d = DEF[S.cur]; $('shopInfo').innerHTML = `${r.d} <b>${r.prix} 🪙</b> la couleur. Tu habilles : <b>${d.n}</b>.`;
-  $('shopGrid').innerHTML = r.cols.map(c => { const col = COULEURS.find(x => x[0] === c), has = owns(r.id, c), on = cur.eq[r.id] === c;
-    return `<div class="item"><div class="sw" style="background:${col[2]}">${r.ic}</div><b>${r.n} ${col[1].toLowerCase()}</b>${has ? `<button class="pill ${on ? 'go' : ''}" data-eq="${c}">${on ? '✔ Sur ' + d.n : 'Mettre à ' + d.n}</button>` : `<button class="pill sun" data-buy="${c}" ${S.coins < r.prix ? 'disabled' : ''}>${r.prix} 🪙</button>`}</div>`; }).join('');
+  const r = RAYONS.find(x => x.id === rayon), cur = S.horses[S.cur], d = DEF[S.cur], fl = SANS_FINI.includes(r.id) ? FINIS.slice(0, 1) : FINIS, F = fl.find(f => f[0] === fini) || fl[0], prix = Math.round(r.prix * F[2] / 5) * 5;
+  $('shopInfo').innerHTML = `${r.d} <b>${prix} 🪙</b> la couleur. Tu habilles : <b>${d.n}</b>.` + (fl.length > 1 ? `<div class="row" style="gap:6px;margin-top:8px;flex-wrap:wrap">${fl.map(f => `<button class="chip ${f[0] === F[0] ? 'on' : ''}" data-fini="${f[0]}">${f[1]}</button>`).join('')}</div>` : '');
+  $('shopGrid').innerHTML = r.cols.map(c0 => { const c = c0 + (F[0] ? '~' + F[0] : ''), col = COULEURS.find(x => x[0] === c0), has = owns(r.id, c), on = cur.eq[r.id] === c;
+    return `<div class="item"><div class="sw ${F[0] ? 'f' + F[0] : ''}" style="background-color:${col[2]}">${r.ic}</div><b>${r.n} ${col[1].toLowerCase()}${F[0] ? ' ' + F[1].replace(/^\S+ /, '').toLowerCase() : ''}</b>${has ? `<button class="pill ${on ? 'go' : ''}" data-eq="${c}">${on ? '✔ Sur ' + d.n : 'Mettre à ' + d.n}</button>` : `<button class="pill sun" data-buy="${c}" ${S.coins < prix ? 'disabled' : ''}>${prix} 🪙</button>`}</div>`; }).join('');
 }
 // les brosses : on en a trois au départ (cure-pied, étrille, brosse douce), les autres s'achètent (15/11)
 function renderBrosses(){
@@ -228,7 +230,7 @@ function renderBoxes(){
   $('shopInfo').innerHTML = `Pour le box de <b>${d.n}</b>. Change de cheval : ${ownedIds().map(id => `<button class="chip ${id === S.cur ? 'on' : ''}" data-hb="${id}">${DEF[id].n}</button>`).join(' ')}`;
   $('shopGrid').innerHTML = BOX.map(b => { const has = aBox(h, b), on = montreBox(h, b);
     return `<div class="item"><img src="${IMG}d-${b.id}.webp" alt="" style="width:92px;height:92px;object-fit:contain">${'<b>' + b.n + '</b>'}<small style="color:var(--mist);font-size:13px;line-height:1.25">${b.d}</small>${has ? (b.h ? '<button class="pill go" disabled>✔ Dans son box</button>' : `<button class="pill ${on ? 'go' : ''}" data-bx="${b.id}">${on ? '✔ Accroché' : 'Accrocher'}</button>`) : `<button class="pill sun" data-bb="${b.id}" ${S.coins < b.prix ? 'disabled' : ''}>${b.prix} 🪙</button>`}</div>`; }).join(''); }
-$('shopInfo').onclick = e => { const b = e.target.closest('[data-hb]'); if(!b) return; sfx('tap'); S.cur = b.dataset.hb; save(); renderShop(); };
+$('shopInfo').onclick = e => { const f = e.target.closest('[data-fini]'); if(f){ sfx('tap'); fini = f.dataset.fini; renderShop(); return; } const b = e.target.closest('[data-hb]'); if(!b) return; sfx('tap'); S.cur = b.dataset.hb; save(); renderShop(); };
 $('shopTabs').onclick = e => { const b = e.target.closest('[data-r]'); if(!b) return; sfx('tap'); rayon = b.dataset.r; renderShop(); };
 $('shopGrid').onclick = e => {
   const bx = e.target.closest('[data-bb],[data-bx]'); if(bx){ const h = S.horses[S.cur], b = BOX.find(x => x.id === (bx.dataset.bb || bx.dataset.bx)); h.deco = h.deco || {};
@@ -237,7 +239,8 @@ $('shopGrid').onclick = e => {
     renderShop(); return; }
   const bb = e.target.closest('[data-buyb]'); if(bb){ const x = BROSSES.find(y => y.id === bb.dataset.buyb); if(S.coins < x.prix){ sfx('ko'); return; } S.brosses[x.id] = 1; coins(-x.prix); sfx('coin'); toast(`${BR[x.id].n} rejoint ta trousse de pansage !`); renderShop(); return; }
   const b = e.target.closest('[data-buy],[data-eq]'); if(!b) return; const r = RAYONS.find(x => x.id === rayon), cur = S.horses[S.cur];
-  if(b.dataset.buy){ if(S.coins < r.prix){ sfx('ko'); return; } S.owned[r.id + ':' + b.dataset.buy] = 1; cur.eq[r.id] = b.dataset.buy; coins(-r.prix); sfx('coin'); toast(`${r.n} acheté et mis à ${DEF[S.cur].n} !`); }
+  const F = FINIS.find(f => f[0] === (String(b.dataset.buy || '').split('~')[1] || '')) || FINIS[0], prix = Math.round(r.prix * F[2] / 5) * 5;
+  if(b.dataset.buy){ if(S.coins < prix){ sfx('ko'); return; } S.owned[r.id + ':' + b.dataset.buy] = 1; cur.eq[r.id] = b.dataset.buy; coins(-prix); sfx('coin'); toast(`${r.n} acheté et mis à ${DEF[S.cur].n} !`); }
   else { cur.eq[r.id] = cur.eq[r.id] === b.dataset.eq && r.id !== 'filet' && r.id !== 'selle' ? null : b.dataset.eq; sfx('tap'); save(); }
   renderShop(); };
 /* =====================================================================
@@ -314,13 +317,18 @@ $('sEquip').onclick = async () => { sfx('tap');
 function leaveEquip(){ if(!equip3D) return; equip3D = false; world.stop(); document.body.classList.remove('g3'); document.body.classList.add('ph'); }
 function equipPanel(){
   const h = S.horses[care];
-  modal(`<h2>Équiper ${DEF[care].n}</h2>${RAYONS.map(r => { const mine = r.cols.filter(c => owns(r.id, c)); return `<div class="eqrow"><span>${r.ic} ${r.n}</span><div class="row">${r.id !== 'filet' && r.id !== 'selle' ? `<button class="dot ${!h.eq[r.id] ? 'on' : ''}" data-r="${r.id}" data-c="" aria-label="Sans">✖</button>` : ''}${mine.map(c => `<button class="dot ${h.eq[r.id] === c ? 'on' : ''}" data-r="${r.id}" data-c="${c}" style="background:${HEX[c]}" aria-label="${c}"></button>`).join('')}${mine.length ? '' : '<small style="color:var(--mist)">pas encore acheté</small>'}</div></div>`; }).join('')}
+  modal(`<h2>Équiper ${DEF[care].n}</h2>${RAYONS.map(r => { const mine = Object.keys(S.owned).filter(k => k.startsWith(r.id + ':')).map(k => k.slice(r.id.length + 1)); return `<div class="eqrow"><span>${r.ic} ${r.n}</span><div class="row">${r.id !== 'filet' && r.id !== 'selle' ? `<button class="dot ${!h.eq[r.id] ? 'on' : ''}" data-r="${r.id}" data-c="" aria-label="Sans">✖</button>` : ''}${mine.map(c => `<button class="dot ${h.eq[r.id] === c ? 'on' : ''} ${c.includes('~') ? 'f' + c.split('~')[1] : ''}" data-r="${r.id}" data-c="${c}" style="background-color:${hexOf(c)}" aria-label="${c}"></button>`).join('')}${mine.length ? '' : '<small style="color:var(--mist)">pas encore acheté</small>'}</div></div>`; }).join('')}
     <div class="row c"><button class="pill go" id="eOk">✔ C'est bon</button><button class="pill sun" id="eShop">🛒 La sellerie</button></div>`);
   $('mBox').onclick = e => { const b = e.target.closest('[data-r]'); if(!b) return; sfx('tap'); h.eq[b.dataset.r] = b.dataset.c || null; save(); if(equip3D) world.refreshEquip(); equipPanel(); };
   $('eOk').onclick = () => { sfx('tap'); closeModal(); $('mBox').onclick = null; leaveEquip(); toast(`${DEF[care].n} est prêt pour le concours !`); };
   $('eShop').onclick = () => { sfx('tap'); closeModal(); $('mBox').onclick = null; leaveEquip(); go('shop'); };
 }
 $('sNom').onclick = () => { sfx('tap'); if(care) renomme(care); };
+$('sPlus').onclick = () => { sfx('tap'); if(!care) return; const pen = S.horses[care].pension;
+  modal(`<h2>${esc(nomDe(care))}</h2><div class="taches"><button data-pl="sInfo"><span>ℹ️</span>Sa fiche</button><button data-pl="sDeco"><span>🎀</span>Décorer son box</button>${pen ? '' : '<button data-pl="sNom"><span>✏️</span>Le renommer</button><button data-pl="sMove"><span>🚚</span>Le déménager dans une autre écurie</button>'}</div><div class="row c"><button class="pill" id="mNo">Fermer</button></div>`);
+  $('mNo').onclick = () => { sfx('tap'); closeModal(); }; $('mBox').querySelectorAll('[data-pl]').forEach(b => b.onclick = () => { closeModal(); $(b.dataset.pl).click(); }); };
+$('sCoif').onclick = () => { sfx('tap'); if(care && HAB) coiffure(care); };
+$('sCouv').onclick = () => { sfx('tap'); if(care) couvertureMenu(care); };
 $('sEduc').onclick = () => { sfx('tap'); if(care) educMenu(care); };
 $('sInfo').onclick = () => { sfx('tap'); const d = DEF[care], r = RACES.find(x => x.n === d.race || x.h === d.id || d.race.startsWith(x.n.split(' ')[0])); modal(`<h2>${d.n}</h2><img src="${photo(d.id)}" alt="" style="width:100%;border-radius:16px;background:linear-gradient(#e9f3ff,#f7ead2)"><p style="margin:0"><b>${d.race}</b> · ${d.d}</p>${r ? `<p style="margin:0;color:var(--mist);font-size:15px">${r.d}</p>` : ''}${statBars(d.s)}<div class="row c"><button class="pill go" id="mNo">Fermer</button></div>`); $('mNo').onclick = () => { sfx('tap'); closeModal(); }; };
 const stepCare = d => { const ids = stableIds(), i = (ids.indexOf(care) + d + ids.length) % ids.length; openCare(ids[i]); };
@@ -364,7 +372,7 @@ async function startRide(ep){
   $('bJ').style.visibility = saute ? '' : 'hidden'; $('rmove').style.display = dres ? 'block' : 'none'; $('arrow').style.display = dres ? 'none' : ''; $('rPen').style.display = dres ? 'none' : ''; hudC = {};
   $('rPen').style.background = '';
   const hid = ep.essai || S.cur;
-  world.openRide({ def:DEF[hid], eq:ep.essai ? { filet:'havane', selle:'havane', tapis:'marine', amortisseur:'blanc' } : S.horses[hid].eq }, ep, { form:ep.essai ? 1 : formOf(hid) + tenueBonus(ep), prof:ep.moniteur ? KIMG + 'p_' + ep.moniteur + '.webp' : null, compagnons:ep.avec ? compagnonsDe() : null });
+  world.openRide({ def:DEF[hid], eq:ep.essai ? { filet:'havane', selle:'havane', tapis:'marine', amortisseur:'blanc' } : S.horses[hid].eq }, ep, { form:ep.essai ? 1 : formOf(hid) + tenueBonus(ep), prof:ep.moniteur ? KIMG + 'p_' + ep.moniteur + '.webp' : null, meteo:meteo().k, compagnons:ep.avec ? compagnonsDe() : null });
 }
 const GA = ['Arrêt', 'Pas', 'Trot', 'Galop']; let hudC = {}, msgT = null;
 const mapX = $('map').getContext('2d');
@@ -482,9 +490,10 @@ function renderPres(msg){
   $('pTableau').innerHTML = `<h3>📋 Le tableau de Hamza</h3><table>${PRES.map(p => { const l = auPre(p.id); return `<tr><th>${p.n}</th><td>${l.length ? l.map(id => esc(DEF[id].n)).join(', ') : '<i>personne</i>'}</td><td>${l.length} / ${MAXPRE}</td></tr>`; }).join('')}<tr><th>🏠 À l'écurie</th><td colspan="2">${ownedIds().filter(id => !S.horses[id].pre).map(id => esc(DEF[id].n)).join(', ') || '<i>personne</i>'}</td></tr></table>`;
   $('pListe').innerHTML = PRES.map(p => { const l = auPre(p.id);
     return `<div class="pre" style="background-image:url(${p.img || IMG + 'pre-' + p.id + '.webp'})"><div class="pnom">${p.n} <small>${l.length} / ${MAXPRE}</small></div>
-      ${l.map((id, k) => `<button class="pch" data-pch="${id}" style="left:${12 + k * 28}%;--d:${(k * 1.7 + 6).toFixed(1)}s;--k:${k}"><img src="${photo(id)}" alt=""><span>${esc(DEF[id].n)}</span></button>`).join('')}
+      ${l.map((id, k) => `<button class="pch" data-pch="${id}" style="left:${12 + k * 28}%;--d:${(k * 1.7 + 6).toFixed(1)}s;--k:${k}"><img src="${photoHabillee(id)}" alt=""><span>${esc(DEF[id].n)}</span></button>`).join('')}
       ${l.length < MAXPRE ? `<button class="pill sun pmet" data-pmet="${p.id}">＋ Mettre un cheval</button>` : '<span class="pplein">Complet</span>'}</div>`; }).join('');
-  hamza(msg || (ownedIds().length ? 'Bonjour ! Je suis Hamza. Dis-moi quel cheval emmener au pré : 3 chevaux au plus par pré, pour qu\'ils aient de la place pour galoper.' : 'Bonjour ! Achète d\'abord un cheval chez le marchand.'));
+  const M = meteo(); $('pListe').className = 'met-' + M.k;
+  hamza(msg || (ownedIds().length ? `${M.ic} ${M.n} aujourd'hui${M.froid ? ' : pense à leur mettre une couverture (🧥 à l\'écurie) !' : '.'} ` + 'Bonjour ! Je suis Hamza. Dis-moi quel cheval emmener au pré : 3 chevaux au plus par pré, pour qu\'ils aient de la place pour galoper.' : 'Bonjour ! Achète d\'abord un cheval chez le marchand.'));
 }
 $('pListe').onclick = e => {
   const m = e.target.closest('[data-pmet]'), c = e.target.closest('[data-pch]');
@@ -702,6 +711,7 @@ function coursEnd(res){ const ep = rideEp, h = S.horses[S.cur], d = DEF[S.cur], 
 function hubPlus(){ const A = aideDe(), jour = aujourdhui(), fait = S.aideJ && S.aideJ.jour === jour ? Object.keys(S.aideJ.t).length : 0;
   $('hubAide').textContent = A ? `${A.n} · ${fait ? fait + ' tâche' + (fait > 1 ? 's' : '') + ' faite' + (fait > 1 ? 's' : '') + ' aujourd\'hui' : 'attend tes consignes'}` : 'Embauche quelqu\'un pour t\'aider chaque jour · 5 🪙 / semaine';
   const P = pensionIds().length; $('hubProp').textContent = P ? `${P} cheva${P > 1 ? 'ux' : 'l'} en pension · ${P * PRIX_PENSION} 🪙 par mois` : `${(offres() || []).length} proposition${(offres() || []).length > 1 ? 's' : ''} · 200 🪙 par mois et par cheval`;
+  { const M = meteo(); const t = document.querySelector('[data-go="pres"] small'); if(t) t.textContent = `${M.ic} ${M.n} · Hamza emmène tes chevaux brouter`; }
   $('hubSable').textContent = S.sable === jour ? 'Le sable est hersé ✨ · 90 × 64 m' : 'Le sable est à herser · 90 × 64 m';
   if(S.annonces && S.annonces.length){ const L = S.annonces; S.annonces = []; save();
     modal(`<h2>📬 Pendant ton absence</h2><ul style="margin:0;padding-left:20px;line-height:1.5;font-size:16.5px">${L.map(t => `<li>${esc(t)}</li>`).join('')}</ul><div class="row c"><button class="pill go" id="mNo">Merci !</button></div>`); coins(0);
@@ -821,6 +831,44 @@ function renomme(id){ modal(`<h2>✏️ Renommer ${esc(nomDe(id))}</h2><input id
   <p style="margin:0;color:var(--mist)">Laisse vide pour garder son nom d'origine.</p><div class="row c"><button class="pill go" id="mYes">C'est son nom !</button><button class="pill" id="mNo">Annuler</button></div>`);
   $('mNo').onclick = () => { sfx('tap'); closeModal(); }; $('mYes').onclick = () => { const v = ($('rnNom').value || '').trim().slice(0, 18); if(v) S.horses[id].nom = v; else delete S.horses[id].nom; S.horses[id].t = Date.now(); refreshDefs(); save(); closeModal(); sfx('ok'); toast(`Il s'appelle maintenant ${nomDe(id)} 💛`); if(cur === 'stable') stableUI(); }; }
 
+/* ---------- 22/12 : la coiffure, le nœud papillon, la couverture (dessinés sur la photo : habille.js) ---------- */
+let HAB = null; import('./habille.js').then(M => { HAB = M; }).catch(() => {});
+PO.deco = (ctx, P, it, A) => { if(!HAB) return; const h = S.horses[it.def.id]; if(!h) return; const c = COAT[DEF[it.def.id].robe] || {};
+  HAB.dessine(ctx, P, A, { crin:c.m || '#3a2a1e', coif:h.coif, noeud:h.eq.noeud ? hexOf(h.eq.noeud) : null, noeudP:String(h.eq.noeud || '').includes('~p'), couv:h.eq.couverture ? hexOf(h.eq.couverture) : null, couvFin:String(h.eq.couverture || '').split('~')[1], bonnet:h.eq.bonnet ? hexOf(h.eq.bonnet) : null }); };
+PO.porte = () => IMG + 'porte-bois.webp';
+function coiffure(id){ const h = S.horses[id]; h.coif = h.coif || {}; const NOEUDS = COULEURS.map(c => c[0]);
+  const draw = () => modal(`<h2>💇 La coiffure de ${esc(nomDe(id))}</h2>
+    <h3 style="margin:0">La crinière</h3><div class="row" style="gap:6px;flex-wrap:wrap">${HAB.COIFFURES.criniere.map(([k, n]) => `<button class="chip ${(h.coif.criniere || 'libre') === k ? 'on' : ''}" data-cr="${k}">${n}</button>`).join('')}</div>
+    <h3 style="margin:0">La queue</h3><div class="row" style="gap:6px;flex-wrap:wrap">${HAB.COIFFURES.queue.map(([k, n]) => `<button class="chip ${(h.coif.queue || 'libre') === k ? 'on' : ''}" data-qu="${k}">${n}</button>`).join('')}</div>
+    <h3 style="margin:0">🎀 Le nœud papillon (pour les concours)</h3><div class="row" style="gap:6px;flex-wrap:wrap"><button class="dot ${!h.eq.noeud ? 'on' : ''}" data-nd="" aria-label="Sans">✖</button>${NOEUDS.map(c => ['', '~p'].map(f => `<button class="dot ${h.eq.noeud === c + f ? 'on' : ''} ${f ? 'fp' : ''}" data-nd="${c + f}" style="background-color:${HEX[c]}" aria-label="${c}${f ? ' pailleté' : ''}"></button>`).join('')).join('')}</div>
+    <p style="margin:0;color:var(--mist);font-size:15px">Les pastilles qui brillent sont pailletées. Le nœud se voit sur la nuque et sur la queue, à l'écurie et en concours.</p>
+    <div class="row c"><button class="pill go" id="mNo">C'est beau !</button></div>`);
+  draw();
+  $('mBox').onclick = e => { const b = e.target.closest('[data-cr],[data-qu],[data-nd]'); if(b){ sfx('brosse'); if(b.dataset.cr) h.coif.criniere = b.dataset.cr; if(b.dataset.qu) h.coif.queue = b.dataset.qu; if(b.dataset.nd != null) h.eq.noeud = b.dataset.nd || null; h.t = Date.now(); save(); draw(); return; }
+    if(e.target.id === 'mNo'){ sfx('ok'); closeModal(); $('mBox').onclick = null; if(h.coif.criniere && h.coif.criniere !== 'libre') toast('Superbe ! Les tresses tiennent jusqu\'au concours 🎀'); } }; }
+function couvertureMenu(id){ const h = S.horses[id], mes = Object.keys(S.owned).filter(k => k.startsWith('couverture:')).map(k => k.slice(11));
+  if(!mes.length){ modal(`<h2>🧥 Pas encore de couverture</h2><p style="margin:0;text-align:center">Elles sont à la sellerie, rayon « 🧥 Couverture » (unies, pailletées ou douces).</p><div class="row c"><button class="pill sun" id="mYes">🛒 La sellerie</button><button class="pill" id="mNo">Plus tard</button></div>`);
+    $('mNo').onclick = () => { sfx('tap'); closeModal(); }; $('mYes').onclick = () => { closeModal(); rayon = 'couverture'; go('shop'); }; return; }
+  modal(`<h2>🧥 La couverture de ${esc(nomDe(id))}</h2><p style="margin:0;text-align:center">${meteo().froid ? 'Il fait froid aujourd\'hui : au pré, une couverture, c\'est mieux !' : 'Il ne fait pas très froid : il peut s\'en passer.'}</p>
+    <div class="row c" style="flex-wrap:wrap;gap:8px"><button class="dot ${!h.eq.couverture ? 'on' : ''}" data-cv="" aria-label="Sans">✖</button>${mes.map(c => `<button class="dot ${h.eq.couverture === c ? 'on' : ''} ${c.includes('~') ? 'f' + c.split('~')[1] : ''}" data-cv="${c}" style="background-color:${hexOf(c)}" aria-label="${c}"></button>`).join('')}</div><div class="row c"><button class="pill go" id="mNo">C'est bon</button></div>`);
+  $('mNo').onclick = () => { sfx('tap'); closeModal(); };
+  $('mBox').querySelectorAll('[data-cv]').forEach(b => b.onclick = () => { h.eq.couverture = b.dataset.cv || null; h.t = Date.now(); save(); sfx('ok'); closeModal(); toast(h.eq.couverture ? 'Couverture mise : il est bien au chaud 🧥' : 'Couverture enlevée'); }); }
+// une photo du cheval habillé (pour les prés) : la photo + la couverture et la coiffure
+const PHOTO_HAB = {};
+function photoHabillee(id){ const h = S.horses[id]; if(!HAB || !h || (!h.eq.couverture && !h.coif && !h.eq.noeud && !h.eq.bonnet)) return photo(id);
+  const k = id + JSON.stringify([h.eq.couverture, h.coif, h.eq.noeud, h.eq.bonnet]); if(PHOTO_HAB[k]) return PHOTO_HAB[k];
+  const A = ANCRES_ALL[id] || PO.ancres[id]; if(!A) return photo(id);
+  const im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = A.w; c.height = A.h; const g = c.getContext('2d'); g.drawImage(im, 0, 0, A.w, A.h); PO.deco(g, { x:0, y:0, w:A.w, h:A.h }, { def:DEF[id] }, A);
+    PHOTO_HAB[k] = c.toDataURL('image/webp', .85); if(cur === 'pres') renderPres(); }; im.src = photo(id); PHOTO_HAB[k] = photo(id); return photo(id); }
+
+/* ---------- 22/12 : la météo du jour (on est en hiver : neige, pluie, brouillard, nuages…) ---------- */
+const METEOS = { soleil:{ ic:'☀️', n:'Grand soleil' }, nuages:{ ic:'⛅', n:'Nuageux' }, gris:{ ic:'☁️', n:'Ciel tout gris' }, pluie:{ ic:'🌧️', n:'Il pleut' }, brouillard:{ ic:'🌫️', n:'Brouillard' }, neige:{ ic:'❄️', n:'Il neige !' }, vent:{ ic:'💨', n:'Du vent' } };
+function meteo(t = Date.now()){ const d = new Date(t), m = d.getMonth(), hiver = [11, 0, 1].includes(m), ete = [5, 6, 7].includes(m), cle = d.getFullYear() * 10000 + (m + 1) * 100 + d.getDate() + Math.floor(d.getHours() / 6) * .25;
+  let x = Math.sin(cle * 12.9898) * 43758.5453; x -= Math.floor(x);
+  const T = hiver ? [['neige', .22], ['pluie', .2], ['brouillard', .14], ['gris', .16], ['nuages', .16], ['vent', .06], ['soleil', .06]] : ete ? [['soleil', .6], ['nuages', .25], ['vent', .1], ['pluie', .05]] : [['soleil', .3], ['nuages', .25], ['pluie', .2], ['gris', .1], ['brouillard', .08], ['vent', .07]];
+  let a = 0, k = T[T.length - 1][0]; for(const [n, p] of T){ a += p; if(x < a){ k = n; break; } }
+  return Object.assign({ k, froid:hiver || k === 'neige' || k === 'pluie' }, METEOS[k]); }
+
 /* =====================================================================
    CONCOURS ENTRE NOUS (21/11, demandé par Essil) : en ligne, voir duel.js
    ===================================================================== */
@@ -850,4 +898,4 @@ $('play').onclick = async () => { audio(); sfx('hennit'); if(!player && !(await 
 $('modal').addEventListener('click', e => { if(e.target.id === 'modal' && $('mNo')) $('mNo').click(); });
 addEventListener('pagehide', () => { if(S) save(); });
 setSnd(sndOn);
-(async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { player = null; $('who1').innerHTML = 'Qui joue ?'; } window.__ecu = { get S(){ return S; }, DEF, refreshDefs, educMenu, educLance, essai, renomme, echeances, demandeAide, faitTache, offres, seller, prepare, get world(){ return world; }, get duel(){ return duel; }, go, coins, save }; })();
+(async () => { const p = window.Famille && Famille.player(); if(p) await setPlayer(p); else { player = null; $('who1').innerHTML = 'Qui joue ?'; } window.__ecu = { get S(){ return S; }, openCare, DEF, refreshDefs, educMenu, educLance, essai, renomme, echeances, demandeAide, faitTache, offres, seller, prepare, get world(){ return world; }, get duel(){ return duel; }, go, coins, save }; })();

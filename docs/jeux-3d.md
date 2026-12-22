@@ -356,6 +356,15 @@ Demande du papa : habiller les concours des Écuries « en vrai » avec ComfyUI,
 - **Le personnel nourrit aussi** les chevaux (tâche 🌾).
 - Images : `python3 docs/ecuries/build_elevage.py <ecu_pou> <ecu_pou2>` → `img/h-*.webp` et `ecuries/ancres2.js` (repères de pansage). `photo.js` relit ses repères à chaque fois (les poulains changent de photo en grandissant).
 
+### 22/12 : le style et le réalisme (livraison 2)
+- **Coiffure** (💇 à l'écurie, `ecuries/habille.js` dessine sur la photo) : crinière libre, pompons de concours, natte continue, natte espagnole (avec des fleurs) ; queue libre, natte, chignon. `h.coif = {criniere, queue}`.
+- **Nœud papillon** de concours, 12 couleurs, uni ou pailleté (`h.eq.noeud`) : sur la nuque et la queue en photo, sur la nuque en 3D (`cheval.js`).
+- **Couvertures** (nouveau rayon) mises au box et au pré (🧥 à l'écurie, `h.eq.couverture`) : dessinées sur la photo, et sur les chevaux des prés (`photoHabillee()` fabrique l'image habillée).
+- **Sellerie** : nouveaux rayons bonnet (3D sur les oreilles), longe, couverture ; **finitions** uni / ✨ pailleté (+50 %) / ☁️ doux (+30 %) pour tout sauf selle et filet (clé `couleur~p` ou `couleur~d`, `FINIS` dans data.js) ; en 3D : matière brillante à paillettes ou laine (`matFin` de cheval.js). **Selle plus réaliste** : siège creusé, quartiers arrondis, taquets ; le tapis dépasse avec liseré et écusson ; l'amortisseur en mouton.
+- **Les chevaux dans leur box** : la porte en bois du box devant leurs jambes à l'écurie (`img/porte-bois.webp`, ComfyUI, `docs/ecuries/build_portes.py`).
+- **La météo** (`meteo()` dans jeu.js, change toutes les 6 h ; en hiver : neige, pluie, brouillard, ciel gris, nuages, vent, parfois soleil) : en 3D (ciel, brouillard, flocons et gouttes autour de la cavalière, sol blanchi : `meteo()` / `meteoPas()` de monde.js, `o.meteo` de `openRide`), sur les prés (neige et pluie animées), dans la tuile des prés et la bulle de Hamza (« pense à la couverture »).
+- L'écurie : les boutons secondaires (fiche, décorer le box, renommer, déménager) passent sous « ⋯ Plus ».
+
 ## Yajour (ياجور, « les briques ») — `jeux/yajour.html` (puzzle physique 3D : le super-héros fait tomber les constructions) (17/11, nuit)
 
 D'après le cahier des charges du papa (`grande section\yajour\Script_Gameplay_Lets_Go_Mightycat_pour_Claude.pdf`, puzzle physique 3D façon « Let's Go Mightycat »), en jeu **original et tunisien** : pas de Vite ni de TypeScript (modules sans compilation), **Three.js** (`lib/`) pour la 3D et **Rapier** (`lib/rapier3d-compat-0.14.0.es.js`, licence Apache 2.0 dans `lib/rapier3d-compat-LICENSE.txt`, le moteur conseillé par le cahier) pour la physique.
