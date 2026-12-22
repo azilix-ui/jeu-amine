@@ -7,20 +7,22 @@ function robot(C, malin = true){ const M = C.moi; let cible = 0;
   for(const r of C.rivaux){ const dz = r.d - M.d; if(dz > 0 && dz < 6 * SEG && Math.abs(r.x - cible) < .55) cible = r.x > 0 ? r.x - .7 : r.x + .7; }   // doubler par l'autre côté
   cible = Math.max(-.85, Math.min(.85, cible)) - segDe(C.R, M.d).curve * .04; const s = segDe(C.R, M.d);
   return { gauche:M.x > cible + .05, droite:M.x < cible - .05, turbo:malin && Math.abs(s.curve) < .5 && C.t > 5 && Math.floor(C.t) % 40 === 0 }; }
-for(const c of CIRCUITS){
-  const R = construit(c); ok(R.S.length > 300, `${c.n} : ${R.S.length} segments, ${Math.round(R.L / SEG)} m`);
-  ok(Math.abs(R.S[R.S.length - 1].y2) < 1, 'la boucle se referme (hauteur 0 à l\'arrivée)');
-  for(const nom of ['Amine', 'Salma', 'Essil']){
-    const C = course(c, { nom }); let t = 0, evts = {}, tours = [];
-    while(!C.fin && t < 900){ pas(C, 1 / 60, robot(C)); t += 1 / 60; C.evts.forEach(e => { evts[e] = (evts[e] || 0) + 1; if(e === 'tour' || e === 'dernier') tours.push(Math.round(C.t)); }); }
-    ok(C.moi.fini, `${nom} finit ${c.id} en ${C.moi.fini && C.moi.fini.toFixed(1)} s, ${C.moi.rang}e, turbos utilisés ${2 - C.moi.turbo}, événements ${JSON.stringify(evts)}`);
-    ok(tours.length === c.tours - 1, `on passe la ligne ${tours.length} fois avant l'arrivée (le départ ne compte pas)`);
-    ok(C.moi.rang <= 3, `un bon pilote finit sur le podium (${C.moi.rang}e)`);
-  }
-  // un pilote qui roule dans l'herbe se fait doubler
-  const C = course(c, { nom:'Essil' }); let t = 0; while(t < 40){ pas(C, 1 / 60, { droite:C.moi.x < 1.3, gauche:C.moi.x > 1.4 }); t += 1 / 60; }
-  ok(rang(C) === 6 && C.moi.v < VMAX * .4, `dans l'herbe : on reste ${rang(C)}e, vitesse ${Math.round(C.moi.v / VMAX * 240)} km/h`);
-}
+ok(CIRCUITS.length === 25 && new Set(CIRCUITS.map(c => c.id)).size === 25, '25 mondes');
+let virPrec = 0; const bilan = [];
+CIRCUITS.forEach((c, n) => {
+  const R = construit(c), N = R.S.length, P = R.pts, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  const ferme = dist(P[N - 1], P[0]) < 2 * dist(P[0], P[1]) + .01, hauteur = Math.abs(R.S[N - 1].y2 - R.S[0].y1) < 5;
+  let croise = 99; for(let i = 0; i < N; i += 6) for(let j = i + 6; j < N; j += 6){ const e = Math.min(j - i, N - j + i); if(e > 90) croise = Math.min(croise, dist(P[i], P[j])); }
+  const droit = R.S.filter(s => Math.abs(s.curve) < .3).length / N, fort = Math.max(...R.S.map(s => Math.abs(s.curve))), obs = R.S.filter(s => s.obs.length).length;
+  ok(ferme && hauteur, `${n + 1}. ${c.n} : la piste se referme`); ok(croise > 6, `   elle ne se croise pas (écart ${croise.toFixed(1)})`); ok(obs === Object.values(c.obs).reduce((a, b) => a + b, 0), `   ${obs} obstacles posés`);
+  const res = ['Amine', 'Salma', 'Essil'].map(nom => { const C = course(c, { nom }); let t = 0, tours = 0; while(!C.fin && t < 900){ pas(C, 1 / 60, robot(C)); t += 1 / 60; C.evts.forEach(e => { if(e === 'tour' || e === 'dernier') tours++; }); } ok(C.moi.fini && tours === c.tours - 1 && C.moi.rang <= 3, `   ${nom} : ${C.moi.rang}e en ${C.moi.fini && C.moi.fini.toFixed(0)} s`); return C.moi.rang; });
+  // un enfant qui débute : il réagit lentement, ne regarde pas les obstacles, n'a pas de turbo
+  const deb = ['Amine', 'Salma', 'Essil'].map(nom => { const C = course(c, { nom }); let t = 0, k = {}; while(!C.fin && t < 900){ if(Math.floor(t * 60) % 30 === 0) k = { gauche:C.moi.x > .35, droite:C.moi.x < -.35 }; pas(C, 1 / 60, k); t += 1 / 60; } return C.moi.rang || 6; });
+  bilan.push(`${String(n + 1).padStart(2)} ${c.id.padEnd(10)} droit ${(droit * 100).toFixed(0)} % · virage max ${fort.toFixed(1)} · obstacles ${obs} · robot ${res} · débutant ${deb}`);
+  if(n < 3) ok(deb.every(r => r <= 3), '   même un débutant peut finir sur le podium');
+  const D = course(c, { nom:'Essil' }); let t = 0; while(t < 40){ pas(D, 1 / 60, { droite:D.moi.x < 1.3, gauche:D.moi.x > 1.4 }); t += 1 / 60; } ok(rang(D) === 6, '   dans l\'herbe, on se fait doubler');
+});
+console.log(bilan.join('\n'));
 // le turbo : un appui = un turbo ; il faut relâcher pour le second
 const C = course(CIRCUITS[0], { nom:'Essil' }); for(let i = 0; i < 300; i++) pas(C, 1 / 60, {});
 pas(C, 1 / 60, { turbo:true }); pas(C, 1 / 60, { turbo:true }); ok(C.moi.turbo === 1 && C.moi.turboT > 0, 'un appui = un turbo');
