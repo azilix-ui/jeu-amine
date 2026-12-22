@@ -6,7 +6,8 @@
 import { ANCRES } from './ancres.js';
 
 export function createPhoto(canvas, api, IMG, O = {}){   // O (04/12, Khayl) : { ancres, cheval(id) → adresse de la photo, fondEcurie, fondPansage }
-  const AN = Object.assign({}, ANCRES, O.ancres || {}), HS = id => O.cheval ? O.cheval(id) : IMG + 'h-' + id + '.webp', FE = () => O.fondEcurie || IMG + 'fond-ecurie.webp', FP = () => O.fondPansage || IMG + 'fond-pansage.webp';
+  const AN = new Proxy({}, { get:(t, id) => (O.ancres && O.ancres[id]) || ANCRES[id] }),   // 22/12 : relu à chaque fois (les poulains changent de photo en grandissant)
+    HS = id => O.cheval ? O.cheval(id) : IMG + 'h-' + id + '.webp', FE = () => O.fondEcurie || IMG + 'fond-ecurie.webp', FP = () => O.fondPansage || IMG + 'fond-pansage.webp';
   const ctx = canvas.getContext('2d');
   let W = 1, H = 1, DPR = 1, raf = 0, last = 0, on = false, ST = null;
   const IM = {};
