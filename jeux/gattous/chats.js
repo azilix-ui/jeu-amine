@@ -1,4 +1,4 @@
-/* Gattous — les neuf chats originaux de la famille, dessinés en SVG (aucune image). Chacun a sa silhouette, ses oreilles et son objet tunisien.
+/* Gattous — les neuf chats originaux de la famille : « en vrai » (images ComfyUI, img/) ou dessinés en SVG (au choix dans le menu ; toujours dessinés dans la version en un fichier). Chacun a sa silhouette, ses oreilles et son objet tunisien.
    tete(k) : la tête seule, pour la grille et le clavier (100 × 100). corps(k) : le chat entier, pour le refuge (160 × 170, les pattes à y = 160). */
 export const CHATS = [
   { k:1, nom:'Louz',     ar:'لُوز',     mot:'amande',     d:'le malin à la chéchia',            c:'#f3d9a8', f:'#c99a5b', y:'#3f7d3a', o:'pointu', rx:35, ry:31 },
@@ -55,7 +55,7 @@ export function dansTete(k){
   if(k === 9) s += fleur(80, 28, 9);
   return s;
 }
-export const tete = (k, cl = '') => `<svg class="tete ${cl}" viewBox="-2 0 104 104" aria-hidden="true">${dansTete(k)}</svg>`;
+const teteSVG = (k, cl = '') => `<svg class="tete ${cl}" viewBox="-2 0 104 104" aria-hidden="true">${dansTete(k)}</svg>`;
 
 const met = (k, x, y, s, r = 0) => `<g transform="translate(${x} ${y}) scale(${s}) rotate(${r} 50 60)">${dansTete(k)}</g>`;
 const queue = (d, c, w = 13) => T(d, '#241634', w + 6) + T(d, c, w);
@@ -75,4 +75,14 @@ export function dansCorps(k){
     default: return queue('M110 150 Q150 154 146 122 Q138 100 150 88', f) + P('M44 160 Q38 106 80 90 Q120 106 116 160Z', c) + E(104, 138, 11, 17, '#f08a3a', N) + E(56, 118, 9, 12, f, N) + P('M44 160 Q38 106 80 90 Q120 106 116 160Z', 'none') + patte(66, 138, 22, c) + patte(88, 138, 22, c) + T('M56 104 Q80 118 104 104', '#241634', 5) + T('M56 104 Q80 118 104 104', '#fff', 2) + P('M48 116 Q22 112 20 84 Q20 72 31 73 Q40 75 39 88 Q46 98 60 100Z', c) + met(k, 36, 16, .88);
   }
 }
-export const corps = (k, cl = '') => `<svg class="corps ${cl}" viewBox="-6 -20 172 184" aria-hidden="true">${dansCorps(k)}</svg>`;
+const corpsSVG = (k, cl = '') => `<svg class="corps ${cl}" viewBox="-6 -20 172 184" aria-hidden="true">${dansCorps(k)}</svg>`;
+
+/* ---------- en vrai ou dessinés ---------- */
+const IMG = new URL('./img/', import.meta.url).href;
+export const style = { vrai:true };
+const id = k => CHATS[k - 1].nom.toLowerCase();
+/** largeur / hauteur de chaque image, et sa taille à côté des autres (docs/gattous/build_images.py) */
+export const FORMES = [[0.617, 0.85], [0.604, 1.08], [0.854, 1], [1.031, 0.95], [1.007, 0.95], [0.735, 0.95], [0.707, 1], [1.296, 0.6], [0.711, 1.02]];
+export const imageCorps = k => IMG + 'c_' + id(k) + '.webp', imageToit = IMG + 'toit.webp';
+export const tete = (k, cl = '') => style.vrai ? `<img class="tete ${cl}" src="${IMG}t_${id(k)}.webp" alt="" draggable="false">` : teteSVG(k, cl);
+export const corps = (k, cl = '') => style.vrai ? `<img class="corps ${cl}" src="${imageCorps(k)}" alt="" draggable="false">` : corpsSVG(k, cl);

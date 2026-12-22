@@ -1,6 +1,7 @@
 /* Gattous — l'écran, les doigts et le clavier, les voix et les sons, la sauvegarde. Les règles sont dans regles.js. */
 import { NIVEAUX, niveau, geo, nouvelle, pose, note, photo, remet, doublons, gagne, verrou, indice, revele, depense, saine } from './regles.js';
-import { CHATS, tete, corps } from './chats.js';
+import { CHATS, tete, corps, style } from './chats.js';
+import { demonstration } from './demo.js';
 import { COUSSINS, dessineRefuge } from './refuge.js';
 
 const $ = id => document.getElementById(id), chat = k => CHATS[k - 1];
@@ -10,6 +11,7 @@ const TXT = {
   mini:{ n:'🐾 Tout petit', d:'4 chats, pour commencer', ar:'المُسْتَوَى الصَّغِير' }, petit:{ n:'🐱 Petit', d:'6 chats', ar:'سِتَّةُ قِطَط' },
   facile:{ n:'😺 Facile', d:'9 chats, 45 cases données', ar:'سَهْل' }, moyen:{ n:'😼 Moyen', d:'9 chats, 36 cases données', ar:'مُتَوَسِّط' }, difficile:{ n:'🙀 Difficile', d:'9 chats, 30 cases données', ar:'صَعْب' } };
 
+style.vrai = style.vrai && store.get('gattous-vrai', true);
 /* ---------- les sons (Web Audio) et les voix ---------- */
 let AC = null, sonOn = store.get('gattous-son', true), langue = store.get('gattous-langue', 'ar');
 function audio(){ if(!AC) try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} if(AC && AC.state === 'suspended') AC.resume(); return AC; }
@@ -43,6 +45,10 @@ const etoiles = () => NIVEAUX.reduce((a, n) => a + (sv.faits[n.id] || 0) * n.eto
 function question(titre, html, boutons){ return new Promise(ok => { const D = $('dlg'); $('dT').textContent = titre; $('dC').innerHTML = html; $('dB').innerHTML = ''; let rep = null;
   for(const [t, v, c] of boutons){ const b = document.createElement('button'); b.className = 'b ' + (c || ''); b.textContent = t; b.onclick = () => { rep = v; D.close(); }; $('dB').append(b); }
   D.onclose = () => ok(rep); if(!D.open) D.showModal(); }); }
+/** la démonstration (demo.js), puis on revient où on était */
+async function voirDemo(){ audio(); const avant = [...document.querySelectorAll('.ecran')].find(e => e.classList.contains('on')).id; const bout = await demonstration({ dit, ecran, son:b => b ? (son(523, 784, .16, 'triangle', .12), miaou(4)) : son(240, 180, .2, 'triangle', .1) }); if(sv){ sv.demo = 1; sauve(); } if(avant === 'jeu' && sv.partie) ecran('jeu'); else menu(); return bout; }
+/** le bouton Aide pendant la partie */
+async function aide(){ audio(); dit('Je peux t\'aider ?', 'كَيْفَ أُسَاعِدُك؟'); const P = sv.partie, r = await question('Je peux t\'aider ?', `${corps(5)}`, [['🎬 Montre-moi comment on joue', 'demo', 'or'], [`🐾 Un coup de patte (${P ? P.indices : 0})`, 'patte'], ['📖 Les règles', 'regles'], ['▶ Je continue', 0]]); if(r === 'demo') await voirDemo(); else if(r === 'regles') await regles(); else if(r === 'patte'){ if(P && P.indices) patte(); else bulle('Tu as utilisé tes trois coups de patte. Regarde les cases où il manque un seul chat !'); } veille(); }
 const regles = () => { dit('Chaque chat doit être une seule fois dans chaque ligne, chaque colonne et chaque carré. Touche une case, puis choisis un chat.', 'كُلُّ قِطٍّ يَظْهَرُ مَرَّةً وَاحِدَةً فِي كُلِّ سَطْرٍ وَكُلِّ عَمُودٍ وَكُلِّ مُرَبَّع. اِلْمِسْ خَانَةً ثُمَّ اخْتَرْ قِطًّا.');
   return question('Les règles', '<p>Chaque chat doit être <b>une seule fois</b> dans chaque ligne, chaque colonne et chaque carré.</p><p>👆 Touche une case, puis choisis un chat.<br>✏️ Notes : écris en petit les chats possibles.<br>🐾 Coup de patte : une aide, 3 fois par partie.<br>❗ Deux chats pareils se voient ? Ils ont un contour rouge.</p><p>Au clavier : flèches, chiffres, Retour arrière, N (notes), Z (annuler), H (coup de patte).</p>', [['C\'est compris !', 1, 'or']]); };
 
@@ -54,12 +60,14 @@ function menu(){ ecran('menu'); if(!sv) return;
   const moi = joueur === 'Amine' ? 'mini' : joueur === 'Salma' ? 'petit' : 'facile';
   $('niveaux').innerHTML = NIVEAUX.map(n => `<button class="niv ${n.id === moi ? 'moi' : ''}" data-n="${n.id}"><b>${TXT[n.id].n}</b><small>${TXT[n.id].d}</small><span class="tt">${CHATS.slice(0, Math.min(5, n.n)).map(c => tete(c.k)).join('')}</span><small>${sv.faits[n.id] ? '✅ ' + sv.faits[n.id] + ' grille(s) finie(s)' : 'Nouvelle partie'}</small></button>`).join('');
   $('nbChats').textContent = nbChats() + ' / 9'; $('apercu').innerHTML = dessineRefuge(sv.refuge);
-  $('oLang').textContent = langue === 'ar' ? '🗣️ العربية' : '🗣️ Français'; $('oSon').textContent = sonOn ? '🔊 Son' : '🔇 Son coupé'; }
+  $('oLang').textContent = langue === 'ar' ? '🗣️ العربية' : '🗣️ Français'; $('oStyle').textContent = style.vrai ? '📷 Chats en vrai' : '🎨 Chats dessinés'; document.body.classList.toggle('vrai', style.vrai); $('oSon').textContent = sonOn ? '🔊 Son' : '🔇 Son coupé'; }
 $('niveaux').onclick = async e => { const b = e.target.closest('[data-n]'); if(!b) return; audio(); if(!joueur){ await choisit(); if(!joueur) return; }
   if(sv.partie){ dit('Tu as déjà une partie. On la remplace ?', 'لَدَيْكَ لُعْبَةٌ لَمْ تَنْتَهِ. هَلْ نَبْدَأُ لُعْبَةً جَدِيدَة؟'); const r = await question('Une partie est commencée', `<p>Ta partie <b>${TXT[sv.partie.niv].n}</b> n'est pas finie. Si tu en commences une nouvelle, elle sera effacée.</p>`, [['▶ Reprendre ma partie', 'rep', 'or'], ['Nouvelle partie', 'neuf']]); if(!r) return; if(r === 'rep') return joue(); }
+  if(!sv.demo) await voirDemo();   // la toute première fois : on montre comment on joue
   sv.partie = nouvelle(b.dataset.n); photos = []; sauve(); joue(true); };
 $('bReprendre').onclick = () => { audio(); joue(); }; $('qui').onclick = () => choisit();
-$('bRefuge').onclick = $('apercu').onclick = () => { audio(); refuge(); }; $('rMenu').onclick = menu; $('jMenu').onclick = menu; $('oAide').onclick = $('jAide').onclick = () => { audio(); regles(); };
+$('bRefuge').onclick = $('apercu').onclick = () => { audio(); refuge(); }; $('rMenu').onclick = menu; $('jMenu').onclick = menu; $('oAide').onclick = () => { audio(); regles(); }; $('jAide').onclick = aide; $('oDemo').onclick = () => voirDemo();
+$('oStyle').onclick = () => { style.vrai = !style.vrai; store.set('gattous-vrai', style.vrai); menu(); };
 $('oLang').onclick = () => { langue = langue === 'ar' ? 'fr' : 'ar'; store.set('gattous-langue', langue); menu(); dit('Je parle en français', 'أَتَكَلَّمُ بِالعَرَبِيَّة'); };
 $('oSon').onclick = () => { sonOn = !sonOn; store.set('gattous-son', sonOn); menu(); if(sonOn) miaou(1); };
 
@@ -85,6 +93,9 @@ function dessine(){ const P = sv.partie; if(!P) return; const G = geo(P.n), D = 
   for(const b of $('clavier').children){ const v = +b.dataset.v; if(!v) continue; const r = P.n - P.vals.filter(x => x === v).length; b.querySelector('small').textContent = r > 0 ? '×' + r : '✓'; b.classList.toggle('plein', r <= 0); b.setAttribute('aria-label', `${v} ${nomDe(v)}, encore ${Math.max(0, r)}`); }
   $('tAnnule').disabled = !photos.length; $('tNotes').setAttribute('aria-pressed', modeNotes); $('tChiffres').setAttribute('aria-pressed', sv.chiffres);
   $('tPatte').innerHTML = `<i>${'🐾'.repeat(P.indices) || '–'}</i>Coup de patte`; $('tPatte').disabled = P.indices < 1; }
+/** un petit coup de pouce pour les petits : après 25 s sans rien faire, une case facile clignote (sans dire quel chat) */
+let veilleT = 0; function veille(){ clearTimeout(veilleT); document.querySelectorAll('.pousse').forEach(b => b.classList.remove('pousse')); veilleT = setTimeout(() => { const P = sv && sv.partie; if(!P || P.n > 6 || !$('jeu').classList.contains('on') || $('dlg').open || expl) return; const h = indice(P); if(!h) return; $('grille').children[h.i].classList.add('pousse'); bulle('👀 Regarde bien la case qui brille : un seul chat manque.'); dit('Regarde bien la case qui brille. Quel chat manque ?', 'اُنْظُرْ إِلَى الخَانَةِ المُضِيئَة. أَيُّ قِطٍّ غَائِب؟'); }, 25000); }
+['pointerdown', 'keydown'].forEach(t => addEventListener(t, () => veille(), true));
 function choisitCase(i){ const P = sv.partie; sel = i; expl = null; son(520, 620, .07, 'triangle', .06);
   if(attente){ if(P.vals[i]){ bulle('Choisis une case vide pour le coup de patte.'); return dessine(); } attente = false; dessine(); return proposeRevele(); }
   bulle(P.donnees[i] ? '🔒 C\'est une case de départ, elle ne bouge pas.' : P.reveles.includes(i) ? '🐾 Cette case vient d\'un coup de patte.' : P.vals[i] ? nomDe(P.vals[i]) + ' est ici.' : modeNotes ? 'Écris en petit les chats possibles.' : 'Choisis un chat.'); dessine(); }
@@ -128,7 +139,7 @@ function victoire(){ const P = sv.partie; if(!P || !gagne(P)) return; const avan
   nouveau = (CHATS.find(c => !sv.refuge[c.k]) || { k:0 }).k; if(nouveau) sv.refuge[nouveau] = { nom:chat(nouveau).nom, coussin:'' }; sauve();
   if(window.Famille) try{ Famille.score('gattous', 'etoiles', etoiles(), joueur); }catch(e){}
   [523, 659, 784, 1046].forEach((f, i) => son(f, f, .28, 'triangle', .12, i * .13)); setTimeout(() => miaou(nouveau || 3), 1500);
-  const c = chat(nouveau || 1 + Math.floor(Math.random() * 9)), e = niveau(P.niv).etoiles; $('vTitre').textContent = 'Bravo ! ' + '⭐'.repeat(e); $('vChat').innerHTML = corps(c.k, 'entre'); $('vNom').hidden = !nouveau;
+  const c = chat(nouveau || 1 + Math.floor(Math.random() * 9)), e = niveau(P.niv).etoiles; $('vTitre').textContent = 'Bravo ! ' + '⭐'.repeat(e); $('vChat').innerHTML = (style.vrai ? '<video muted loop playsinline autoplay src="gattous/vid/fete.mp4" poster="gattous/vid/fete.webp"></video>' : '') + corps(c.k, 'entre'); $('vNom').hidden = !nouveau;
   if(nouveau){ $('vTxt').textContent = `Un nouveau pensionnaire : ${c.d}. « ${c.nom} » veut dire « ${c.mot} ».`; $('vInput').value = ''; $('vInput').placeholder = c.nom; const L = [c.nom, ...['Bisbis', 'Simsim', 'Loulou', 'Bouboule', 'Warda', 'Nejma', 'Kaki', 'Tarbouch'].sort(() => Math.random() - .5).slice(0, 3)];
     $('vNoms').innerHTML = L.map(n => `<button class="b" data-nom="${n}">${n}</button>`).join(''); $('vOk').textContent = '🏠 Bienvenue au refuge !'; dit('Bravo ! Un nouveau chat arrive au refuge. Quel nom lui donnes-tu ?', 'أَحْسَنْت! قِطٌّ جَدِيدٌ يَصِلُ إِلَى المَلْجَأ. مَا اسْمُه؟'); }
   else { $('vTxt').textContent = `${nomDe(c.k)} fait la fête sur le toit avec toi. Tu as ${etoiles()} étoiles.`; $('vOk').textContent = '🏠 Voir le refuge'; dit('Bravo ! La grille est finie.', 'أَحْسَنْت! أَنْهَيْتَ الشَّبَكَة.'); }
@@ -152,4 +163,4 @@ $('toit').onkeydown = e => { const g = e.target.closest('[data-k]'); if(g && (e.
 
 /* ---------- le départ ---------- */
 { const f = window.Famille ? Famille.player() : 'Invité'; if(f) setJoueur(f); else { $('apercu').innerHTML = dessineRefuge({}); choisit(); } }
-window.__gattous = { get sv(){ return sv; }, joue, tape, choisitCase, refuge, victoire, menu };
+window.__gattous = { voirDemo, aide, get sv(){ return sv; }, joue, tape, choisitCase, refuge, victoire, menu };

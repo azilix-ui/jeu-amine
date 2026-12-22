@@ -4,6 +4,7 @@ Une ligne par réalisation, la plus ancienne en premier. Ajouter une ligne à ch
 
 ## Octobre 2026
 
+- **23/12** — **Gattous** : une démonstration pour les enfants (petits films Higgsfield, grille qui se joue toute seule, « À toi ! »), un bouton ❓ Aide, une case qui brille quand les petits hésitent, et les neuf chats et le refuge « en vrai ».
 - **23/12** — **Karhba** : quelques pièges dès les premiers mondes, route qui glisse (neige, averses pendant la course), coucher et lever du soleil, nuit avec les phares ; et le **Grand Rallye rigolo**, en ligne de 2 à 6 ou seul, 3 ou 5 minutes sur une route très longue avec cadeaux surprises, tremplins et moutons (`api/karhba.php`).
 - **22/12** — **Karhba** refait à la demande du papa : 25 mondes progressifs à travers la Tunisie (lignes droites et aucun obstacle au début), scène épurée en 16/9 et plus fine, tableau de bord à côté avec la carte de la piste, la route qui arrive (pièges, autres voitures) et le panneau du prochain virage. 25 décors et 29 dessins ComfyUI.
 - **22/12** — **Gattous قطّوس**, nouveau jeu (d'après « Miaou 9 » du papa) : un sudoku avec neuf chats dessinés en SVG, de 4 chats (Amine) à 9 (30 cases données), solution unique vérifiée, coup de patte qui explique, et un refuge sur les toits de la médina où chaque grille finie amène un chat à nommer. Existe aussi en un seul fichier hors ligne.

@@ -1,5 +1,5 @@
 /* Gattous — le refuge : un toit de la médina au crépuscule (tuiles lavande, fenêtres dorées), 3 terrasses de 3 places. Tout en SVG. */
-import { CHATS, dansCorps } from './chats.js';
+import { CHATS, dansCorps, style, FORMES, imageCorps, imageToit } from './chats.js';
 /* les coussins : débloqués quand les neuf chats sont là */
 export const COUSSINS = [
   { id:'rouge', c:'#d7263d', m:'#ffb3a7' }, { id:'bleu', c:'#1f6fd8', m:'#bfe0ff' }, { id:'vert', c:'#2fa06a', m:'#c9f2d4' }, { id:'jaune', c:'#f2b01e', m:'#fff1b8' }, { id:'violet', c:'#7a3cc4', m:'#e3ccff' },
@@ -9,9 +9,19 @@ const fenetre = (x, y) => `<path d="M${x} ${y + 66} v-40 a22 22 0 0 1 44 0 v40z"
 const porte = (x, y) => `<path d="M${x} ${y + 88} v-52 a30 30 0 0 1 60 0 v52z" fill="#2f5fc4" ${O}/><path d="M${x + 30} ${y + 8} v80" stroke="#1a3576" stroke-width="3"/>${[24, 40, 56, 72].map(d => `<circle cx="${x + 14}" cy="${y + d}" r="2.6" fill="#ffcf5c"/><circle cx="${x + 46}" cy="${y + d}" r="2.6" fill="#ffcf5c"/>`).join('')}`;
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const YS = [306, 586, 866];
+/** le refuge « en vrai » : la photo de la médina au crépuscule, trois terrasses ; plus on est devant, plus le chat est grand */
+const RANGS = [{ y:462, h:150, x:[262, 512, 762] }, { y:694, h:172, x:[232, 512, 792] }, { y:946, h:196, x:[242, 520, 798] }];
+function refugeVrai(refuge, o){ let s = `<svg class="toit" viewBox="0 0 1024 1024" ${o.actif ? 'role="group" aria-label="Le refuge sur les toits"' : 'aria-hidden="true"'}><image href="${imageToit}" width="1024" height="1024"/>`;
+  CHATS.forEach((c, i) => { const R = RANGS[Math.floor(i / 3)], x = R.x[i % 3], y = R.y, h = refuge[c.k], u = R.h / 200;
+    if(!h){ s += `<g opacity=".85"><circle cx="${x}" cy="${y - 40 * u}" r="${36 * u}" fill="rgba(36,22,52,.5)" stroke="#fff" stroke-width="3" stroke-dasharray="8 8"/><text x="${x}" y="${y - 26 * u}" text-anchor="middle" font-size="${40 * u}" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">?</text></g>`; return; }
+    const [r, t] = FORMES[c.k - 1], H = R.h * t, W = H * r, q = COUSSINS.find(q => q.id === h.coussin), n = esc(h.nom || c.nom), f = 25 * Math.sqrt(u), l = Math.max(80, (h.nom || c.nom).length * f * .62 + 28), l2 = Math.max(W * .6, 84 * u);
+    s += `<g class="place ${o.arrive === c.k ? 'arrive' : ''}" data-k="${c.k}" ${o.actif ? `tabindex="0" role="button" aria-label="${n}"` : ''}><ellipse cx="${x}" cy="${y}" rx="${W * .5}" ry="${11 * u}" fill="rgba(20,8,40,.38)"/><g class="bete">` +
+      (q ? `<g><ellipse cx="${x}" cy="${y + 2}" rx="${l2}" ry="${24 * u}" fill="${q.c}"/><ellipse cx="${x}" cy="${y - 6 * u}" rx="${l2 * .94}" ry="${17 * u}" fill="#fff" opacity=".22"/>${[-.62, 0, .62].map(d => `<path d="M${x + d * l2 - 11 * u} ${y + 10 * u} l${11 * u} ${-8 * u} l${11 * u} ${8 * u} l${-11 * u} ${8 * u}z" fill="${q.m}"/>`).join('')}</g>` : '') +
+      `<image href="${imageCorps(c.k)}" x="${x - W / 2}" y="${y - H + (q ? -2 * u : 6 * u)}" width="${W}" height="${H}"/></g><rect class="plaque" x="${x - l / 2}" y="${y + 14 * u}" width="${l}" height="${f * 1.35}" rx="${f * .5}" fill="#2b1d4f" stroke="#ffcf5c" stroke-width="2.5"/><text x="${x}" y="${y + 14 * u + f}" text-anchor="middle" font-size="${f}" font-weight="800" fill="#fff" font-family="Nunito, sans-serif">${n}</text></g>`; });
+  return s + '</svg>'; }
 let nr = 0;
 /** refuge : { <k>:{ nom, coussin } } ; o.actif : on peut toucher les chats ; o.arrive : le chat qui arrive */
-export function dessineRefuge(refuge, o = {}){
+export function dessineRefuge(refuge, o = {}){ if(style.vrai) return refugeVrai(refuge, o);
   let s = `<svg class="toit" viewBox="0 0 960 960" ${o.actif ? 'role="group" aria-label="Le refuge sur les toits"' : 'aria-hidden="true"'}><defs>
   <linearGradient id="gCiel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#33236b"/><stop offset=".55" stop-color="#8d4f94"/><stop offset="1" stop-color="#ffab73"/></linearGradient>
   <linearGradient id="gOr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff0a8"/><stop offset="1" stop-color="#ffb02e"/></linearGradient>

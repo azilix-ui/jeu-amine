@@ -17,6 +17,8 @@ Compte du papa (forfait **Plus**), relié à Claude par le connecteur MCP Higgsf
 | `flux_3_image` (1k) | avatars, cartes, illustrations, avec images de référence (rôle `image_references`, jusqu'à 10) | 2 crédits / image |
 | `seedance_2_5` (5 s, 720p, 16:9) | vidéos ; `mode: omni_reference` + `start_image` pour animer une image | 35 crédits / vidéo |
 
+**Solde le 23/12 (0 h 50)** : 553 crédits (dont 423 dépensés le même soir hors de cette conversation : 12 vidéos MAGI-2, 2 Seedream) (formule Plus ; le papa a dit « j'ai des crédits, fais en autonomie » pour Gattous).
+
 ## Ce qui a été généré (790 → 505 crédits)
 
 | Date | Quoi | Fichiers sur le site | Crédits |
@@ -64,6 +66,7 @@ Compte du papa (forfait **Plus**), relié à Claude par le connecteur MCP Higgsf
 | 10/11 | Salma refaite sur 9 images (retouche `flux_3_image` : 1re référence = l'ancienne image, 2e = le nouvel avatar ; consigne « Edit the first image. Keep everything exactly the same… Only change the girl… ») + vidéo d'accueil du Jasmin refaite (`kling3_0`, 5 s, std, sans son, même image au début et à la fin) | `jeux/avatars/salma-{dragon,licorne,phenix}.webp`, `ludo-famille`, `grimpe-glace`, `jeux/cartes/{verbes,hydre}.webp`, `jeux/jasmin/titre.{webp,mp4}`, `salma/meteo/titre.webp` | 25,5 |
 | 10/11 | Têtes de profil pour le héros du Jasmin : 8 images (`flux_3_image`, 1:1, l'avatar en référence, « same character… clean side profile view… looking to the RIGHT ») | `jeux/avatars/*-profil.webp` | 16 |
 | 11/11 | Têtes « soupir » du héros du Jasmin : 8 images (`flux_3_image`, 1:1, l'avatar en référence, « Exactly the same image… Only the expression changes: a funny bored sigh… ») — même cadrage que l'avatar, donc même réglage de tête | `jeux/avatars/*-soupir.webp` | 16 |
+| 23/12 | Gattous, la démonstration : 3 films `seedance_2_6` de 6 s, 720p, sans son (la ligne, la colonne, le carré : le jumeau refusé ; 42 chacun) et 3 films `kling3_0` std de 5 s (l'arrivée, la fête, le coup de patte ; 7,5 chacun), réussis du premier coup. Images de départ ComfyUI dans `docs/gattous/images/`, importées par leur adresse GitHub (`media_import_url`) | `jeux/gattous/vid/*.mp4` | 148,5 |
 | | **Total** (solde Higgsfield le 11/11 au soir : 1,1 crédit ; renouvellement vers le 7/12, les crédits non utilisés sont remis à zéro) | | **≈ 1 330** |
 
 La carte mythique de Salma (`verbes`) a une crête de plumes qui rappelle une coiffe ; publiée telle quelle à la demande du papa (02/11).
