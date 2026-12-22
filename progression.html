@@ -509,10 +509,10 @@ function gattousCard(S, player){   // Gattous (22/12) : le sudoku des chats
 }
 function karhbaCard(S, player){   // Karhba (22/12) : la course rétro
   const p = prog(S, player, 'karhba'), d = p && p.data ? p.data['karhba:' + player] || Object.values(p.data)[0] : null;
-  if(!d || !d.best || !Object.keys(d.best).length) return '';
+  if(!d || !(Object.keys(d.best || {}).length || (d.rallye || {}).parties)) return ''; d.best = d.best || {};
   const M = ['marsa', 'goulette', 'corniche', 'hammamet', 'nabeul', 'carthage', 'tunis', 'medina', 'sousse', 'monastir', 'mahdia', 'kairouan', 'eljem', 'sfax', 'djerba', 'gabes', 'matmata', 'tataouine', 'sahara', 'chott', 'tozeur', 'chebika', 'dougga', 'aindraham', 'granprix'],   // l'ordre de jeux/karhba/circuits.js
     N = ['La Marsa', 'La Goulette', 'Sidi Bou Saïd', 'Hammamet', 'Nabeul', 'Carthage', 'Tunis', 'La médina', 'Sousse', 'Monastir', 'Mahdia', 'Kairouan', 'El Jem', 'Sfax', 'Djerba', 'Gabès', 'Matmata', 'Tataouine', 'Douz', 'Chott El Jérid', 'Tozeur', 'Chebika', 'Dougga', 'Aïn Draham', 'Le Grand Prix'], t = x => Math.floor(x / 60) + ':' + String(Math.floor(x % 60)).padStart(2, '0'), F = M.filter(k => d.best[k]), der = F.slice(-3).reverse();
-  return '<div class="subject"><h3>🏎️ Karhba (la course)</h3><div class="kpis">' + kpi(F.length + ' / 25', 'mondes finis') + kpi(F.reduce((a, k) => a + (d.best[k].etoiles || 0), 0) + ' / 75', 'étoiles') + '</div><dl class="units">' + der.map(k => '<dt>' + (M.indexOf(k) + 1) + '. ' + N[M.indexOf(k)] + '</dt><dd>' + '★'.repeat(d.best[k].etoiles || 0) + (d.best[k].temps ? ' · record ' + t(d.best[k].temps) : '') + '</dd>').join('') + '</dl></div>';
+  return '<div class="subject"><h3>🏎️ Karhba (la course)</h3><div class="kpis">' + kpi(F.length + ' / 25', 'mondes finis') + kpi(F.reduce((a, k) => a + (d.best[k].etoiles || 0), 0) + ' / 75', 'étoiles') + (d.rallye && d.rallye.parties ? kpi(d.rallye.parties, 'grands rallyes') : '') + '</div><dl class="units">' + der.map(k => '<dt>' + (M.indexOf(k) + 1) + '. ' + N[M.indexOf(k)] + '</dt><dd>' + '★'.repeat(d.best[k].etoiles || 0) + (d.best[k].temps ? ' · record ' + t(d.best[k].temps) : '') + '</dd>').join('') + '</dl></div>';
 }
 function kooraCard(S, player){
   const p = prog(S, player, 'koora'), d = p && p.data ? p.data['koora:' + player] || Object.values(p.data)[0] : null;

@@ -60,6 +60,14 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
 .opt.on{ border-color:var(--cyan); background:rgba(63,242,255,.15); }
 .gros{ display:block; margin:18px auto 0; font-size:22px; padding:16px 40px; }
 .aide{ margin:14px 0 0; background:rgba(0,0,0,.5); border-radius:14px; padding:10px 14px; font-weight:700; line-height:1.45; }
+/* le Grand Rallye : la bannière du menu, le salon, l'invitation */
+#ralGo{ position:relative; display:block; width:100%; margin-top:14px; border-radius:18px; overflow:hidden; padding:0; text-align:left; border:4px solid var(--or); box-shadow:0 6px 0 #000; background:#22103d; } #ralGo img{ display:block; width:100%; height:clamp(160px, 21vw, 220px); object-fit:cover; }
+#ralGo span{ position:absolute; left:0; right:0; bottom:0; padding:30px 14px 10px; background:linear-gradient(180deg, transparent, rgba(20,6,44,.94) 45%); } #ralGo b{ font-size:clamp(20px, 3vw, 28px); color:var(--or); } #ralGo small{ display:block; font-size:clamp(13px, 1.6vw, 16px); line-height:1.3; font-weight:800; }
+#salon{ --rouge:#e3262f; --bleu:#2f6fe8; --jaune:#ffd23f; --vert:#2fa84a; --blanc:#f2f2f2; --violet:#8a4fd8; background:linear-gradient(180deg, #2a1050, #0f0524); } #salon h2{ font-size:20px; margin:18px 0 8px; } #salon input{ min-height:52px; width:150px; border-radius:14px; border:3px solid var(--cyan); background:#fff; color:#1a0b2e; font:800 26px Nunito, sans-serif; text-transform:uppercase; letter-spacing:4px; text-align:center; user-select:text; -webkit-user-select:text; }
+.code b{ font-family:'Press Start 2P', monospace; font-size:clamp(28px, 6vw, 46px); color:var(--or); letter-spacing:6px; margin-left:8px; } .code{ font-weight:800; font-size:18px; margin:14px 0 0; }
+.gens{ display:flex; flex-wrap:wrap; gap:10px; } .g{ display:flex; align-items:center; gap:10px; min-height:60px; padding:6px 16px 6px 8px; border-radius:16px; background:rgba(255,255,255,.12); border:4px solid transparent; font-size:18px; text-align:left; } .g img, #invit img{ width:46px; height:46px; border-radius:50%; object-fit:cover; } .g small{ display:block; font-size:13px; color:#d9cdf5; }
+#salonErr{ background:var(--rose); border-radius:14px; padding:10px 14px; font-weight:800; } #salon .pill:disabled{ opacity:.45; }
+#invit{ position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:9; display:flex; align-items:center; gap:10px; background:#2a1050; border:4px solid var(--or); border-radius:18px; padding:10px 14px; box-shadow:0 12px 40px rgba(0,0,0,.6); width:max-content; max-width:calc(100vw - 20px); }
 /* pendant la course : la scène en 16/9, sans rien dessus ; à côté (ou dessous, en hauteur) le tableau de bord. Les tailles sont calculées dans taille() */
 #course{ position:fixed; inset:0; background:linear-gradient(180deg, #1a0b2e, #0a0418); }
 #scene{ position:absolute; }
@@ -110,10 +118,21 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
       <button class="opt" id="oAide">❓ Comment jouer</button>
     </div>
     <p class="aide" id="aide" hidden>◀ ▶ pour tourner · 🔥 le turbo (2 par course) · 🛑 freiner. Au clavier : les flèches, Espace pour le turbo, P pause, M le son, Entrée pour partir.<br>À côté de la route : <b>la carte</b> montre toute la piste et les autres voitures ; en dessous, <b>la route qui arrive</b> montre les pièges et le prochain virage (vert : doux, orange : moyen, rouge : serré).<br>Reste sur la route : sur le bord et dans l'herbe, la voiture ralentit et les autres te doublent.</p>
+    <button id="ralGo"><img src="karhba/img/rallye.webp" alt=""><span><b>🎪 Le Grand Rallye rigolo</b><small>Une route très longue, des cadeaux, des tremplins et des moutons ! 3 ou 5 minutes : celui qui va le plus loin gagne. En ligne avec la famille, ou seul.</small><small id="ralRec"></small></span></button>
     <div class="circuits" id="circuits"></div>
   </div>
   <div id="choisi"><canvas id="mini" width="208" height="152" aria-hidden="true"></canvas><div id="infos"></div><button class="pill go gros px" id="go">GO !</button></div>
 </section>
+
+<section class="ecran" id="salon">
+  <div class="boite">
+    <div class="haut"><button class="pill" id="salonRetour" aria-label="Retour">←</button><div class="titre"><h1 style="font-size:clamp(18px,3.6vw,32px)">GRAND RALLYE</h1><p>Celui qui va le plus loin gagne !</p></div></div>
+    <p id="salonErr" role="alert" hidden></p>
+    <div id="salonCorps"></div>
+    <p class="aide">🎁 Les cadeaux donnent une surprise : 🚀 fusée, 🦣 voiture géante, 🫧 bulle qui protège, 🛢️ huile derrière toi, 🐌 escargot pour celui de devant, 🙃 le premier conduit à l'envers, 🐸 tout le monde saute.<br>⏫ Les tremplins font voler par-dessus les pièges, ⚡ les flèches bleues donnent de la vitesse.</p>
+  </div>
+</section>
+<div id="invit" hidden></div>
 
 <div id="course" hidden>
   <div id="scene"><canvas id="cv" width="960" height="540" aria-label="La course"></canvas><div id="msg"></div></div>
@@ -126,7 +145,7 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
   <div class="ctl" id="ctlG"><button class="cb" id="bG" aria-label="Tourner à gauche">◀</button><button class="cb" id="bD" aria-label="Tourner à droite">▶</button></div>
   <div class="ctl" id="ctlD"><button class="cb" id="bF" aria-label="Freiner">🛑<small>frein</small></button><button class="cb" id="bA" aria-label="Accélérer" hidden>⬆<small>gaz</small></button><button class="cb turbo" id="bT" aria-label="Turbo">🔥<small id="nT">turbo</small></button></div>
 </div>
-<div id="pause"><h2>PAUSE</h2><button class="pill go" id="pRep">▶ Reprendre</button><button class="pill" id="pQuit">🏠 Le menu</button></div>
+<div id="pause"><h2 id="pTitre">PAUSE</h2><button class="pill go" id="pRep">▶ Reprendre</button><button class="pill" id="pQuit">🏠 Le menu</button></div>
 
 <section class="ecran" id="fin">
   <div class="boite">
@@ -138,6 +157,6 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
 </section>
 
 <script src="../famille.js"></script>
-<script type="module" src="karhba/jeu.js?v=2"></script>
+<script type="module" src="karhba/jeu.js?v=3"></script>
 </body>
 </html>
