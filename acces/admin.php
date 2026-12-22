@@ -390,7 +390,8 @@ function dessineTB(){
       if(!e.libre && !e.coupe && reste <= 0 && !(e.ouvert_reste > 0)) et.push('<span class="et j">⏳ Temps fini</span>');
       if(e.plus) et.push('<span class="et v">🎁 +' + mn(e.plus) + ' donnés aujourd\'hui</span>');
       if(e.limite_jour) et.push('<span class="et j">Limite du jour : ' + mn(e.limite - e.bonus - (e.plus || 0)) + ' (d\'habitude ' + mn(e.limite_base) + ')</span>');
-      if(e.bonus) et.push('<span class="et v">⭐ +10 min (défi réussi)</span>');
+      if(e.bonus_defi) et.push('<span class="et v">⭐ +10 min (défi réussi)</span>');
+      if(e.bonus_cours) et.push('<span class="et v">📚 +' + Math.round(e.bonus_cours / 60) + ' min (' + (e.cours_jour || []).length + ' cours travaillé' + ((e.cours_jour || []).length > 1 ? 's' : '') + ')</span>');
       const d = e.demande; if(d && d.statut === 'attente') et.push('<span class="et j">🙋 Demande plus de temps</span>');
       const limSel = [0, 15, 30, 45, 60, 90, 120, 180].map(v => `<option value="${v}"${(e.limite_jour ? (e.limite - e.bonus - (e.plus || 0)) / 60 : 0) === v ? ' selected' : ''}>${v ? v + ' min' : 'comme d\'habitude (' + mn(e.limite_base) + ')'}</option>`).join('');
       corps = `<div class="reste">${e.libre ? 'Pas de limite de temps' : `Reste <b>${reste > 0 ? mn(reste) : '0 min'}</b> ${(e.ouvert_reste || 0) > e.limite - e.utilise ? '(temps donné)' : 'sur ' + mn(e.limite)}`}</div>

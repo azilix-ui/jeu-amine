@@ -76,7 +76,7 @@
   function carte(){
     var d = get(), fait = d.jours && d.jours[jour()] && d.jours[jour()].ok, s = serie(d);
     box.innerHTML = '<div class="df-carte' + (fait ? ' df-fait' : '') + '"><span class="df-ico" aria-hidden="true">' + (fait ? '🏅' : '🎯') + '</span><span class="df-t"><b>' + (fait ? 'Défi du jour réussi !' : 'Ton défi du jour') + '</b><small>' +
-      (fait ? '+' + TICKETS + ' tickets 🎟️ et 10 minutes de jeu en plus aujourd\'hui. Reviens demain pour un nouveau défi !' : NB + ' questions rapides : gagne ' + TICKETS + ' tickets 🎟️ et 10 minutes de jeu.') +
+      (fait ? '+' + TICKETS + ' tickets 🎟️ et 10 minutes de jeu en plus aujourd\'hui. Reviens demain pour un nouveau défi !' : NB + ' questions rapides : gagne ' + TICKETS + ' tickets 🎟️ et 10 minutes de jeu (et chaque cours travaillé aujourd\'hui : + 5 minutes).') +
       (s > 1 ? ' · 🔥 ' + s + ' jours d\'affilée' : '') + '</small></span>' + (fait ? '' : '<button class="df-go" type="button">C\'est parti !</button>') + '</div>';
     var b = box.querySelector('.df-go'); if(b) b.onclick = joue;
   }

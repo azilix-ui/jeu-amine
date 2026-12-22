@@ -180,10 +180,11 @@ function check_pass(): void {
    Week-end (14/11) : nuit_we vaut le vendredi et le samedi soir (pas d'école le lendemain), matin_we le samedi et le dimanche matin ;
    vides = les mêmes heures qu'en semaine. Le serveur envoie à la tablette les heures du moment (nuit, matin), la tablette ne change pas.
    Seuls les jeux comptent (famille.js envoie le temps passé sur une page de jeu) ; les cours restent libres.
-   Un défi du jour réussi (cours « defi ») donne 10 minutes de plus ce jour-là. */
+   Un défi du jour réussi (cours « defi ») donne 10 minutes de plus ce jour-là ; 22/12 : chaque cours travaillé ce jour-là, 5 minutes (20 au plus). */
 const ENFANTS = ['Essil', 'Salma', 'Amine'];
 const ECRAN_DEFAUT = ['on' => true, 'semaine' => 45, 'weekend' => 90, 'nuit' => '20:30', 'matin' => '07:00'];
 const DEFI_BONUS = 600;
+const COURS_BONUS = 300, COURS_BONUS_MAX = 1200;   // 22/12 : 5 minutes par cours travaillé dans la journée, 20 minutes au plus
 function reglage_get(string $k, $defaut) { $s = db()->prepare('SELECT v FROM reglages WHERE k = ?'); $s->execute([$k]); $v = $s->fetchColumn(); if ($v === false) return $defaut; $j = json_decode((string)$v, true); return $j === null ? $defaut : $j; }
 function reglage_set(string $k, $v): void { db()->prepare('INSERT INTO reglages (k, v) VALUES (?, ?) ON CONFLICT(k) DO UPDATE SET v = excluded.v')->execute([$k, json_encode($v, JSON_UNESCAPED_UNICODE)]); }
 function jour_paris(): string { return (new DateTime('now', new DateTimeZone('Europe/Paris')))->format('Y-m-d'); }
@@ -194,7 +195,16 @@ function ecran_etat(string $p): array {
     $r = ecran_regles()[$p]; $j = jour_paris();
     $s = db()->prepare('SELECT sec FROM ecran WHERE player = ? AND jour = ?'); $s->execute([$p, $j]); $u = (int)$s->fetchColumn();
     $d = db()->prepare("SELECT data FROM progress WHERE player = ? AND course = 'defi'"); $d->execute([$p]); $dd = json_decode((string)$d->fetchColumn(), true);
-    $bonus = !empty($dd['jours'][$j]['ok']) ? DEFI_BONUS : 0;
+    // 22/12 : le défi est enregistré sous sa clé (« defi:Essil » : {jours…}) : le bonus n'était jamais trouvé
+    $jours = $dd['jours'] ?? ($dd['defi:' . $p]['jours'] ?? []); if (!$jours && is_array($dd)) foreach ($dd as $v) if (is_array($v) && isset($v['jours'])) { $jours = $v['jours']; break; }
+    $bonus_defi = !empty($jours[$j]['ok']) ? DEFI_BONUS : 0;
+    // 22/12 : les devoirs aussi : chaque cours travaillé aujourd'hui (ses progrès ont changé) donne 5 minutes, 20 minutes au plus
+    $minuit = (new DateTime('today', new DateTimeZone('Europe/Paris')))->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+    $lc = array_values(array_diff(LEARNING, ['defi'])); $in = implode(',', array_fill(0, count($lc), '?'));
+    $c = db()->prepare("SELECT course FROM progress WHERE player = ? AND course IN ($in) AND updated >= ?"); $c->execute(array_merge([$p], $lc, [$minuit]));
+    $cours_jour = $c->fetchAll(PDO::FETCH_COLUMN);
+    $bonus_cours = min(COURS_BONUS_MAX, count($cours_jour) * COURS_BONUS);
+    $bonus = $bonus_defi + $bonus_cours;
     $n = (int)(new DateTime('now', new DateTimeZone('Europe/Paris')))->format('N'); $we = in_array($n, [6, 7], true);
     $nuit = in_array($n, [5, 6], true) && !empty($r['nuit_we']) ? $r['nuit_we'] : $r['nuit'];      // ce soir : demain, pas d'école ?
     $matin = $we && !empty($r['matin_we']) ? $r['matin_we'] : $r['matin'];                          // ce matin : samedi ou dimanche ?
@@ -204,7 +214,7 @@ function ecran_etat(string $p): array {
     // (avant, seule la page ouverte au moment de la réponse le savait : la nuit, les autres jeux restaient fermés)
     $dem = demande_du_jour($p); $finDem = ($dem && $dem['statut'] === 'oui' && $dem['min'] > 0) ? $dem['maj'] + $dem['min'] * 60 : 0;
     $plus = (int)($x['plus'] ?? 0);
-    return ['libre' => empty($r['on']), 'jour' => $j, 'limite' => $lim * 60 + $bonus + $plus, 'plus' => $plus, 'limite_base' => $base * 60, 'limite_jour' => isset($x['limite']), 'bonus' => $bonus, 'utilise' => $u, 'nuit' => $nuit, 'matin' => $matin, 'weekend' => $we, 'demande' => $dem,
+    return ['libre' => empty($r['on']), 'jour' => $j, 'limite' => $lim * 60 + $bonus + $plus, 'plus' => $plus, 'limite_base' => $base * 60, 'limite_jour' => isset($x['limite']), 'bonus' => $bonus, 'bonus_defi' => $bonus_defi, 'bonus_cours' => $bonus_cours, 'cours_jour' => $cours_jour, 'utilise' => $u, 'nuit' => $nuit, 'matin' => $matin, 'weekend' => $we, 'demande' => $dem,
             'coupe' => !empty($x['coupe']), 'ouvert_reste' => max(0, max((int)($x['ouvert'] ?? 0), $finDem) - $t), 'now' => $t];
 }
 /* 24/11 (demandé par le papa) : le tableau de bord de l'administration agit sur le temps de jeu d'AUJOURD'HUI.
