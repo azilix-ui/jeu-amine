@@ -1,6 +1,6 @@
 // node docs/karhba/test-regles.mjs : la course de Karhba (un robot conduit, sans dessin)
 import { EFFETS, tire, applique, km } from '../../jeux/karhba/parcours.js';
-import { meteo, CIRCUITS, course, pas, rang, tourDe, segDe, construit, profil, VMAX, SEG } from '../../jeux/karhba/regles.js';
+import { conseil, meteo, CIRCUITS, course, pas, rang, tourDe, segDe, construit, profil, VMAX, SEG } from '../../jeux/karhba/regles.js';
 const ok = (c, m) => { console.log(c ? '✓' : '✗', m); if(!c) process.exitCode = 1; };
 // un robot : il garde le milieu, évite les obstacles qui arrivent, met ses deux turbos en ligne droite
 function robot(C, malin = true){ const M = C.moi; let cible = 0;
@@ -24,6 +24,9 @@ CIRCUITS.forEach((c, n) => {
   const D = course(c, { nom:'Essil' }); let t = 0; while(t < 40){ pas(D, 1 / 60, { droite:D.moi.x < 1.3, gauche:D.moi.x > 1.4 }); t += 1 / 60; } ok(rang(D) === 6, '   dans l\'herbe, on se fait doubler');
 });
 console.log(bilan.join('\n'));
+// Amine conduit lui-même (23/12) : sans rien toucher il ne gagne plus ; en suivant la flèche avec 0,4 s de retard, il finit sur le podium ; la conduite aidée remet l'ancienne douceur
+{ const joue = (c, mode, o) => { const C = course(c, Object.assign({ nom:'Amine' }, o)), q = []; let t = 0, n = 0; while(!C.fin && t < 900){ q.push(conseil(C)); const p = mode ? q[Math.max(0, n - 24)] : 0; pas(C, 1 / 60, { gauche:p < 0, droite:p > 0 }); t += 1 / 60; n++; } return C.moi.rang || 6; };
+  const rien = CIRCUITS.map(c => joue(c, 0)), fl = CIRCUITS.map(c => joue(c, 1)), aide = CIRCUITS.map(c => joue(c, 0, { aidee:true })); ok(rien.every(r => r > 3), 'Amine, sans rien toucher : jamais sur le podium (' + rien + ')'); ok(fl.every(r => r <= 3), 'Amine, en suivant la flèche en retard : toujours sur le podium (' + fl + ')'); ok(aide.every(r => r <= 3), 'Amine, conduite aidée : ' + aide); }
 // le turbo : un appui = un turbo ; il faut relâcher pour le second
 const C = course(CIRCUITS[0], { nom:'Essil' }); for(let i = 0; i < 300; i++) pas(C, 1 / 60, {});
 pas(C, 1 / 60, { turbo:true }); pas(C, 1 / 60, { turbo:true }); ok(C.moi.turbo === 1 && C.moi.turboT > 0, 'un appui = un turbo');

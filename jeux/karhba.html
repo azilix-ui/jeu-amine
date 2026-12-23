@@ -83,6 +83,8 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
 #msg.on{ opacity:1; }
 .ctl{ position:absolute; display:flex; gap:12px; z-index:4; }
 .cb{ width:var(--cb, 90px); height:var(--cb, 90px); border-radius:22px; background:rgba(255,255,255,.2); border:3px solid rgba(255,255,255,.45); font-size:calc(var(--cb, 90px) * .4); box-shadow:var(--ombre); touch-action:none; line-height:1; padding:0; }
+.cb.ici{ background:var(--or); color:#2a1040; border-color:#fff; animation:ici .5s infinite alternate; } @keyframes ici{ to{ transform:scale(1.14); } }
+#fl{ position:absolute; top:52%; opacity:0; font-size:clamp(54px, 11vw, 130px); line-height:1; color:var(--or); text-shadow:0 0 14px #000, 0 5px 0 #7a2b00; pointer-events:none; transition:opacity .12s; } #fl.on{ opacity:.95; } #fl.d{ right:9%; } #fl.g{ left:9%; transform:scaleX(-1); }
 .cb.dn{ background:rgba(255,210,63,.6); }
 .cb.turbo{ background:rgba(63,150,255,.5); } .cb.turbo.vide{ opacity:.35; }
 .cb small{ display:block; font-size:12px; font-weight:800; margin-top:3px; }
@@ -100,7 +102,7 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
 .ligne img{ width:34px; height:34px; border-radius:50%; object-fit:cover; }
 .ligne span:last-child{ margin-left:auto; color:#cfc3ef; font-size:15px; }
 .grandes{ text-align:center; font-size:46px; letter-spacing:6px; margin:6px 0; }
-@media (prefers-reduced-motion:reduce){ #msg{ transition:none; } }
+@media (prefers-reduced-motion:reduce){ #msg{ transition:none; } .cb.ici{ animation:none; } }
 </style>
 </head>
 <body>
@@ -113,6 +115,7 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
     </div>
     <div class="opts">
       <button class="opt on" id="oAuto">⚡ La voiture accélère toute seule</button>
+      <button class="opt" id="oAidee" hidden>🧸 Je conduis tout seul</button>
       <button class="opt on" id="oLang">🗣️ العربية</button>
       <button class="opt" id="oSon">🔊 Son</button>
       <button class="opt" id="oAide">❓ Comment jouer</button>
@@ -135,7 +138,7 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
 <div id="invit" hidden></div>
 
 <div id="course" hidden>
-  <div id="scene"><canvas id="cv" width="960" height="540" aria-label="La course"></canvas><div id="msg"></div></div>
+  <div id="scene"><canvas id="cv" width="960" height="540" aria-label="La course"></canvas><div id="msg"></div><div id="fl" aria-hidden="true">➜</div></div>
   <aside id="tableau">
     <div class="haut2"><button class="mini" id="bPause" aria-label="Pause">⏸</button><div class="tag" id="hRang"></div><button class="mini" id="bSon" aria-label="Son">🔊</button>
       <div class="tag" id="hTour"></div><div class="tag" id="hTemps"></div><div class="tag" id="vit"></div></div>
@@ -157,6 +160,6 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; }
 </section>
 
 <script src="../famille.js"></script>
-<script type="module" src="karhba/jeu.js?v=3"></script>
+<script type="module" src="karhba/jeu.js?v=4"></script>
 </body>
 </html>

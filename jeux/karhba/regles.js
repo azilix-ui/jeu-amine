@@ -70,8 +70,11 @@ export function prochainVirage(R, d, loin = 150){ const N = R.S.length, i = ((Ma
   return b; }
 
 // ---------- le niveau selon le pilote ----------
-export function profil(nom){ const n = (nom || '').toLowerCase();
-  if(n === 'amine') return { auto:true, rivaux:.8, herbe:.5, glisse:.5, aide:.6, pousse:.45, obst:.5 };      // 5 ans : tout est plus doux, la voiture se remet un peu au milieu
+/** niv : 0 (premier monde) à 1 (dernier) ; aidee : la « conduite aidée » (⚙️), la voiture se remet presque toute seule au milieu */
+export function profil(nom, niv = 0, aidee = false){ const n = (nom || '').toLowerCase();
+  if(n === 'amine' && aidee) return { auto:true, rivaux:.8, herbe:.5, glisse:.5, aide:.6, pousse:.45, obst:.5, fleche:1 };
+  // 5 ans (23/12) : c'est lui qui conduit. S'il ne tourne pas, la voiture part doucement dans l'herbe ; une flèche lui montre le bon côté, et le coup de pouce disparaît au fil des mondes
+  if(n === 'amine') return { auto:true, rivaux:.83, herbe:.4, glisse:.5, aide:Math.max(0, .05 - niv * .5), pousse:1.35 - niv * .65, tourne:.62, obst:.5, fleche:1 };
   if(n === 'salma') return { auto:true, rivaux:.88, herbe:.42, glisse:.7, aide:.25, pousse:.7, obst:.75 };
   return { auto:true, rivaux:.94, herbe:.34, glisse:.9, aide:0, pousse:1, obst:1 }; }
 
@@ -80,7 +83,7 @@ const COUL = ['bleu', 'jaune', 'vert', 'blanc', 'violet', 'orange'];
 
 // ---------- une course ----------
 export function course(c, o = {}){
-  const P = o.profil || profil(o.nom), R = construit(c, P), niv = Math.max(0, CIRCUITS.indexOf(c)) / (NB - 1), vm = VMAX * (c.vit || 1);
+  const niv = Math.max(0, CIRCUITS.indexOf(c)) / (NB - 1), P = o.profil || profil(o.nom, c.rallye ? .35 : niv, o.aidee), R = construit(c, P), vm = VMAX * (c.vit || 1);
   if(c.rallye){ const D = R.depart * SEG, L = o.autres || Array.from({ length:5 }, (_, i) => ({ n:NOMS[i], coul:COUL[i], machine:true })), pl = o.place === undefined ? L.length : o.place, case1 = q => ({ d:D - (2 + (q >> 1) * 5) * SEG, x:q % 2 ? .45 : -.45 });
     const autres = L.map((a, i) => { const q = o.autres ? a.place : i, g = case1(q); return Object.assign({ id:i, v:0, fini:null, ondule:i * 1.7, voie:g.x, vmax:VMAX * P.rivaux * (.89 + .028 * i), dep:g.d }, g, a); }), m = case1(pl);
     return { c, R, P, niv:.35, vm:VMAX, rivaux:autres, moi:{ d:m.d, dep:m.d, x:m.x, v:0, turbo:2, turboT:0, glisse:0, gx:0, bord:0, choc:0, fini:null, fx:{} }, t:-3.2, tours:1, duree:c.duree, net:!!o.autres, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto }; }
@@ -101,6 +104,9 @@ export function meteo(C){ const c = C.c; if(c.rallye){ const s = seg(C.R, C.moi.
   return { adh:(c.adh || 1) * (1 - .3 * p), pluie:p, nuit:c.heure === 'nuit' ? 1 : c.coucher === 1 ? lisse01((f - .12) / .72) : c.coucher === -1 ? 1 - lisse01((f - .05) / .55) : 0 }; }
 /** où est un obstacle maintenant (les moutons traversent) */
 export const obX = (ob, t) => ob.k === 'mouton' ? ob.x0 + Math.sin(t * .9 + ob.x0 * 9) * .55 : ob.x;
+
+/** pour les petits : de quel côté appuyer maintenant (-1 gauche, 1 droite, 0 rien) */
+export function conseil(C){ const M = C.moi; if(!C.P.fleche || C.t < 0 || M.fini || M.air > 0) return 0; const c = seg(C.R, M.d + 5 * SEG).curve, lim = Math.abs(c) > .5 && c * M.x < 0 ? .22 : .5; return Math.abs(M.x) > lim ? (M.x > 0 ? -1 : 1) : 0; }
 
 // un pas de la course ; k : { gauche, droite, accel, frein, turbo } (booléens)
 export function pas(C, dt, k = {}){
@@ -129,7 +135,7 @@ export function pas(C, dt, k = {}){
   // tourner, et la force qui pousse vers l'extérieur dans les virages
   const tourne = ((k.gauche ? -1 : 0) + (k.droite ? 1 : 0)) * (X.envers > 0 ? -1 : 1);
   if(M.glisse > 0){ M.glisse -= dt; M.x += M.gx * dt * 1.6; }
-  else { const veut = tourne * 3 * Math.min(1, .3 + vit), k2 = adh > .97 ? 60 : 2.2 + (adh - .5) * 16;   // route glissante : la voiture met du temps à répondre, et continue sur sa lancée
+  else { const veut = tourne * 3 * (P.tourne || 1) * Math.min(1, .3 + vit), k2 = adh > .97 ? 60 : 2.2 + (adh - .5) * 16;   // route glissante : la voiture met du temps à répondre, et continue sur sa lancée
     M.vx = (M.vx || 0) + (veut - (M.vx || 0)) * Math.min(1, dt * k2); M.x += M.vx * dt; M.derape = adh > .97 ? 0 : M.vx - veut; }
   M.x -= s.curve * vit * vit * dt * .3 * (1 + C.niv * .9) * P.pousse * (1 + (1 - adh) * .8) * (M.air > 0 ? 0 : 1);
   if(P.aide && !tourne && M.glisse <= 0) M.x -= M.x * dt * P.aide;        // les petits : la voiture revient doucement vers le milieu

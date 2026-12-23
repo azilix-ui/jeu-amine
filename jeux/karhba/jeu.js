@@ -1,6 +1,6 @@
 /* Karhba — le dessin (route pseudo-3D en 960 × 540), la carte et la route qui arrive, les commandes, les sons, les voix, la sauvegarde.
    Les règles sont dans regles.js, les 25 mondes dans circuits.js, les images dans img/ (ComfyUI). */
-import { CIRCUITS, course, pas, rang, tourDe, segDe, construit, prochainVirage, meteo, obX, SEG, LARGEUR, VMAX, KMH, etoiles } from './regles.js';
+import { CIRCUITS, course, pas, rang, tourDe, segDe, construit, prochainVirage, meteo, obX, conseil, SEG, LARGEUR, VMAX, KMH, etoiles } from './regles.js';
 import { EFFETS, tire, applique } from './parcours.js';
 import { Rallye } from './rallye.js';
 
@@ -83,7 +83,7 @@ let choix = 0;
 const parent = () => /^(anis|imen)$/i.test(joueur || '');   // papa et maman peuvent essayer tous les mondes
 const ouvert = i => i === 0 || !!(sv && (sv.best[CIRCUITS[i - 1].id] || sv.best[CIRCUITS[i].id])) || parent();
 const premier = () => { const i = CIRCUITS.findIndex((c, i) => !sv.best[c.id] && (i === 0 || sv.best[CIRCUITS[i - 1].id])); return i < 0 ? 0 : i; };
-function autoTxt(){ $('oAuto').classList.toggle('on', sv.auto !== false); $('oAuto').textContent = sv.auto !== false ? '⚡ La voiture accélère toute seule' : '⬆ J\'accélère moi-même'; }
+function autoTxt(){ $('oAuto').classList.toggle('on', sv.auto !== false); $('oAuto').textContent = sv.auto !== false ? '⚡ La voiture accélère toute seule' : '⬆ J\'accélère moi-même'; $('oAidee').hidden = !/^amine$/i.test(joueur || ''); $('oAidee').classList.toggle('on', !!sv.aidee); $('oAidee').textContent = sv.aidee ? '🧸 Conduite aidée' : '🧸 Je conduis tout seul'; }
 function menu(){ ecran('menu');
   $('circuits').innerHTML = CIRCUITS.map((c, i) => { const b = sv && sv.best[c.id], ok = ouvert(i), e = b ? b.etoiles || 0 : 0;
     return `<button class="circ ${i === choix ? 'on' : ''} ${ok ? '' : 'lock'}" data-c="${i}"><img src="${IMG}f_${c.id}.webp" alt="" loading="lazy"><span class="num">${i + 1}</span><span class="cd"><b>${c.n}</b><span class="et">${ok ? '★'.repeat(e) + '☆'.repeat(3 - e) : '🔒'}</span></span></button>`; }).join('');
@@ -94,6 +94,7 @@ $('circuits').onclick = e => { const b = e.target.closest('[data-c]'); if(!b) re
 $('oAide').onclick = () => { $('aide').hidden = !$('aide').hidden; };
 $('qui').onclick = () => choisit();
 $('oAuto').onclick = () => { if(!sv) return; sv.auto = sv.auto === false; sauve(); autoTxt(); };
+$('oAidee').onclick = () => { if(!sv) return; sv.aidee = !sv.aidee; sauve(); autoTxt(); if(sv.aidee) dit('La voiture t\'aide à rester sur la route.', 'السَّيَّارَةُ تُسَاعِدُك', true); else dit('C\'est toi qui conduis !', 'أَنْتَ السَّائِق!', true); };
 $('oLang').onclick = () => { langue = langue === 'ar' ? 'fr' : 'ar'; store.set('karhba-langue', langue); menu(); dit('Le commentaire sera en français', 'سَيَكُونُ التَّعْلِيقُ بِالعَرَبِيَّة', true); };
 $('oSon').onclick = () => { audio(); setSon(!sonOn); };
 $('go').onclick = () => depart();
@@ -104,13 +105,13 @@ const temps = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':
 let C = null, pause = false, cam = { off:0, ciel:0 }, msgT = 0;
 const K = { gauche:false, droite:false, accel:false, frein:false, turbo:false };
 async function depart(){ audio(); if(!joueur){ await choisit(); if(!joueur) return; }
-  demarre(CIRCUITS[choix], { nom:joueur, auto:sv.auto !== false }); }
+  demarre(CIRCUITS[choix], { nom:joueur, auto:sv.auto !== false, aidee:!!sv.aidee }); }
 function demarre(c, o){ C = course(c, o); C.coul = o.coul || 'rouge'; pause = false; $('pause').classList.remove('on'); cam = { ciel:0, k:-1, k0:-1, mix:1 }; C.dits = {}; hudC = {}; dernierChiffre = 4; $('msg').classList.remove('on');
   $('bA').hidden = C.auto; ecran(null); taille(); moteurStop(); moteurDemarre(); if(c.rallye) C.R.regions.slice(0, 3).forEach(g => fondDe(CIRCUITS[g.k])); else fondDe(c); return C; }
 /* ---------- le Grand Rallye : seul contre la machine, ou en ligne (rallye.js) ---------- */
 const TETE = /^(essil|salma|amine|anis|imen|nour|yasmine|far[eè]s)$/i;
 const RAL = new Rallye({ joueur:() => joueur, tete:n => n && TETE.test(n) ? '/jeux/avatars/' + (/^[nyf]/i.test(n) ? 'reel/' : '') + n.toLowerCase().replace('è', 'e') + '.webp' : '', ecran:id => ecran(id), menu:() => menu(), choisit:() => choisit(), dit, message:t => message(t, 1.8),
-  lance:o => { demarre({ id:'rallye', rallye:true, n:'Le Grand Rallye rigolo', ic:'🎪', tours:1, vit:1, duree:o.duree, seed:o.seed, heure:'jour' }, { nom:joueur, auto:sv.auto !== false, autres:o.autres, place:o.place, coul:o.coul }); if(o.t0){ C.t0 = o.t0; C.t = Math.min(-.1, (Date.now() - o.t0) / 1000); } return C; },
+  lance:o => { demarre({ id:'rallye', rallye:true, n:'Le Grand Rallye rigolo', ic:'🎪', tours:1, vit:1, duree:o.duree, seed:o.seed, heure:'jour' }, { nom:joueur, auto:sv.auto !== false, aidee:!!sv.aidee, autres:o.autres, place:o.place, coul:o.coul }); if(o.t0){ C.t0 = o.t0; C.t = Math.min(-.1, (Date.now() - o.t0) / 1000); } return C; },
   effet:(K1, q, e) => { const M = K1.moi; if(e.k === 'huile'){ const s = K1.R.S[Math.floor(e.d / SEG)]; if(s) s.obs.push({ k:'huile', x:+e.x || 0, w:.24 }); }
     else if(e.k === 'fx' && (e.a === RAL.client || e.a === '*') && !M.fini && EFFETS[e.f]){ const x = EFFETS[e.f]; if(applique(M, e.f)){ message(x.e + ' ' + x.n, 1.4); bip(260, .3, 'sawtooth', .12); if(e.f === 'envers') dit('Attention, tu conduis à l\'envers !', 'اِنْتَبِه، المِقْوَدُ بِالمَقْلُوب!', true); } else message('🫧 PROTÉGÉ !', 1.2); } } });
 $('ralGo').onclick = () => { audio(); RAL.ouvre(); }; $('salonRetour').onclick = () => RAL.quitteSalon(); $('salonCorps').onclick = e => { audio(); RAL.clic(e); };
@@ -302,7 +303,10 @@ function boucle(t){ requestAnimationFrame(boucle); const dt = Math.min(.05, (t -
   dessine(); hud(); carte(); devant(); }
 requestAnimationFrame(boucle);
 let hudC = {};
-function hud(){ const M = C.moi, set = (k, v, f) => { if(hudC[k] !== v){ hudC[k] = v; f(v); } };
+/** les petits : une grosse flèche et le bouton qui clignote montrent de quel côté appuyer */
+let flecheV = 0;
+function montreFleche(){ const f = C.fin || pause ? 0 : conseil(C); if(f !== flecheV){ flecheV = f; $('bG').classList.toggle('ici', f < 0); $('bD').classList.toggle('ici', f > 0); $('fl').className = f ? (f < 0 ? 'g on' : 'd on') : ''; if(f && !(C.dits['f' + f] > C.t)){ C.dits['f' + f] = C.t + 12; f < 0 ? dit('Tourne à gauche !', 'إِلَى اليَسَار!') : dit('Tourne à droite !', 'إِلَى اليَمِين!'); } } }
+function hud(){ montreFleche(); const M = C.moi, set = (k, v, f) => { if(hudC[k] !== v){ hudC[k] = v; f(v); } };
   if(C.duree){ set('t', Math.ceil(Math.max(0, C.duree - Math.max(0, C.t))), v => { $('hTour').innerHTML = `${Math.floor(v / 60)}:${String(v % 60).padStart(2, '0')}<small>RESTE</small>`; if(v <= 5 && v > 0 && C.t > 5) bip(660, .1); }); set('c', (Math.max(0, M.d - M.dep) / 180000).toFixed(1), v => $('hTemps').innerHTML = `${v}<small>KM</small>`); }
   else set('t', tourDe(C, Math.max(0, M.d)), v => $('hTour').innerHTML = `${v}/${C.tours}<small>TOUR</small>`);
   set('r', rang(C), v => $('hRang').innerHTML = `${v}/${C.rivaux.length + 1}<small>RANG</small>`);
