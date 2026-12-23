@@ -548,6 +548,9 @@ function carnet(){
   wireTop(); speak(document.getElementById('say').innerHTML);
 }
 
+/* ?go=<étape> : arrivée directe depuis Serpent Légendes (23/12) */
+let GO = CH.findIndex(c => c.id === new URLSearchParams(location.search).get('go'));
+function vaGo(){ if(GO < 0 || S) return; const i = GO; GO = -1; if(unlocked(i)) start(i); }
 /* ---------- démarrage : reprendre les progrès gardés sur le serveur (autre tablette) ---------- */
 home(false);
 if(window.Famille){
@@ -555,7 +558,9 @@ if(window.Famille){
   Famille.load('salma-verbes', 'Salma').then(r => {
     const d = r && r[KEY];
     if(d && (d.t || 0) > (data.t || 0) && (d.tickets || 0) >= (data.tickets || 0)){ data = Object.assign({ stars:{}, done:{}, tickets:0, verbs:{} }, d); try{ localStorage.setItem(KEY, JSON.stringify(data)); }catch(e){} if(!S) home(false); }
+    vaGo();
   });
 }
+setTimeout(vaGo, 2500);   // sans réseau
 </script>
 </body></html>

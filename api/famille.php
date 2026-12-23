@@ -350,18 +350,24 @@ try {
             $d = json_decode((string)$st->fetchColumn(), true); return is_array($d) ? ($d[$course] ?? []) : [];
         };
         $e = $prog('Amine', 'amine-ecriture'); $alpha = 0;
-        foreach (($e['stars'] ?? []) as $k => $v) if (preg_match('/^c:[a-z]$/', (string)$k) && $v >= 2) $alpha++;
+        $lettres = [];
+        foreach (($e['stars'] ?? []) as $k => $v) if (preg_match('/^c:[a-z]$/', (string)$k)) { $lettres[substr((string)$k, 2)] = (int)$v; if ($v >= 2) $alpha++; }
         $vb = $prog('Salma', 'salma-verbes'); $verbes = count(array_filter($vb['stars'] ?? [], fn($v) => $v >= 3));
+        $unites = function (array $d): array { $u = []; foreach (($d['best'] ?? []) as $k => $v) { if ($v && substr((string)$k, -4) !== ':lex') $u[explode(':', (string)$k)[0]] = true; } return array_map('strval', array_keys($u)); };
         $units = function (array $d): int { $u = []; foreach (($d['best'] ?? []) as $k => $v) { if ($v && substr((string)$k, -4) !== ':lex') $u[explode(':', (string)$k)[0]] = true; } return count($u); };
         $poly = min(14, $units($prog('Essil', 'essil-deutsch'))) + min(10, $units($prog('Essil', 'essil-latin')));
         // Hydre : les trois enfants apprennent la même semaine
+        $cetteSemaine = [];
         $weeks = []; $now = (new DateTime('now', $tz))->format('o-W'); $thisWeek = 0;
         foreach (['Essil', 'Salma', 'Amine'] as $k) {
             $w = array_unique(array_map(fn($d) => (new DateTime($d, $tz))->format('o-W'), $daysOf($k)));
-            $weeks[] = $w; if (in_array($now, $w, true)) $thisWeek++;
+            $weeks[] = $w; if (in_array($now, $w, true)) { $thisWeek++; $cetteSemaine[] = $k; }
         }
         $together = count(array_intersect(...$weeks)) > 0;
         out(200, ['days' => count($days), 'streak' => $cur, 'secrets' => min(4, $secrets),
+            // 23/12 : le détail, pour le panneau « Comment le gagner ? » de Serpent Légendes (jeux/serpent-quete.js)
+            'etat' => ['alphabet' => (object)$lettres, 'verbes' => (object)($vb['stars'] ?? []), 'hydre' => $cetteSemaine,
+                'polyglotte' => ['allemand' => $unites($prog('Essil', 'essil-deutsch')), 'latin' => $unites($prog('Essil', 'essil-latin'))]],
             'myth' => ['alphabet' => ['v' => min(26, $alpha), 'goal' => 26], 'verbes' => ['v' => min(8, $verbes), 'goal' => 8],
                 'polyglotte' => ['v' => $poly, 'goal' => 24], 'hydre' => ['v' => $thisWeek, 'goal' => 3, 'done' => $together]]]);
     }

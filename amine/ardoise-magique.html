@@ -702,8 +702,10 @@ buildFrame(); resize();
 const serp = store.get('serpent3d:Amine', null);
 paintSnake(serp && SKINCOL[serp.skin] ? serp.skin : 'vert');
 renderHome(); show('intro'); requestAnimationFrame(frame);
-$('introGo').onclick = () => { sfx.tap(); show('home'); speak("Bonjour Amine ! Choisis ton cahier."); };
-setTimeout(() => speak('Bonjour Amine ! Choisis : l\'écriture attachée, les majuscules, les minuscules, ou ton prénom.'), 600);
+// ?go=<lettre> : arrivée directe sur une lettre attachée depuis Serpent Légendes (23/12)
+const GO = (l => ORDER.cursive.includes(l) ? l : '')(new URLSearchParams(location.search).get('go'));
+$('introGo').onclick = () => { sfx.tap(); if(GO && !L){ curStyle = 'cursive'; startLesson('cursive', GO, 'c:' + GO); return; } show('home'); speak("Bonjour Amine ! Choisis ton cahier."); };
+setTimeout(() => speak(GO ? `Bonjour Amine ! On va écrire la lettre ${GO}, en attaché. Appuie sur le bouton !` : 'Bonjour Amine ! Choisis : l\'écriture attachée, les majuscules, les minuscules, ou ton prénom.'), 600);
 if(window.Famille){
   try{ Famille.setPlayer && Famille.player() !== 'Amine' && null; }catch(e){}
   Famille.track('amine-ecriture', 'Amine', [KEY]);

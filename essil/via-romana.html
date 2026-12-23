@@ -656,6 +656,7 @@ const RUN={
   roman:u=>runChoice(u,"roman",genRoman),
 };
 home();
+{ const u=C.units.find(x=>x.id===new URLSearchParams(location.search).get('go')); if(u)nav(()=>unitView(u)); }   // arrivée depuis Serpent Légendes (23/12)
 </script>
 
 <script src="../famille.js"></script>

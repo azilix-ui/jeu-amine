@@ -271,6 +271,7 @@ h1,h2,h3{font-family:var(--display);font-weight:800;margin:0;line-height:1}
 <script src="../famille.js"></script>
 <script type="module">
 import * as THREE from '../lib/three-0.170.0.module.min.js';
+import { ouvreQuete, bandeau } from './serpent-quete.js?v=1';
 
 /* =====================================================================
    Données : skins, mondes, sauvegarde
@@ -1043,9 +1044,12 @@ function renderColl(){
     return `<button class="skin r-${s.rar} ${own ? '' : 'locked'} ${sh ? 'shiny' : ''} ${data.skin === s.id ? 'on' : ''}" data-id="${s.id}" aria-label="${secretHidden ? 'Serpent secret' : s.name}, ${RAR[s.rar].label}${sh ? ', brillant' : ''}${own ? '' : ', pas encore gagné'}">
       ${CARTES.has(s.id) ? `<img class="art" src="cartes/${s.id}.webp" alt="" loading="lazy" onerror="this.remove()">` : ''}<span class="sw" style="background:${swatch(s)}"></span>${own ? '' : '<span class="lock" aria-hidden="true">🔒</span>'}
       <b>${secretHidden ? '???' : s.name}</b><small class="rar-${s.rar}">${RAR[s.rar].label}${sh ? ' · <span class="shinytag">✨ Brillant</span>' : ''}</small>
-      ${s.myth && !own ? `<span class="defi"><small style="color:var(--mist)">${s.myth}</small>${mythBar(s)}</span>` : ''}
+      ${s.myth && !own ? `<span class="defi"><small style="color:var(--mist)">${s.myth}</small>${mythBar(s)}<span class="voir">👉 Comment faire ?</span></span>` : ''}
       ${d && !own ? `<span class="defi"><small style="color:var(--mist)">${s.defi.text}</small><span class="bar"><i style="width:${Math.round(d.v / d.goal * 100)}%"></i></span><small>${d.v}/${d.goal}</small></span>` : ''}</button>`; }).join('')}</div>`;
+  // 23/12 : en haut, le serpent mythique de l'enfant tant qu'il n'est pas gagné
+  const grand = mythFor(player || '').find(s => s.owner !== '*' && !data.skins.includes(s.id));
   $('collBody').innerHTML = `
+    ${grand ? bandeau(grand, REW) : ''}
     <div class="chest"><span class="ic" aria-hidden="true">🎁</span><div><h3>Coffre mystère</h3><p>${pool.length ? `Un skin que tu n'as pas encore. Il te reste ${pool.length} skin${pool.length > 1 ? 's' : ''} à découvrir.` : 'Tu as tous les skins des coffres ! Il reste les légendaires.'}</p>
       <div class="odds"><span class="rar-commun">Commun ${RAR.commun.p}%</span><span class="rar-rare">Rare ${RAR.rare.p}%</span><span class="rar-epique">Épique ${RAR.epique.p}%</span></div></div>
       <button class="big alt" id="buyChest" style="padding:0 18px;font-size:20px${data.coins >= CHEST && pool.length ? '' : ';opacity:.55;filter:grayscale(.5)'}" aria-disabled="${data.coins >= CHEST && pool.length ? 'false' : 'true'}">🪙 ${CHEST}</button></div>
@@ -1062,9 +1066,11 @@ function renderColl(){
     if(!pool.length){ sfx.turn(); toast('🎉 Tu as déjà tous les skins des coffres !'); return; }
     if(data.coins < CHEST){ sfx.turn(); const m = CHEST - data.coins; toast(`🪙 Il te faut ${CHEST} pièces : il t'en manque ${m}. Joue au serpent pour en gagner !`); try{ speechSynthesis.cancel(); speechSynthesis.speak(Object.assign(new SpeechSynthesisUtterance(`Il te faut ${CHEST} pièces. Il t'en manque ${m}. Joue pour en gagner !`), { lang:'fr-FR' })); }catch(e){} return; }
     b.disabled = true; openChest(); };
+  $('collBody').querySelectorAll('[data-quete]').forEach(b => b.onclick = () => { sfx.tap(); ouvreQuete(SKIN[b.dataset.quete], REW); });
   $('collBody').querySelectorAll('.skin').forEach(el => el.onclick = () => {
     const s = SKIN[el.dataset.id]; setShowSkin(s.id);
     if(data.skins.includes(s.id)){ data.skin = s.id; save(); sfx.tap(); renderColl(); }
+    else if(s.myth){ sfx.tap(); ouvreQuete(s, REW); setTimeout(() => setShowSkin(data.skin), 2200); }
     else { sfx.turn(); toast(s.defi ? '🔒 ' + s.defi.text : s.rar === 'savoir' ? '🔒 Dans la boutique du savoir' : '🔒 À gagner dans un coffre'); setTimeout(() => setShowSkin(data.skin), 2200); }
   });
 }
@@ -1122,6 +1128,7 @@ renderMenu(); show('menu');
 requestAnimationFrame(frame);
 const p0 = window.Famille && Famille.player();
 if(p0) setPlayer(p0); else renderWho();
+addEventListener('pageshow', e => { if(e.persisted && player) loadRewards(player); });   // retour depuis l'exercice
 window.__serpent = { get G(){ return G; }, get data(){ return data; }, prefs, setPlayer, startGame, reveal:(id) => reveal(SKIN[id], SKIN[id].rar === 'legendaire'), step:() => step(), die:() => die() };
 if(window.Famille && Famille.loadHeads) Famille.loadHeads();
 </script>
