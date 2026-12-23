@@ -16,11 +16,11 @@ h2{font:normal 28px Georgia,serif;margin:14px 0}.ep{padding:17px 0;border-top:1p
 <body><main>
 <header><b><span>✿</span>Cinéma de famille</b><nav aria-label="Langue du film"><button data-lang="Derja" lang="ar-TN" dir="rtl" aria-pressed="true">بالتونسي</button><button data-lang="Francais" aria-pressed="false">Français</button></nav></header>
 <div class="stage"><video id="film" playsinline controls preload="metadata" poster="film.php?f=famille.jpg" src="film.php?f=generique.mp4"></video><div class="overlay"><small>Une aventure en Tunisie</small><h1>Les Aventuriers du Jasmin</h1></div></div>
-<div class="bar"><div class="row"><button id="intro">↻ Générique</button><button id="watch" class="main">▶ Voir l’épisode 1</button></div><span id="label" aria-live="polite">Générique · 0:06</span></div>
+<div class="bar"><div class="row"><button id="intro">↻ Générique</button><button id="watch" class="main">▶ Voir l’épisode 2</button></div><span id="label" aria-live="polite">Générique · 0:06</span></div>
 <p id="notice" role="status" hidden></p>
 <h2>Les épisodes</h2>
 <article class="ep"><span class="num">01</span><div><b>Le secret de Sidi Bou Saïd</b><p>Une fleur qui s’illumine, un chat qui file entre les portes bleues… et trois morceaux de mosaïque à retrouver avant l’aube.</p></div><button data-ep="1">▶ Regarder · 1:30</button></article>
-<!--suite-->
+<article class="ep"><span class="num">02</span><div><b>Le trésor englouti de Carthage</b><p>Un coquillage révèle une carte. Sous les eaux de Carthage, une pieuvre farceuse a dérobé trois voiles… Mais qui attend de l’aide derrière la porte ?</p></div><button data-ep="2">▶ Regarder · 1:57</button></article>
 <footer>Amine · Salma · Essil · Anis · Imen　✦　Voix et animation créées avec l’aide de l’IA</footer>
 </main><script>
 const el=s=>document.querySelector(s),v=el('video'),cover=el('.overlay'),msg=el('#notice');
@@ -28,10 +28,11 @@ let lang='Derja',episode=0;
 try{if(localStorage.getItem('jasmin-lang')==='Francais')lang='Francais'}catch{}
 function refresh(){document.querySelectorAll('[data-lang]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lang===lang)));el('#label').textContent=episode?'Épisode '+episode+' · '+(lang==='Derja'?'Derja tunisienne':'Français'):'Générique · 0:06'}
 function play(n,time=0,go=true){episode=n;msg.hidden=true;cover.hidden=true;v.muted=false;v.controls=true;v.src='film.php?f='+(n?'ep'+n+'-'+lang+'.mp4':'generique.mp4');if(time)v.currentTime=time;refresh();if(go)v.play().catch(()=>{});el('.stage').scrollIntoView({block:'nearest'})}
-el('#watch').onclick=()=>play(1);el('#intro').onclick=()=>play(0);
+el('#watch').onclick=()=>play(2);el('#intro').onclick=()=>play(0);
 document.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>play(+b.dataset.ep));
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{if(lang===b.dataset.lang)return;lang=b.dataset.lang;try{localStorage.setItem('jasmin-lang',lang)}catch{}refresh();if(episode)play(episode,v.currentTime,!v.paused)});
 v.onplay=()=>cover.hidden=true;v.onended=()=>{if(!episode){v.removeAttribute('src');v.load();cover.hidden=false;v.controls=false}};
 v.onerror=()=>{if(v.hasAttribute('src')){msg.hidden=false;msg.textContent='Lecture indisponible. Vérifie ton accès familial et recharge la page.'}};
 refresh();if(!matchMedia('(prefers-reduced-motion: reduce)').matches){v.muted=true;v.play().catch(()=>{cover.hidden=false})}
 </script></body></html>
+
