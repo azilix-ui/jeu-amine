@@ -91,7 +91,7 @@ h1 small{ display:block; font:800 clamp(13px, 2.4vw, 17px)/1.3 Nunito, sans-seri
 /* les chats en vrai : des portraits ronds ; le menu et la partie sur la photo de la médina */
 img.tete{ border-radius:50%; object-fit:cover; background:#cbb9ee; }
 .case img.tete{ left:4%; top:4%; width:92%; height:92%; } .touche img.tete{ aspect-ratio:1; } .vrai .niv .tete{ border:2px solid #fff; }
-body.vrai{ background:#2b1d4f; } body.vrai::before{ content:''; position:fixed; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(38,22,78,.72), rgba(74,42,110,.82)), url(gattous/img/toit.webp) center/cover; }
+body.vrai{ background:none; } body.vrai::before{ content:''; position:fixed; inset:0; z-index:-1; background:linear-gradient(180deg, rgba(38,22,78,.72), rgba(74,42,110,.82)), url(gattous/img/toit.webp) center/cover; }
 .vrai #vChat{ background:#4b3488; } #vChat video{ position:absolute; inset:0; width:100%; height:100%; object-fit:cover; filter:brightness(.62) saturate(1.1); } img.corps{ object-fit:contain; max-width:100%; } .vrai #vChat .corps{ height:88%; bottom:-10%; filter:drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
 .case.pousse{ animation:pousse 1s ease-in-out infinite; } @keyframes pousse{ 50%{ background:#ffe14a; box-shadow:inset 0 0 0 4px #ff9a1f; } }
 /* la démonstration */
@@ -129,7 +129,7 @@ dialog h2{ margin:0 0 8px; font-family:"Baloo 2", Nunito, sans-serif; font-size:
 </head>
 <body>
 <section class="ecran on" id="menu"><div class="page">
-  <div class="haut"><a class="b" id="retour" href="./" aria-label="Retour aux jeux">←</a><h1>Gattous<span lang="ar">قطّوس</span><small>Le refuge des neuf chats</small></h1><button class="b" id="qui">Qui joue ?</button></div>
+  <div class="haut"><a class="b" id="retour" href="../" aria-label="Retour à l'accueil">←</a><h1>Gattous<span lang="ar">قطّوس</span><small>Le refuge des neuf chats</small></h1><button class="b" id="qui">Qui joue ?</button></div>
   <div class="rangee" id="reprise" hidden><button class="b or gros" id="bReprendre">▶ Reprendre</button><span id="reprTxt" style="align-self:center"></span></div>
   <div class="niveaux" id="niveaux"></div>
   <div class="rangee"><button class="b" id="bRefuge">🏠 Le refuge <span id="nbChats"></span></button><button class="b" id="oLang">🗣️ العربية</button><button class="b" id="oSon">🔊 Son</button><button class="b or" id="oDemo">🎬 Comment on joue</button><button class="b" id="oAide">📖 Les règles</button><button class="b" id="oStyle"></button></div>
@@ -167,6 +167,6 @@ dialog h2{ margin:0 0 8px; font-family:"Baloo 2", Nunito, sans-serif; font-size:
 <dialog id="dlg" aria-labelledby="dT"><h2 id="dT"></h2><div id="dC"></div><div class="rangee" id="dB" style="justify-content:center;margin-bottom:0"></div></dialog>
 
 <script src="../famille.js"></script>
-<script type="module" src="gattous/jeu.js?v=2"></script>
+<script type="module" src="gattous/jeu.js?v=3"></script>
 </body>
 </html>

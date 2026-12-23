@@ -23,7 +23,8 @@ function dit(fr, ar){ if(window.FamilleVoix && !FamilleVoix.on()) return; try{ c
 
 /* ---------- le joueur et sa sauvegarde : la partie, les notes, les indices et le refuge ---------- */
 let joueur = null, sv = null;
-const cle = () => 'gattous:' + joueur, neuf = () => ({ t:0, partie:null, refuge:{}, faits:{}, chiffres:false });
+const cle = () => 'gattous:' + joueur, neuf = () => ({ t:0, partie:null, refuge:{}, faits:{} });
+let chiffres = false;
 function propre(d){ const s = Object.assign(neuf(), d); if(!saine(s.partie)) s.partie = null; if(!s.refuge || Array.isArray(s.refuge)) s.refuge = {}; if(!s.faits || Array.isArray(s.faits)) s.faits = {}; return s; }   // PHP rend [] pour un objet vide
 /** ce que le serveur connaît (une autre tablette) : on ne perd jamais un chat ni une grille finie, même si l'enfant a déjà commencé à jouer ici */
 function fusionne(d){ const recent = (d.t || 0) > (sv.t || 0), base = recent && $('menu').classList.contains('on') && !$('dlg').open ? d : sv, autre = base === d ? sv : d; let change = base === d;
@@ -74,7 +75,7 @@ $('oSon').onclick = () => { sonOn = !sonOn; store.set('gattous-son', sonOn); men
 /* ---------- la partie ---------- */
 let sel = -1, modeNotes = false, photos = [], expl = null, attente = false;
 const nomDe = k => (sv.refuge[k] && sv.refuge[k].nom) || chat(k).nom;
-function joue(debut){ const P = sv.partie; if(!P) return menu(); const G = geo(P.n); sel = -1; modeNotes = false; expl = null; attente = false; if(debut) photos = []; ecran('jeu');
+function joue(debut){ const P = sv.partie; if(!P) return menu(); const G = geo(P.n); sel = -1; modeNotes = chiffres = false; expl = null; attente = false; if(debut) photos = []; ecran('jeu');
   $('titreJ').textContent = TXT[P.niv].n; const g = $('grille'); g.style.gridTemplate = `repeat(${P.n}, minmax(0, 1fr)) / repeat(${P.n}, minmax(0, 1fr))`; g.innerHTML = '';
   for(let i = 0; i < G.N; i++){ const b = document.createElement('button'), l = G.L[i], c = G.C[i]; b.dataset.i = i; b.dataset.g = 'case' + (c === P.n - 1 ? ' fin-d' : (c + 1) % G.bw === 0 ? ' bd' : '') + (l === P.n - 1 ? ' fin-b' : (l + 1) % G.bh === 0 ? ' bb' : ''); g.append(b); }
   $('clavier').style.setProperty('--kc', P.n === 6 ? 4 : 5);
@@ -82,7 +83,7 @@ function joue(debut){ const P = sv.partie; if(!P) return menu(); const G = geo(P
   dessine(); bulle('Touche une case, puis choisis un chat.'); dit('Touche une case, puis choisis un chat.', 'اِلْمِسْ خَانَةً ثُمَّ اخْتَرْ قِطًّا'); }
 function bulle(t, html){ const b = $('bulle'); b.classList.toggle('explique', !!html); if(html) b.innerHTML = html; else b.textContent = t; }
 function dessine(){ const P = sv.partie; if(!P) return; const G = geo(P.n), D = doublons(P.vals), vs = sel >= 0 ? P.vals[sel] : 0, T = new Set(expl ? expl.temoins : []);
-  $('jeu').classList.toggle('chiffres', sv.chiffres); $('jeu').classList.toggle('modeNotes', modeNotes); $('jeu').classList.toggle('aide-patte', !!expl);
+  $('jeu').classList.toggle('chiffres', chiffres); $('jeu').classList.toggle('modeNotes', modeNotes); $('jeu').classList.toggle('aide-patte', !!expl);
   for(const b of $('grille').children){ const i = +b.dataset.i, v = P.vals[i], fx = verrou(P, i), dbl = D.has(i);
     b.className = b.dataset.g + (fx ? ' fixe' : '') + (i === sel ? ' sel' : T.has(i) ? ' temoin' : vs && v === vs ? ' meme' : sel >= 0 && G.voisins[sel].includes(i) ? ' voisin' : '') + (dbl ? ' double' : '');
     const h = v ? tete(v) + `<span class="nb">${v}</span>` + (dbl ? '<span class="alerte">!</span>' : '') + (P.reveles.includes(i) ? '<span class="patte">🐾</span>' : '')
@@ -91,7 +92,7 @@ function dessine(){ const P = sv.partie; if(!P) return; const G = geo(P.n), D = 
     b.tabIndex = i === (sel < 0 ? 0 : sel) ? 0 : -1;
     b.setAttribute('aria-label', `ligne ${G.L[i] + 1}, colonne ${G.C[i] + 1}, ${v ? v + ' ' + nomDe(v) : 'vide'}${P.donnees[i] ? ', case de départ' : ''}${dbl ? ', en double' : ''}`); }
   for(const b of $('clavier').children){ const v = +b.dataset.v; if(!v) continue; const r = P.n - P.vals.filter(x => x === v).length; b.querySelector('small').textContent = r > 0 ? '×' + r : '✓'; b.classList.toggle('plein', r <= 0); b.setAttribute('aria-label', `${v} ${nomDe(v)}, encore ${Math.max(0, r)}`); }
-  $('tAnnule').disabled = !photos.length; $('tNotes').setAttribute('aria-pressed', modeNotes); $('tChiffres').setAttribute('aria-pressed', sv.chiffres);
+  $('tAnnule').disabled = !photos.length; $('tNotes').setAttribute('aria-pressed', modeNotes); $('tChiffres').setAttribute('aria-pressed', chiffres); $('tChiffres').innerHTML = chiffres ? '<i>🐱</i>Voir les chats' : '<i>🔢</i>Chiffres';
   $('tPatte').innerHTML = `<i>${'🐾'.repeat(P.indices) || '–'}</i>Coup de patte`; $('tPatte').disabled = P.indices < 1; }
 /** un petit coup de pouce pour les petits : après 25 s sans rien faire, une case facile clignote (sans dire quel chat) */
 let veilleT = 0; function veille(){ clearTimeout(veilleT); document.querySelectorAll('.pousse').forEach(b => b.classList.remove('pousse')); veilleT = setTimeout(() => { const P = sv && sv.partie; if(!P || P.n > 6 || !$('jeu').classList.contains('on') || $('dlg').open || expl) return; const h = indice(P); if(!h) return; $('grille').children[h.i].classList.add('pousse'); bulle('👀 Regarde bien la case qui brille : un seul chat manque.'); dit('Regarde bien la case qui brille. Quel chat manque ?', 'اُنْظُرْ إِلَى الخَانَةِ المُضِيئَة. أَيُّ قِطٍّ غَائِب؟'); }, 25000); }
@@ -112,7 +113,8 @@ $('clavier').onclick = e => { const b = e.target.closest('.touche'); if(b){ audi
 function annule(){ if(!photos.length) return; remet(sv.partie, photos.pop()); expl = null; sauve(); son(420, 300, .1, 'triangle', .07); bulle(''); dessine(); }
 $('tAnnule').onclick = annule;
 const basculeNotes = () => { modeNotes = !modeNotes; bulle(modeNotes ? '✏️ Notes : les chats s\'écrivent en petit.' : 'Les chats se posent en grand.'); dessine(); }; $('tNotes').onclick = basculeNotes;
-$('tChiffres').onclick = () => { sv.chiffres = !sv.chiffres; sauve(); dessine(); };
+/* les chiffres à la place des chats : seulement pour la partie en cours (23/12 : gardé pour toujours, un appui par erreur faisait disparaître les photos) */
+$('tChiffres').onclick = () => { chiffres = !chiffres; bulle(chiffres ? '🔢 Les chats sont cachés. Touche « Voir les chats » pour les retrouver.' : ''); dessine(); };
 
 /* ---------- le coup de patte ---------- */
 async function patte(){ const P = sv.partie; if(!P || P.indices < 1) return; audio(); const h = indice(P, sel);
