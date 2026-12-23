@@ -83,15 +83,15 @@ const COUL = ['bleu', 'jaune', 'vert', 'blanc', 'violet', 'orange'];
 
 // ---------- une course ----------
 export function course(c, o = {}){
-  const niv = Math.max(0, CIRCUITS.indexOf(c)) / (NB - 1), P = o.profil || profil(o.nom, c.rallye ? .35 : niv, o.aidee), R = construit(c, P), vm = VMAX * (c.vit || 1);
+  const niv = Math.max(0, CIRCUITS.indexOf(c)) / (NB - 1), P = o.profil || profil(o.nom, c.rallye ? .35 : niv, o.aidee), R = construit(c, P), vm = VMAX * (c.vit || 1), A = Object.assign({ v:1, acc:1, vire:1, herbe:1, glisse:1 }, o.voiture);   // o.voiture : les qualités de la voiture choisie (Karhba 2 ; 1 = la voiture d'origine)
   if(c.rallye){ const D = R.depart * SEG, L = o.autres || Array.from({ length:5 }, (_, i) => ({ n:NOMS[i], coul:COUL[i], machine:true })), pl = o.place === undefined ? L.length : o.place, case1 = q => ({ d:D - (2 + (q >> 1) * 5) * SEG, x:q % 2 ? .45 : -.45 });
     const autres = L.map((a, i) => { const q = o.autres ? a.place : i, g = case1(q); return Object.assign({ id:i, v:0, fini:null, ondule:i * 1.7, voie:g.x, vmax:VMAX * P.rivaux * (.89 + .028 * i), dep:g.d }, g, a); }), m = case1(pl);
-    return { c, R, P, niv:.35, vm:VMAX, rivaux:autres, moi:{ d:m.d, dep:m.d, x:m.x, v:0, turbo:2, turboT:0, glisse:0, gx:0, bord:0, choc:0, fini:null, fx:{} }, t:-3.2, tours:1, duree:c.duree, net:!!o.autres, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto }; }
+    return { c, R, P, A, niv:.35, vm:VMAX * A.v, rivaux:autres, moi:{ d:m.d, dep:m.d, x:m.x, v:0, turbo:2, turboT:0, glisse:0, gx:0, bord:0, choc:0, fini:null, fx:{} }, t:-3.2, tours:1, duree:c.duree, net:!!o.autres, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto }; }
   const rivaux = Array.from({ length:5 }, (_, i) => ({ id:i, n:NOMS[i], coul:COUL[i], d:-(i + 1) * 3 * SEG + 0, x:[-.5, .5, -.5, .5, 0][i], v:0,
     vmax:vm * P.rivaux * (.79 + .025 * i + niv * .17), voie:[-.5, .5, -.5, .5, 0][i], fini:null, ondule:i * 1.7 }));
   // je pars 6e : derrière les cinq autres
   const moi = { d:-6 * 3 * SEG, x:0, v:0, turbo:2, turboT:0, glisse:0, gx:0, bord:0, choc:0, fini:null };
-  return { c, R, P, niv, vm, rivaux, moi, t:-3.2, tours:c.tours, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto };
+  return { c, R, P, A, niv, vm:vm * A.v, rivaux, moi, t:-3.2, tours:c.tours, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto };
 }
 const seg = (R, d) => R.S[((Math.floor(d / SEG) % R.S.length) + R.S.length) % R.S.length];
 export const tourDe = (C, d) => Math.max(1, Math.min(C.tours, Math.floor(d / C.R.L) + 1));
@@ -110,7 +110,7 @@ export function conseil(C){ const M = C.moi; if(!C.P.fleche || C.t < 0 || M.fini
 
 // un pas de la course ; k : { gauche, droite, accel, frein, turbo } (booléens)
 export function pas(C, dt, k = {}){
-  const M = C.moi, R = C.R, P = C.P, E = C.evts; E.length = 0;
+  const M = C.moi, R = C.R, P = C.P, A = C.A, E = C.evts; E.length = 0;
   if(C.fin) return C;
   C.t += dt;
   if(C.t < 0){ M.turboT = 0; return C; }           // le décompte : 3, 2, 1, partez !
@@ -118,7 +118,7 @@ export function pas(C, dt, k = {}){
   const X = M.fx || {}; for(const q of ['fusee', 'geant', 'escargot', 'envers', 'boost']) if(X[q] > 0) X[q] = Math.max(0, X[q] - dt);
   if(M.air > 0) M.air = Math.max(0, M.air - dt);
   if(C.duree && !M.fini && C.t >= C.duree){ M.fini = C.t; M.rang = rang(C); E.push('temps'); }
-  const Q = C.ciel = meteo(C), adh = 1 - (1 - Q.adh) * P.glisse;   // les petits glissent moins
+  const Q = C.ciel = meteo(C), adh = 1 - (1 - Q.adh) * P.glisse * A.glisse;   // les petits glissent moins
   if(Q.pluie > .4 && !M.vuPluie){ M.vuPluie = 1; E.push('pluie'); } if(Q.pluie < .1) M.vuPluie = 0; if(Q.nuit > .5 && !M.vuNuit && C.c.heure !== 'nuit' && C.c.coucher !== -1){ M.vuNuit = 1; E.push('nuit'); } if(Q.nuit < .1) M.vuNuit = 0;
   const derriere = C.net ? Math.max(0, ...C.rivaux.map(r => r.d - M.d)) / SEG : 0;   // en ligne : ceux qui sont loin derrière ont un petit coup de pouce
   const s = seg(R, M.d), vit = M.v / VMAX, VM = C.vm * (X.fusee > 0 ? 1.5 : X.escargot > 0 ? .5 : X.boost > 0 ? 1.22 : 1) * (1 + Math.min(.1, derriere / 2500));
@@ -129,20 +129,20 @@ export function pas(C, dt, k = {}){
   let acc = 0;
   if(M.fini) acc = -VMAX * .4;
   else if(k.frein) acc = -VMAX * 1.2 * adh;
-  else if(C.auto || k.accel) acc = VMAX * (M.turboT > 0 || X.fusee > 0 || X.boost > 0 ? .9 : .3 * (1.08 - M.v / VM * .8));   // monte progressivement : vite au début, plus doucement près du maximum
+  else if(C.auto || k.accel) acc = VMAX * A.acc * (M.turboT > 0 || X.fusee > 0 || X.boost > 0 ? .9 : .3 * (1.08 - M.v / VM * .8));   // monte progressivement : vite au début, plus doucement près du maximum
   else acc = -VMAX * .25;
   M.v = Math.max(0, M.v > vmax ? Math.max(vmax, M.v - VMAX * .3 * dt) : Math.min(vmax, M.v + acc * dt));
   // tourner, et la force qui pousse vers l'extérieur dans les virages
   const tourne = ((k.gauche ? -1 : 0) + (k.droite ? 1 : 0)) * (X.envers > 0 ? -1 : 1);
   if(M.glisse > 0){ M.glisse -= dt; M.x += M.gx * dt * 1.6; }
-  else { const veut = tourne * 3 * (P.tourne || 1) * Math.min(1, .3 + vit), k2 = adh > .97 ? 60 : 2.2 + (adh - .5) * 16;   // route glissante : la voiture met du temps à répondre, et continue sur sa lancée
+  else { const veut = tourne * 3 * A.vire * (P.tourne || 1) * Math.min(1, .3 + vit), k2 = adh > .97 ? 60 : 2.2 + (adh - .5) * 16;   // route glissante : la voiture met du temps à répondre, et continue sur sa lancée
     M.vx = (M.vx || 0) + (veut - (M.vx || 0)) * Math.min(1, dt * k2); M.x += M.vx * dt; M.derape = adh > .97 ? 0 : M.vx - veut; }
   M.x -= s.curve * vit * vit * dt * .3 * (1 + C.niv * .9) * P.pousse * (1 + (1 - adh) * .8) * (M.air > 0 ? 0 : 1);
   if(P.aide && !tourne && M.glisse <= 0) M.x -= M.x * dt * P.aide;        // les petits : la voiture revient doucement vers le milieu
   M.x = Math.max(-1.45, Math.min(1.45, M.x));   // le bas-côté : au-delà, les palmiers et les maisons
   // le bord et l'herbe ralentissent
   const hors = Math.abs(M.x) > 1 && !(M.air > 0) && !(X.fusee > 0);
-  if(hors){ const lim = VMAX * P.herbe; if(M.v > lim){ M.v = Math.max(lim, M.v - VMAX * 1.6 * dt); } if(!M.bord){ M.bord = 1; E.push('herbe'); } } else M.bord = 0;
+  if(hors){ const lim = VMAX * P.herbe * A.herbe; if(M.v > lim){ M.v = Math.max(lim, M.v - VMAX * 1.6 * dt); } if(!M.bord){ M.bord = 1; E.push('herbe'); } } else M.bord = 0;
   // les obstacles
   const d0 = M.d; M.d += M.v * dt;
   for(let dd = Math.floor(d0 / SEG); dd <= Math.floor(M.d / SEG); dd++){ const sg = R.S[((dd % R.S.length) + R.S.length) % R.S.length];

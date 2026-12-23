@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#0b1220">
+<title>Karhba 2 · كرهبة · la course en 3D</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8F%8E%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Nunito:wght@800&family=Saira:ital,wght@0,600;0,700;0,800;1,800&display=swap">
+<style>
+/* Karhba 2 (23/12) : la version moderne de Karhba, demandée par le papa : « plus réaliste et moderne, avec choix des voitures et modèles, mais dans le même esprit ».
+   Mêmes 25 mondes et mêmes règles que Karhba (karhba/regles.js), dessin en 3D (Three.js), 8 voitures 3D et 10 peintures.
+   Code : karhba2/rendu.js (la 3D), voitures.js (le garage), sons.js, jeu.js (menus, commandes, voix). Mode d'emploi : docs/karhba2/README.md. */
+:root{ --nuit:#0b1220; --encre:#0b1220; --rose:#e0243c; --cyan:#35c6ff; --or:#ffc62e; --verre:rgba(14,22,38,.72); --trait:rgba(255,255,255,.14); }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:#0b1220; font-family:Saira, system-ui, sans-serif; font-weight:600; color:#fff; touch-action:none; user-select:none; -webkit-user-select:none; }
+[hidden]{ display:none !important; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; } button:focus-visible, a:focus-visible{ outline:3px solid var(--cyan); outline-offset:2px; }
+#cv{ display:block; width:100%; height:100%; }
+.px{ font-weight:800; font-style:italic; letter-spacing:.02em; }
+.ecran{ position:fixed; inset:0; display:none; overflow:auto; touch-action:pan-y; z-index:3; }
+.ecran.on{ display:block; }
+#menu, #fin, #salon{ background:#0b1220 url(karhba2/img/menu.webp) center/cover fixed; }
+#menu::before, #fin::before, #salon::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(8,13,26,.12), rgba(8,13,26,.55) 32%, rgba(8,13,26,.93)); pointer-events:none; }
+.boite{ position:relative; max-width:1120px; margin:0 auto; padding:calc(14px + env(safe-area-inset-top)) 18px 30px; }
+.haut{ display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+.titre{ flex:1 1 300px; }
+.titre h1{ margin:0; font-weight:800; font-style:italic; font-size:clamp(38px, 7vw, 74px); line-height:.95; letter-spacing:-.01em; text-shadow:0 4px 26px rgba(0,0,0,.6); }
+.titre h1 span{ font-family:Lalezar, sans-serif; font-style:normal; font-weight:400; font-size:.86em; color:var(--or); margin-left:14px; }
+.titre p{ margin:8px 0 0; font-size:17px; text-shadow:0 1px 8px #000; max-width:44ch; }
+.pill{ min-height:52px; padding:10px 18px; border-radius:12px; background:var(--verre); border:1px solid var(--trait); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); font-weight:700; }
+.pill.go{ background:var(--rose); border-color:transparent; } .pill.or{ background:var(--or); color:var(--encre); border-color:transparent; }
+.qui{ display:flex; align-items:center; gap:10px; } .qui img{ width:46px; height:46px; border-radius:50%; object-fit:cover; border:2px solid var(--or); }
+#maV{ display:flex; align-items:center; gap:14px; width:100%; margin-top:16px; padding:8px 18px 8px 10px; border-radius:18px; background:linear-gradient(100deg, rgba(224,36,60,.9), rgba(16,30,62,.82) 62%); border:1px solid var(--trait); text-align:left; min-height:104px; }
+#maV img{ width:clamp(130px, 22vw, 210px); aspect-ratio:16/9; object-fit:contain; flex:none; filter:drop-shadow(0 10px 12px rgba(0,0,0,.5)); } #maV b{ font-size:clamp(22px, 3.4vw, 32px); font-style:italic; font-weight:800; line-height:1.1; } #maV i[lang], .gHaut i[lang]{ font-family:Lalezar, sans-serif; font-style:normal; font-weight:400; color:var(--or); margin-left:6px; } #maV small{ display:block; font-size:15px; font-weight:600; } #maV span{ flex:1; min-width:0; } #maV em{ font-style:normal; font-weight:700; background:#fff; color:var(--encre); border-radius:10px; padding:14px 16px; white-space:nowrap; }
+.circuits{ display:grid; grid-template-columns:repeat(auto-fill, minmax(168px, 1fr)); gap:12px; margin:16px 0 136px; }
+.circ{ position:relative; text-align:left; border-radius:14px; overflow:hidden; background:#131d33; display:flex; flex-direction:column; border:0; outline:3px solid transparent; outline-offset:0; padding:0; }
+.circ.on{ outline-color:var(--or); } .circ img{ width:100%; height:78px; object-fit:cover; display:block; }
+.circ .num{ position:absolute; left:8px; top:8px; min-width:30px; height:30px; border-radius:8px; background:rgba(8,13,26,.78); color:#fff; display:grid; place-items:center; font-weight:800; font-style:italic; font-size:16px; }
+.circ .cd{ padding:8px 11px 10px; display:flex; flex-direction:column; gap:2px; min-height:74px; flex:1; } .circ b{ font-size:15.5px; line-height:1.2; font-weight:700; } .circ .et{ color:var(--or); font-size:17px; letter-spacing:2px; margin-top:auto; }
+.circ.lock{ filter:grayscale(.9) brightness(.55); }
+#choisi{ position:fixed; left:0; right:0; bottom:0; z-index:2; background:rgba(9,15,28,.94); border-top:1px solid var(--trait); padding:10px 18px calc(10px + env(safe-area-inset-bottom)); display:flex; gap:16px; align-items:center; justify-content:center; }
+#choisi canvas{ width:104px; height:76px; flex:none; } #choisi div{ max-width:560px; line-height:1.3; } #choisi b{ font-size:19px; font-weight:800; } #choisi small{ display:block; color:#cdd6ea; font-size:14.5px; font-weight:600; }
+.gros{ display:block; margin:18px auto 0; font-size:24px; padding:16px 42px; } #choisi .gros{ margin:0; flex:none; padding:16px 30px; }
+@media (max-width:560px){ #choisi{ gap:10px; padding-left:12px; padding-right:12px; } #choisi canvas{ width:66px; height:50px; } #choisi b{ font-size:15px; } #choisi small{ font-size:12.5px; } #choisi .gros{ padding:14px 16px; font-size:18px; } #maV{ gap:8px; padding-right:10px; } #maV img{ width:104px; } #maV em{ padding:12px 10px; font-size:14px; } }
+.opts{ display:flex; gap:10px; flex-wrap:wrap; margin-top:14px; }
+.opt{ min-height:50px; padding:10px 14px; border-radius:12px; background:var(--verre); font-weight:600; border:1px solid var(--trait); }
+.opt.on{ border-color:var(--cyan); box-shadow:inset 0 0 0 1px var(--cyan); }
+.aide{ margin:14px 0 0; background:var(--verre); border-radius:14px; padding:12px 16px; line-height:1.5; }
+#ralGo{ position:relative; display:block; width:100%; margin-top:14px; border-radius:18px; overflow:hidden; padding:0; text-align:left; background:#131d33; } #ralGo img{ display:block; width:100%; height:clamp(150px, 19vw, 200px); object-fit:cover; }
+#ralGo span{ position:absolute; inset:auto 0 0 0; padding:34px 18px 14px; background:linear-gradient(180deg, transparent, rgba(9,15,28,.92) 55%); } #ralGo b{ font-size:clamp(20px, 3vw, 28px); font-weight:800; font-style:italic; } #ralGo small{ display:block; font-size:clamp(13px, 1.6vw, 16px); line-height:1.35; font-weight:600; }
+#salon{ --rouge:#c8102e; --bleu:#1557d6; --jaune:#ffc21a; --vert:#2f8f3e; --blanc:#f3f3ee; --violet:#8a3fd0; } #salon h2{ font-size:20px; margin:18px 0 8px; } #salon input{ min-height:52px; width:150px; border-radius:12px; border:2px solid var(--cyan); background:#fff; color:var(--encre); font:800 26px Saira, sans-serif; text-transform:uppercase; letter-spacing:4px; text-align:center; user-select:text; -webkit-user-select:text; }
+.code b{ font-size:clamp(34px, 7vw, 54px); font-weight:800; color:var(--or); letter-spacing:6px; margin-left:8px; } .code{ font-size:18px; margin:14px 0 0; }
+.gens{ display:flex; flex-wrap:wrap; gap:10px; } .g{ display:flex; align-items:center; gap:10px; min-height:60px; padding:6px 16px 6px 8px; border-radius:14px; background:var(--verre); border:3px solid transparent; font-size:18px; text-align:left; } .g img, #invit img{ width:46px; height:46px; border-radius:50%; object-fit:cover; } .g small{ display:block; font-size:13px; color:#cdd6ea; }
+#salonErr{ background:var(--rose); border-radius:12px; padding:10px 14px; } #salon .pill:disabled{ opacity:.45; }
+#invit{ position:fixed; left:50%; top:calc(12px + env(safe-area-inset-top)); transform:translateX(-50%); z-index:9; display:flex; align-items:center; gap:10px; background:#131d33; border:2px solid var(--or); border-radius:16px; padding:10px 14px; box-shadow:0 12px 40px rgba(0,0,0,.6); width:max-content; max-width:calc(100vw - 20px); }
+/* le garage */
+#garage.on{ display:flex; } #garage{ flex-direction:column; overflow:hidden; background:#1a1613 url(karhba2/img/garage.webp) center 100%/cover; touch-action:none; }
+.gHaut{ position:relative; z-index:2; display:flex; align-items:flex-start; gap:14px; padding:calc(14px + env(safe-area-inset-top)) 18px 0; } .gHaut h1{ margin:0; font-weight:800; font-style:italic; font-size:clamp(36px, 6vw, 64px); line-height:.95; text-shadow:0 3px 18px rgba(0,0,0,.7); } .gHaut p{ margin:4px 0 0; font-size:19px; text-shadow:0 1px 8px #000; } .gHaut > div{ flex:1; }
+#plateau{ position:relative; flex:1; min-height:0; touch-action:none; cursor:grab; margin-top:-46px; } #plateau #cv{ position:absolute; inset:0; }
+.fl{ position:absolute; top:52%; z-index:2; width:64px; height:88px; border-radius:16px; background:var(--verre); border:1px solid var(--trait); font-size:30px; padding:0; } #gG{ left:14px; } #gD{ right:14px; }
+#gCharge{ position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:var(--verre); border-radius:12px; padding:12px 18px; }
+.gBas{ position:relative; z-index:2; display:grid; grid-template-columns:auto 1fr auto; gap:10px 22px; align-items:center; padding:12px 18px calc(12px + env(safe-area-inset-bottom)); background:rgba(9,15,28,.88); }
+#gJauges{ display:grid; gap:5px; } #gJauges div{ display:flex; align-items:center; gap:10px; justify-content:space-between; font-size:15px; } #gJauges b{ display:flex; gap:4px; } #gJauges i, #gJauges u{ width:22px; height:9px; border-radius:2px; background:var(--or); transform:skewX(-18deg); } #gJauges u{ background:rgba(255,255,255,.2); }
+#gCoul{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; } #gCoul p{ margin:0; } #gCoul button{ width:50px; height:50px; border-radius:50%; background:radial-gradient(circle at 34% 28%, rgba(255,255,255,.75), transparent 34%), var(--p); border:3px solid rgba(255,255,255,.35); } #gCoul button.on{ border-color:#fff; box-shadow:0 0 0 3px var(--or); }
+.gActes{ display:flex; gap:10px; } #gOk{ font-size:19px; padding:14px 22px; } #gOk:disabled{ background:#39425a; } #gKlax{ font-size:24px; min-width:58px; }
+#gListe{ grid-column:1 / -1; display:flex; gap:8px; overflow-x:auto; touch-action:pan-x; padding:2px; } #gListe button{ position:relative; flex:1 0 104px; height:66px; border-radius:12px; background:rgba(255,255,255,.08); padding:0 4px; border:2px solid transparent; } #gListe button.on{ border-color:var(--or); } #gListe img{ width:100%; height:100%; object-fit:contain; } #gListe .lock img{ filter:brightness(.25); } #gListe small{ position:absolute; inset:auto 0 3px 0; font-size:13px; font-weight:700; color:var(--or); }
+@media (max-width:560px){ .gBas .gActes{ grid-column:1 / -1; order:3; } #gOk{ flex:1; } #gJauges{ grid-column:1 / -1; } #gCoul button{ width:48px; height:48px; } }
+@media (max-width:900px){ .gBas{ grid-template-columns:minmax(0, 1fr) auto; } #gCoul{ grid-column:1 / -1; grid-row:2; } }
+@media (max-height:560px) and (orientation:landscape){ #garage{ flex-direction:row; } .gHaut{ position:absolute; left:0; top:0; } #plateau{ margin:0; } .gBas{ width:47%; grid-template-columns:1fr; align-content:start; overflow-y:auto; touch-action:pan-y; gap:10px; padding-top:12px; } #gCoul{ justify-content:flex-start; } #gListe button{ flex:0 0 96px; height:56px; } .gActes{ order:-1; } #gOk{ flex:1; font-size:16px; padding:12px; } .fl{ width:52px; height:64px; top:58%; } }
+/* pendant la course : la scène en 16/9 et, à côté (ou dessous, en hauteur), le tableau de bord. Les tailles sont calculées dans taille() */
+#course{ position:fixed; inset:0; background:radial-gradient(120% 90% at 30% 0, #1b2a49, #0b1220 70%); }
+#scene{ position:absolute; overflow:hidden; border-radius:14px; background:#0b1220; } #noms, #msg, #flg{ pointer-events:none; } #noms{ position:absolute; inset:0; overflow:hidden; } #noms div{ position:absolute; left:0; top:0; display:flex; flex-direction:column; align-items:center; } #noms img{ width:46px; height:46px; border-radius:50%; object-fit:cover; border:3px solid var(--p); } #noms b{ font-size:17px; font-weight:800; text-shadow:0 0 4px #000, 0 1px 3px #000; white-space:nowrap; } #noms i{ position:absolute; right:-26px; top:4px; font-style:normal; font-size:26px; }
+#moiIc{ position:absolute; left:50%; top:44%; transform:translateX(-50%); font-size:52px; } #scene::after{ content:''; position:absolute; inset:0; pointer-events:none; background:radial-gradient(110% 100% at 50% 45%, transparent 62%, rgba(4,8,18,.42)); }
+#charge{ position:absolute; inset:0; display:grid; place-content:center; justify-items:center; gap:14px; background:#0b1220; z-index:2; font-size:clamp(20px, 3vw, 32px); font-weight:800; font-style:italic; text-align:center; } #charge i{ width:190px; height:6px; border-radius:3px; background:linear-gradient(90deg, var(--rose), var(--or), var(--rose)) 0/200%; animation:roule 1s linear infinite; } @keyframes roule{ to{ background-position:-200%; } }
+#tableau{ position:absolute; display:flex; flex-direction:column; gap:8px; } #tableau.large{ flex-direction:row; }
+.haut2{ display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; flex:none; } #tableau.large .haut2{ width:32%; align-content:start; grid-template-columns:repeat(2, 1fr); }
+.tag{ background:rgba(255,255,255,.07); border-radius:10px; padding:6px 2px 5px; font-weight:800; font-style:italic; font-size:clamp(17px, 1.8vw, 25px); line-height:1; text-align:center; min-width:0; white-space:nowrap; font-variant-numeric:tabular-nums; } .tag small{ display:block; font-size:11px; font-style:normal; color:#a9b6d2; font-weight:600; margin-top:3px; }
+#hRang{ background:var(--or); color:var(--encre); } #hRang small{ color:#5a4300; }
+.boiteC{ position:relative; background:rgba(255,255,255,.06); border-radius:12px; min-height:0; min-width:0; overflow:hidden; } .boiteC canvas{ position:absolute; inset:0; width:100%; height:100%; }
+#bCarte{ flex:0 1 38%; } #bDevant{ flex:1 1 50%; } #tableau.large #bCarte{ flex:1 1 40%; } #tableau.large #bDevant{ flex:1 1 28%; }
+#msg{ position:absolute; left:50%; top:25%; transform:translate(-50%, -50%); font-size:clamp(28px, 6vw, 72px); font-weight:800; font-style:italic; color:#fff; text-shadow:0 3px 0 var(--rose), 0 6px 26px rgba(0,0,0,.7); white-space:nowrap; opacity:0; transition:opacity .18s; z-index:3; } #msg.on{ opacity:1; }
+.ctl{ position:absolute; display:flex; gap:12px; z-index:4; }
+.cb{ width:var(--cb, 90px); height:var(--cb, 90px); border-radius:24px; background:rgba(255,255,255,.16); border:1.5px solid rgba(255,255,255,.4); font-size:calc(var(--cb, 90px) * .4); touch-action:none; line-height:1; padding:0; backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px); }
+.cb.dn{ background:rgba(255,198,46,.75); color:var(--encre); } .cb.ici{ background:var(--or); color:var(--encre); border-color:#fff; animation:ici .5s infinite alternate; } @keyframes ici{ to{ transform:scale(1.14); } }
+#fl{ position:absolute; top:50%; opacity:0; font-size:clamp(58px, 12vw, 140px); line-height:1; color:var(--or); text-shadow:0 0 18px rgba(0,0,0,.8); pointer-events:none; transition:opacity .12s; z-index:2; } #fl.on{ opacity:.96; } #fl.d{ right:8%; } #fl.g{ left:8%; transform:scaleX(-1); }
+.cb.turbo{ background:rgba(53,140,255,.5); } .cb.turbo.vide{ opacity:.35; } .cb small{ display:block; font-size:13px; font-weight:700; margin-top:3px; }
+.mini{ min-height:48px; border-radius:10px; background:rgba(255,255,255,.1); font-size:20px; padding:0; }
+#pause{ position:fixed; inset:0; z-index:6; background:rgba(8,13,26,.78); display:none; align-items:center; justify-content:center; flex-direction:column; gap:16px; } #pause.on{ display:flex; } #pause h2{ font-size:54px; font-weight:800; font-style:italic; margin:0; }
+/* l'arrivée */
+.podium{ background:var(--verre); border-radius:16px; padding:10px 16px; margin-top:14px; backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px); }
+.ligne{ display:flex; align-items:center; gap:12px; padding:8px 6px; border-bottom:1px solid var(--trait); font-size:18px; } .ligne:last-of-type{ border-bottom:0; } .ligne.moi{ background:rgba(224,36,60,.4); border-radius:10px; }
+.ligne .r{ font-weight:800; font-style:italic; font-size:24px; width:34px; } .ligne .car{ width:26px; height:14px; border-radius:4px; } .ligne img{ width:34px; height:34px; border-radius:50%; object-fit:cover; } .ligne span:last-child{ margin-left:auto; color:#cdd6ea; font-variant-numeric:tabular-nums; }
+.neuve{ display:flex; align-items:center; gap:14px; margin:12px 0 0; font-size:19px; font-weight:800; } .neuve img{ width:130px; aspect-ratio:16/9; object-fit:contain; }
+.grandes{ text-align:center; font-size:54px; letter-spacing:6px; margin:6px 0; color:var(--or); }
+#sans3d{ position:fixed; left:50%; bottom:20px; transform:translateX(-50%); z-index:9; background:var(--rose); padding:12px 16px; border-radius:12px; } #sans3d a{ color:#fff; }
+@media (prefers-reduced-motion:reduce){ #msg{ transition:none; } .cb.ici, #charge i{ animation:none; } }
+</style>
+</head>
+<body>
+<section class="ecran on" id="menu">
+  <div class="boite">
+    <div class="haut">
+      <a class="pill" href="./" aria-label="Retour aux jeux" style="text-decoration:none;color:#fff;display:flex;align-items:center">←</a>
+      <div class="titre"><h1>KARHBA 2<span>كرهبة</span></h1><p>Choisis ta voiture et fais le tour de Tunisie en 25 mondes.</p></div>
+      <button class="pill qui" id="qui">Qui joue ?</button>
+    </div>
+    <button id="maV" aria-label="Le garage : choisir ma voiture"></button>
+    <div class="opts">
+      <button class="opt on" id="oAuto">⚡ La voiture accélère toute seule</button>
+      <button class="opt" id="oAidee" hidden>🧸 Je conduis tout seul</button>
+      <button class="opt on" id="oLang">🗣️ العربية</button>
+      <button class="opt" id="oSon">🔊 Son</button>
+      <button class="opt" id="oMus">🎵 Musique</button>
+      <button class="opt" id="oAide">❓ Comment jouer</button>
+    </div>
+    <p class="aide" id="aide" hidden>◀ ▶ pour tourner · 🔥 le turbo (2 par course) · 🛑 freiner. Au clavier : les flèches, Espace pour le turbo, P pause, M le son, Entrée pour partir.<br>À côté de la route : <b>la carte</b> montre toute la piste et les autres voitures ; en dessous, <b>la route qui arrive</b> montre les pièges et le prochain virage (vert : doux, orange : moyen, rouge : serré).<br>Au garage 🔧, chaque voiture a ses qualités : le 4×4 roule bien dans le sable, l'électrique démarre très vite… et les étoiles ouvrent de nouvelles voitures.<br>Reste sur la route : sur le bord et dans l'herbe, la voiture ralentit et les autres te doublent.</p>
+    <button id="ralGo"><img src="karhba2/img/rallye.webp" alt=""><span><b>🎪 Le Grand Rallye rigolo</b><small>Une route très longue, des cadeaux, des tremplins et des moutons ! 3 ou 5 minutes : celui qui va le plus loin gagne. En ligne avec la famille, ou seul.</small><small id="ralRec"></small></span></button>
+    <div class="circuits" id="circuits"></div>
+  </div>
+  <div id="choisi"><canvas id="mini" width="208" height="152" aria-hidden="true"></canvas><div id="infos"></div><button class="pill go gros px" id="go">Partir !</button></div>
+</section>
+
+<section class="ecran" id="salon">
+  <div class="boite">
+    <div class="haut"><button class="pill" id="salonRetour" aria-label="Retour">←</button><div class="titre"><h1 style="font-size:clamp(30px,5vw,48px)">Grand Rallye</h1><p>Celui qui va le plus loin gagne !</p></div></div>
+    <p id="salonErr" role="alert" hidden></p>
+    <div id="salonCorps"></div>
+    <p class="aide">🎁 Les cadeaux donnent une surprise : 🚀 fusée, 🦣 voiture géante, 🫧 bulle qui protège, 🛢️ huile derrière toi, 🐌 escargot pour celui de devant, 🙃 le premier conduit à l'envers, 🐸 tout le monde saute.<br>⏫ Les tremplins font voler par-dessus les pièges, ⚡ les flèches bleues donnent de la vitesse.</p>
+  </div>
+</section>
+<div id="invit" hidden></div>
+
+<section class="ecran" id="garage">
+  <div class="gHaut"><button class="pill" id="gRetour" aria-label="Retour">←</button><div><h1 id="gNom"></h1><p id="gTexte"></p></div></div>
+  <div id="plateau"><button class="fl" id="gG" aria-label="Voiture d'avant">◀</button><button class="fl" id="gD" aria-label="Voiture suivante">▶</button><div id="gCharge">La voiture arrive…</div></div>
+  <div class="gBas"><div id="gJauges"></div><div id="gCoul"></div><div class="gActes"><button class="pill" id="gKlax" aria-label="Klaxonner">📯</button><button class="pill go" id="gOk"></button></div><div id="gListe"></div></div>
+</section>
+
+<div id="course" hidden>
+  <div id="scene"><div id="noms"></div><div id="moiIc"></div><div id="msg"></div><div id="charge" hidden><span></span><i></i></div><div id="fl" aria-hidden="true">➜</div></div>
+  <aside id="tableau">
+    <div class="haut2"><button class="mini" id="bPause" aria-label="Pause">⏸</button><div class="tag" id="hRang"></div><button class="mini" id="bSon" aria-label="Son">🔊</button>
+      <div class="tag" id="hTour"></div><div class="tag" id="hTemps"></div><div class="tag" id="vit"></div></div>
+    <div class="boiteC" id="bCarte"><canvas id="carte" aria-label="La carte de la piste"></canvas></div>
+    <div class="boiteC" id="bDevant"><canvas id="devant" aria-label="La route qui arrive"></canvas></div>
+  </aside>
+  <div class="ctl" id="ctlG"><button class="cb" id="bG" aria-label="Tourner à gauche">◀</button><button class="cb" id="bD" aria-label="Tourner à droite">▶</button></div>
+  <div class="ctl" id="ctlD"><button class="cb" id="bF" aria-label="Freiner">🛑<small>frein</small></button><button class="cb" id="bA" aria-label="Accélérer" hidden>⬆<small>gaz</small></button><button class="cb turbo" id="bT" aria-label="Turbo">🔥<small id="nT">turbo</small></button></div>
+</div>
+<div id="pause"><h2 id="pTitre">PAUSE</h2><button class="pill go" id="pRep">▶ Reprendre</button><button class="pill" id="pQuit">🏠 Le menu</button></div>
+
+<section class="ecran" id="fin">
+  <div class="boite">
+    <div class="titre" style="text-align:center"><h1 id="fTitre">ARRIVÉE !</h1><p id="fSous" style="max-width:none"></p></div>
+    <div class="grandes" id="fEt"></div>
+    <div class="podium" id="fPodium"></div>
+    <div class="opts" style="justify-content:center"><button class="pill or" id="fSuite">▶ Monde suivant</button><button class="pill go" id="fRe">🔁 Rejouer</button><button class="pill" id="fAutre">🗺️ Les mondes</button></div>
+  </div>
+</section>
+
+<p id="sans3d" hidden>Cette tablette n'affiche pas la 3D. <a href="karhba.html">Joue à la première Karhba !</a></p>
+<script src="../famille.js"></script>
+<script type="module" src="karhba2/jeu.js?v=1"></script>
+</body>
+</html>

@@ -299,6 +299,11 @@ Demandé par le papa : colorier les paysages des mondes du Jasmin, créer les co
 - **Tests** : `node docs/gattous/test-regles.mjs` (40 grilles par niveau, solution unique, doublons, victoire, notes, coup de patte, reprise) + Playwright (neuf victoires au doigt, fermeture et reprise, 360 px, tablette, ordinateur, hors ligne, deux tablettes). `window.__gattous`.
 - **Ce qui manque** : pas de partie à deux, pas de chronomètre (voulu : on prend son temps).
 
+## 🏁 Karhba 2 كرهبة : la course en 3D (23/12)
+- `jeux/karhba-2.html` + `jeux/karhba2/`. Mêmes règles, mêmes 25 mondes et même Grand Rallye que Karhba (fichiers de `jeux/karhba/` partagés), dessin en Three.js, 8 voitures 3D à choisir au garage (4 dès le début, 4 avec les étoiles), 10 peintures, décors en photo.
+- Tout est expliqué dans **`docs/karhba2/README.md`** (fichiers, voitures, fabriquer une voiture avec TRELLIS.2, sons, réglages). Tests : `node docs/karhba2/test-voitures.mjs` et `node docs/karhba/test-regles.mjs`.
+- Amine (les deux versions) : `profil()` dans `jeux/karhba/regles.js` ; `aidee` = la conduite aidée ; `conseil(C)` = de quel côté appuyer.
+
 ## Karhba (كرهبة, « la voiture ») — `jeux/karhba.html` (le tour de Tunisie en 25 mondes) (22/12, refait le 22/12)
 - **D'où ça vient** : le cahier des charges du papa « Turbo 96 » (`jeu de guerre/Turbo-96.pdf`), puis sa demande : c'était trop difficile (huile et plots partout), il voulait des mondes progressifs « comme le Jasmin », la scène épurée en 16/9 et moins hachée, et à côté la carte de la piste avec les autres, les obstacles et les virages qui arrivent.
 - **Les 25 mondes** (`karhba/circuits.js`), du plus facile au plus difficile : La Marsa, La Goulette, Sidi Bou Saïd, Hammamet, Nabeul, Carthage, Tunis, la médina, Sousse, Monastir, Mahdia, Kairouan, El Jem, Sfax, Djerba, Gabès, Matmata, Tataouine, Douz, Chott El Jérid, Tozeur, Chebika, Dougga, Aïn Draham (neige), le Grand Prix. Chaque monde apporte une nouveauté (`nv`, dite à voix haute). Mondes 1 et 2 : 60 % de ligne droite, avec quelques pièges sur les portions droites (deux plots, une ou deux flaques d'huile ; demandé par le papa le 23/12) ; jusqu'à 10 obstacles par tour au 25 (avant : 22). Rayon des virages, vitesse maximale (78 % → 100 %), bosses, nombre de tours (2 puis 3) et vitesse des adversaires montent peu à peu.
