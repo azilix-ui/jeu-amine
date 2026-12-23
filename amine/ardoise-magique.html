@@ -521,7 +521,7 @@ function checkTrace(){
 }
 function strokeOk(){
   fails = 0; sfx.ok(); L.si++;
-  if(L.si >= L.P.strokes.length){ L.busy = true; hop = 0; hopping = 1.2; setTimeout(nextStep, 700); say(pick(['Bravo !', 'Super !', 'Magnifique !', 'Très bien Amine !'])); }
+  if(L.si >= L.P.strokes.length){ L.busy = true; hop = 0; hopping = 1.2; const me = L; setTimeout(() => { if(L === me) nextStep(); }, 700); say(pick(['Bravo !', 'Super !', 'Magnifique !', 'Très bien Amine !'])); }
   else say(L.P.strokes.length > 1 ? 'Très bien ! Maintenant le trait suivant, au point vert.' : 'Très bien !');
 }
 function strokeFail(msg){
@@ -531,9 +531,23 @@ function strokeFail(msg){
   L.busy = true;
   setTimeout(() => { L.cur = []; L.feedback = null; L.busy = false; dirty = true; if(fails >= 2){ fails = 0; demoStroke(L.si); } }, 1100);
 }
+// écart moyen entre un dessin et une lettre, les deux ramenés au même cadre
+function ecartLettre(user, bu, style, ch){
+  const tpl = piece(style, ch).strokes.flatMap(st => st.dot ? [] : st.pts), xs = tpl.map(p => p.x), ys = tpl.map(p => p.y);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), y0 = Math.min(...ys), y1 = Math.max(...ys), st = Math.max(x1 - x0, y1 - y0, 1), su = Math.max(bu.x1 - bu.x0, bu.y1 - bu.y0, 1);
+  const A = tpl.filter((_, i) => i % 2 === 0).map(p => ({ x:(p.x - (x0 + x1) / 2) / st, y:(p.y - (y0 + y1) / 2) / st }));
+  const B = user.map(p => ({ x:(p.x - (bu.x0 + bu.x1) / 2) / su, y:(p.y - (bu.y0 + bu.y1) / 2) / su }));
+  const m = (P, Q) => P.reduce((s, p) => s + nearest(p, Q)[0], 0) / P.length;
+  return (m(A, B) + m(B, A)) / 2;
+}
 // « tout seul » : on compare le dessin entier au modèle, après l'avoir recalé (place et taille)
 function checkFree(){
-  const user = L.cur.flat(); if(user.length < 5){ say('Écris la lettre sur l\'ardoise, puis appuie sur ✔.'); return; }
+  // 23/12 : le point du i et du j ne compte plus dans la forme (il décalait tout le modèle : presque jamais 2 étoiles) ; s'il manque, on le rappelle sans faute
+  const taille = a => Math.max(...a.map(p => p.x)) - Math.min(...a.map(p => p.x)) + Math.max(...a.map(p => p.y)) - Math.min(...a.map(p => p.y));
+  const avecPoint = L.P.strokes.some(st => st.dot), plein = L.cur.filter(a => a.length), grand = Math.max(0, ...plein.map(taille));
+  const traits = avecPoint ? plein.filter(a => taille(a) > Math.min(18 * lay.s, grand * .4)) : plein;
+  if(avecPoint && traits.length && traits.length === plein.length && traits.flat().length >= 5){ say('N\'oublie pas le petit point au-dessus ! Puis appuie sur ✔.'); return; }
+  const user = traits.flat(); if(user.length < 5){ say('Écris la lettre sur l\'ardoise, puis appuie sur ✔.'); return; }
   const tplAll = L.P.strokes.flatMap(st => st.dot ? [] : st.pts).map(U);
   const box = a => { const xs = a.map(p => p.x), ys = a.map(p => p.y); return { x0:Math.min(...xs), x1:Math.max(...xs), y0:Math.min(...ys), y1:Math.max(...ys) }; };
   const bu = box(user), bt = box(tplAll);
@@ -544,11 +558,20 @@ function checkFree(){
   const size = sz(bt), tol = Math.max(lay.s * 4.5, size * .085);
   const dT = tplAll.map(p => nearest(p, norm)[0]), dU = norm.map(p => nearest(p, tplAll)[0]);
   const cov = dT.filter(d => d <= tol).length / dT.length, prec = dU.filter(d => d <= tol * 1.3).length / dU.length;
-  const mean = (dT.reduce((a, b) => a + b, 0) / dT.length + dU.reduce((a, b) => a + b, 0) / dU.length) / 2 / size;
-  const strokesOk = Math.abs(L.cur.length - L.P.strokes.filter(st => !st.dot).length) <= 2;
+  const mean = (dT.reduce((a, b) => a + b, 0) / dT.length + dU.reduce((a, b) => a + b, 0) / dU.length) / 2 / Math.max(size, lay.s * 45);   // 23/12 : même précision demandée aux petites lettres (i, e, s…) qu'aux grandes
+  const strokesOk = Math.abs(traits.length - L.P.strokes.filter(st => !st.dot).length) <= 2;
   const asp = b => (b.x1 - b.x0 + 1) / (b.y1 - b.y0 + 1), ar = asp(bu) / asp(bt), shapeOk = ar > .55 && ar < 1.8;
   L.dbg = { cov, prec, mean, ar, n:L.cur.length };
   const stars = !strokesOk || !shapeOk || cov < .7 || prec < .65 ? 0 : mean <= .04 && cov >= .86 ? 3 : mean <= .06 && cov >= .78 ? 2 : mean <= .08 ? 1 : 0;
+  // 23/12 : le dessin ressemble-t-il nettement plus à une autre lettre (un n pour un u) ? Alors on réessaie, sans étoile
+  if(stars && L.text.length === 1){
+    const nu = traits.length, moi = ecartLettre(user, bu, L.style, L.text);
+    const autre = ORDER[L.style].filter(c => c !== L.text && (L.style !== 'cursive' || LT.cursive[c].s.length <= nu + 1)).map(c => [ecartLettre(user, bu, L.style, c), c]).sort((x, y) => x[0] - y[0])[0];
+    if(autre && moi > .016 && autre[0] < moi * .6){
+      sfx.no(); L.errors++; say(`Oh, on dirait plutôt ${L.style === 'caps' ? 'la lettre' : 'un'} ${NAMES[autre[1].toLowerCase()] || autre[1]} ! Regarde bien le modèle et recommence.`);
+      setTimeout(() => { if(L){ L.cur = []; L.feedback = null; dirty = true; } }, 1800); return;
+    }
+  }
   // montrer la correction : le modèle recalé sur son dessin, vert = bien suivi, rouge = oublié
   const back = p => ({ x:cu.x + (p.x - ct.x) / k, y:cu.y + (p.y - ct.y) / k });
   L.feedback = tplAll.map((p, i) => [p, i]).filter(([, i]) => i % 3 === 0).map(([p, i]) => [back(p), dT[i] <= tol]);
@@ -556,7 +579,7 @@ function checkFree(){
   if(stars === 0){ sfx.no(); L.errors++; say(pick(['Presque ! Regarde le modèle en haut et essaie encore.', 'Essaie encore, tu vas y arriver !'])); setTimeout(() => { if(L){ L.cur = []; L.feedback = null; dirty = true; } }, 1800); return; }
   L.freeStars.push(stars); sfx.ok(); hopping = 1;
   say(stars === 3 ? 'Parfait ! Trois étoiles !' : stars === 2 ? 'Très bien ! Deux étoiles !' : 'Bien ! Une étoile. Les points verts sont réussis.');
-  L.busy = true; setTimeout(() => { L.cur = []; L.feedback = null; nextStep(); }, 1700);
+  const me = L; L.busy = true; setTimeout(() => { if(L !== me) return; L.cur = []; L.feedback = null; nextStep(); }, 1700);
 }
 $('bDone').onclick = () => { sfx.tap(); if(L && L.phase === 'free' && !L.busy) checkFree(); };
 $('bErase').onclick = () => { sfx.tap(); if(!L || L.busy) return; L.cur = []; L.feedback = null; dirty = true; };
