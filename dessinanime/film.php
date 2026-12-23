@@ -12,7 +12,7 @@ if (!ga_peut_entrer() || (($coins=ga_coins())!==null && !ga_coin_page($coins,'/d
 if(session_status()===PHP_SESSION_ACTIVE)session_write_close();
 if(!in_array($_SERVER['REQUEST_METHOD'],['HEAD','GET'],true)){http_response_code(405);exit;}
 $name=$_GET['f']??'';
-if(!is_string($name)||!in_array($name,['famille.jpg','generique.mp4','ep1-Derja.mp4','ep1-Francais.mp4','ep2-Derja.mp4','ep2-Francais.mp4'],true)){http_response_code(404);exit;}
+if(!is_string($name)||!in_array($name,['famille.jpg','generique.mp4','ep1-Derja.mp4','ep1-Francais.mp4','ep2-Derja.mp4','ep2-Francais.mp4','ep3s1.mp4','ep1-fond.m4a','ep1-voix.m4a','ep2-fond.m4a','ep2-voix.m4a','ep3s1-fond.m4a'],true)){http_response_code(404);exit;}
 $path=dirname(__DIR__,2).'/cinema-jasmin/'.$name;
 if(!is_file($path)){http_response_code(404);exit;}
 $size=filesize($path);
@@ -25,7 +25,7 @@ if(isset($_SERVER['HTTP_RANGE'])){
  http_response_code(206);header("Content-Range: bytes $from-$to/$size");
 }
 $left=$to-$from+1;
-header('Content-Type: '.($name==='famille.jpg'?'image/jpeg':'video/mp4'));
+header('Content-Type: '.($name==='famille.jpg'?'image/jpeg':(str_ends_with($name,'.m4a')?'audio/mp4':'video/mp4')));
 header('Accept-Ranges: bytes');header('Content-Length: '.$left);
 if($_SERVER['REQUEST_METHOD']==='HEAD')exit;
 while(ob_get_level()>0)ob_end_clean();
