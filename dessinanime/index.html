@@ -10,17 +10,19 @@ nav{border:1px solid #ffffff36;border-radius:32px;gap:0;padding:3px;background:#
 .overlay{position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#030f20d9);padding:10% 4% 3%;pointer-events:none}
 h1{font:600 clamp(28px,4.7vw,62px)/1.07 Georgia,serif;margin:6px 0 10px;text-shadow:0 2px 6px #0006}small{font-size:12px;color:#ffdc94;letter-spacing:2px;text-transform:uppercase;font-weight:bold}
 .bar{margin:17px 0 32px}.bar button{background:#ffffff10}.bar .main{background:#ffe0a2;color:#132138}.bar .main:hover{background:#fff0c8}
-h2{font:normal 28px Georgia,serif;margin:14px 0}.ep{padding:17px 0;border-top:1px solid #ffffff30;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px}.num{font:italic 35px Georgia;color:#ffd893}.ep b{font-size:19px}.ep p{margin:3px 0;color:#bdd2e5}.ep button{border:1px solid #ffffff4a}#notice{color:#ffdfa1}footer{margin-top:24px;color:#97b7ce;font-size:14px}
-[hidden]{display:none!important}@media(max-width:650px){main{padding-top:10px}header{margin-bottom:12px}header b{font-size:16px}nav button{padding:6px 10px}.stage{border-radius:13px}.overlay{padding:7% 4% 1%}.overlay small{display:none}h1{font-size:6vw}.bar{margin:12px 0 23px;gap:6px}.bar button{padding:9px 12px;font-size:14px}.ep{grid-template-columns:38px 1fr;gap:8px}.ep button{grid-column:2;justify-self:start;padding:7px 14px}footer{font-size:12px}}
+h2{font:normal 28px Georgia,serif;margin:14px 0}.ep{padding:17px 0;border-top:1px solid #ffffff30;display:grid;grid-template-columns:52px 1fr auto;align-items:center;gap:12px}.num{font:italic 35px Georgia;color:#ffd893}.ep b{font-size:19px}.ep p{margin:3px 0;color:#bdd2e5}.ep button{border:1px solid #ffffff4a}.lien{text-decoration:none;font-weight:600;border-radius:30px;min-height:48px;padding:10px 18px;border:1px solid #ffffff4a;display:inline-flex;align-items:center}.lien:hover{background:#ffffff20}.lien.main{background:#ffe0a2;color:#132138}.lien:focus-visible{outline:3px solid #ffc96a;outline-offset:3px}#notice{color:#ffdfa1}footer{margin-top:24px;color:#97b7ce;font-size:14px}
+[hidden]{display:none!important}@media(max-width:650px){main{padding-top:10px}header{margin-bottom:12px}header b{font-size:16px}nav button{padding:6px 10px}.stage{border-radius:13px}.overlay{padding:7% 4% 1%}.overlay small{display:none}h1{font-size:6vw}.bar{margin:12px 0 23px;gap:6px}.bar button{padding:9px 12px;font-size:14px}.ep{grid-template-columns:38px 1fr;gap:8px}.ep button,.ep .lien{grid-column:2;justify-self:start;padding:7px 14px}footer{font-size:12px}}
 </style></head>
 <body><main>
-<header><b><span>✿</span>Cinéma de famille</b><nav aria-label="Langue du film"><button data-lang="Derja" lang="ar-TN" dir="rtl" aria-pressed="true">بالتونسي</button><button data-lang="Francais" aria-pressed="false">Français</button></nav></header>
+<header><a class="lien" href="/?accueil" id="retour">← Accueil</a><b><span>✿</span>Cinéma de famille</b><nav aria-label="Langue du film"><button data-lang="Derja" lang="ar-TN" dir="rtl" aria-pressed="true">بالتونسي</button><button data-lang="Francais" aria-pressed="false">Français</button></nav></header>
 <div class="stage"><video id="film" playsinline controls preload="metadata" poster="film.php?f=famille.jpg" src="film.php?f=generique.mp4"></video><div class="overlay"><small>Une aventure en Tunisie</small><h1>Les Aventuriers du Jasmin</h1></div></div>
 <div class="bar"><div class="row"><button id="intro">↻ Générique</button><button id="watch" class="main">▶ Voir l’épisode 2</button></div><span id="label" aria-live="polite">Générique · 0:06</span></div>
 <p id="notice" role="status" hidden></p>
 <h2>Les épisodes</h2>
 <article class="ep"><span class="num">01</span><div><b>Le secret de Sidi Bou Saïd</b><p>Une fleur qui s’illumine, un chat qui file entre les portes bleues… et trois morceaux de mosaïque à retrouver avant l’aube.</p></div><button data-ep="1">▶ Regarder · 1:30</button></article>
 <article class="ep"><span class="num">02</span><div><b>Le trésor englouti de Carthage</b><p>Un coquillage révèle une carte. Sous les eaux de Carthage, une pieuvre farceuse a dérobé trois voiles… Mais qui attend de l’aide derrière la porte ?</p></div><button data-ep="2">▶ Regarder · 1:57</button></article>
+<article class="ep"><span class="num">03</span><div><b>La rivière à l’envers de Tozeur</b><p>Une fleur de jasmin qui remonte le courant… La première scène est à regarder, la suite arrive !</p></div><a class="lien" href="voix.html?ep=3&amp;film=1">▶ Première scène</a></article>
+<article class="ep studio"><span class="num">🎙️</span><div><b>Nos voix en derja</b><p>Enregistre les phrases des quatre épisodes avec ta voix, puis regarde le film avec nos voix.</p></div><a class="lien main" href="voix.html">Enregistrer</a></article>
 <footer>Amine · Salma · Essil · Anis · Imen　✦　Voix et animation créées avec l’aide de l’IA</footer>
 </main><script>
 const el=s=>document.querySelector(s),v=el('video'),cover=el('.overlay'),msg=el('#notice');
@@ -33,6 +35,7 @@ document.querySelectorAll('[data-ep]').forEach(b=>b.onclick=()=>play(+b.dataset.
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{if(lang===b.dataset.lang)return;lang=b.dataset.lang;try{localStorage.setItem('jasmin-lang',lang)}catch{}refresh();if(episode)play(episode,v.currentTime,!v.paused)});
 v.onplay=()=>cover.hidden=true;v.onended=()=>{if(!episode){v.removeAttribute('src');v.load();cover.hidden=false;v.controls=false}};
 v.onerror=()=>{if(v.hasAttribute('src')){msg.hidden=false;msg.textContent='Lecture indisponible. Vérifie ton accès familial et recharge la page.'}};
+{const m=document.referrer.match(/\/(essil|salma|amine)\//);if(m){const r=el('#retour');r.href='/'+m[1]+'/';r.textContent='← Mon espace'}}
 refresh();if(!matchMedia('(prefers-reduced-motion: reduce)').matches){v.muted=true;v.play().catch(()=>{cover.hidden=false})}
 </script></body></html>
 
