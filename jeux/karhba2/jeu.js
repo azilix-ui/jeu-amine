@@ -1,7 +1,7 @@
 /* Karhba 2 — la course moderne : les menus, le garage, la carte et la route qui arrive, les commandes, les voix, la sauvegarde.
-   Les règles et les 25 mondes sont ceux de Karhba (../karhba/regles.js, circuits.js, parcours.js, rallye.js) ; le dessin 3D est dans rendu.js,
+   Les règles et les 25 mondes du tour de Tunisie sont ceux de Karhba ; la Coupe des Aventuriers (24/12) ajoute 15 mondes, seulement ici (../karhba/regles.js, circuits.js, parcours.js, rallye.js) ; le dessin 3D est dans rendu.js,
    les voitures dans voitures.js, les sons dans sons.js. */
-import { CIRCUITS, course, pas, rang, tourDe, segDe, construit, prochainVirage, meteo, obX, conseil, SEG, VMAX, KMH, etoiles } from '../karhba/regles.js';
+import { CIRCUITS, CIRCUITS2, course, pas, rang, tourDe, segDe, construit, prochainVirage, meteo, obX, conseil, SEG, VMAX, KMH, etoiles } from '../karhba/regles.js';
 import { EFFETS, tire, applique } from '../karhba/parcours.js';
 import { Rallye } from '../karhba/rallye.js';
 import { MODELES, PEINTURES, modele, peinture, jauges } from './voitures.js';
@@ -62,19 +62,23 @@ async function choisit(){ if(!window.Famille) { await setJoueur('Invité'); retu
   const n = await Famille.choosePlayer({ title:'Qui conduit ?', cancel:!!joueur, extra:[{ name:'Anis', color:'#0f766e', emoji:'🧔' }, { name:'Imen', color:'#b4235a', emoji:'👩' }], avatar:k => `<img src="${AV}${k.name.toLowerCase()}.webp" alt="">` });
   if(n) await setJoueur(n); }
 
-/* ---------- le menu : les 25 mondes ---------- */
+/* ---------- le menu : les 40 mondes, en deux onglets ---------- */
 let choix = 0;
 const parent = () => /^(anis|imen)$/i.test(joueur || '');   // papa et maman peuvent essayer tous les mondes
-const ouvert = i => i === 0 || !!(sv && (sv.best[CIRCUITS[i - 1].id] || sv.best[CIRCUITS[i].id])) || parent();
-const premier = () => { const i = CIRCUITS.findIndex((c, i) => !sv.best[c.id] && (i === 0 || sv.best[CIRCUITS[i - 1].id])); return i < 0 ? 0 : i; };
+const MONDES = CIRCUITS.concat(CIRCUITS2), NT = CIRCUITS.length, coupe = i => i >= NT;   // le tour de Tunisie (25), puis la Coupe des Aventuriers (15), ouverte tout de suite
+const debut = i => i === 0 || i === NT, ouvert = i => debut(i) || !!(sv && (sv.best[MONDES[i - 1].id] || sv.best[MONDES[i].id])) || parent();
+let onglet = 0;
+const premier = () => { const i = MONDES.findIndex((c, i) => !sv.best[c.id] && (debut(i) || sv.best[MONDES[i - 1].id])); return i < 0 ? 0 : i; };
 function autoTxt(){ $('oAuto').classList.toggle('on', sv.auto !== false); $('oAuto').textContent = sv.auto !== false ? '⚡ La voiture accélère toute seule' : '⬆ J\'accélère moi-même'; $('oAidee').hidden = !/^amine$/i.test(joueur || ''); $('oAidee').classList.toggle('on', !!sv.aidee); $('oAidee').textContent = sv.aidee ? '🧸 Conduite aidée' : '🧸 Je conduis tout seul'; }
-function menu(){ ecran('menu'); SO.musique('menu'); carteVoiture();
-  $('circuits').innerHTML = CIRCUITS.map((c, i) => { const b = sv && sv.best[c.id], ok = ouvert(i), e = b ? b.etoiles || 0 : 0;
+function onglets(){ const n = (a, b) => MONDES.slice(a, b).filter(c => sv && sv.best[c.id]).length, a = n(0, NT), b = n(NT); $('onglets').innerHTML = `<button data-o="0" class="${onglet ? '' : 'on'}"><b>🇹🇳 Le tour de Tunisie</b><small>${a} / ${NT} mondes</small></button><button data-o="1" class="${onglet ? 'on' : ''}"><b>🧭 La Coupe des Aventuriers</b><small>${b} / ${MONDES.length - NT} mondes</small>${b ? '' : '<em>NOUVEAU</em>'}</button>`; }
+$('onglets').onclick = e => { const b = e.target.closest('[data-o]'); if(!b || +b.dataset.o === onglet) return; audio(); bip(660, .06); const o = +b.dataset.o, d = o ? NT : 0, f = o ? MONDES.length : NT; let i = MONDES.findIndex((c, i) => i >= d && i < f && !(sv && sv.best[c.id]) && ouvert(i)); choix = i < 0 ? d : i; menu(); if(o) dit('La Coupe des Aventuriers : quinze nouveaux mondes, avec des cadeaux et des tremplins !', 'كَأْسُ المُغَامِرِين: خَمْسَةَ عَشَرَ عَالَمًا جَدِيدًا، مَعَ الهَدَايَا وَمَنَصَّاتِ القَفْز!', true); };
+function menu(){ ecran('menu'); SO.musique('menu'); carteVoiture(); onglet = coupe(choix) ? 1 : 0; onglets(); const d0 = onglet ? NT : 0;
+  $('circuits').innerHTML = (onglet ? CIRCUITS2 : CIRCUITS).map((c, k) => { const i = k + d0, b = sv && sv.best[c.id], ok = ouvert(i), e = b ? b.etoiles || 0 : 0;
     return `<button class="circ ${i === choix ? 'on' : ''} ${ok ? '' : 'lock'}" data-c="${i}"><img src="${IMG}f_${c.id}.webp" alt="" loading="lazy"><span class="num">${i + 1}</span><span class="cd"><b>${c.n}</b><span class="et">${ok ? '★'.repeat(e) + '☆'.repeat(3 - e) : '🔒'}</span></span></button>`; }).join('');
-  $('oLang').textContent = langue === 'ar' ? '🗣️ العربية' : '🗣️ Français'; infos(); const o = $('circuits').children[choix]; if(o && choix > 5) o.scrollIntoView({ block:'center' }); }
-function infos(){ const ra = sv && sv.rallye || {}; $('ralRec').textContent = ra.r180 || ra.r300 ? 'Ton record : ' + [ra.r180 && virg(ra.r180, 2) + ' km en 3 min', ra.r300 && virg(ra.r300, 2) + ' km en 5 min'].filter(Boolean).join(' · ') : ''; const c = CIRCUITS[choix], b = sv && sv.best[c.id]; $('infos').innerHTML = `<b>${choix + 1}. ${c.ic} ${c.n}</b><small>${c.nv[0]}</small><small>${c.tours} tours${b && b.temps ? ' · ton record : ' + temps(b.temps) : ''}</small>`;
+  $('oLang').textContent = langue === 'ar' ? '🗣️ العربية' : '🗣️ Français'; infos(); const o = $('circuits').children[choix - d0]; if(o && choix - d0 > 5) o.scrollIntoView({ block:'center' }); }
+function infos(){ const ra = sv && sv.rallye || {}; $('ralRec').textContent = ra.r180 || ra.r300 ? 'Ton record : ' + [ra.r180 && virg(ra.r180, 2) + ' km en 3 min', ra.r300 && virg(ra.r300, 2) + ' km en 5 min'].filter(Boolean).join(' · ') : ''; const c = MONDES[choix], b = sv && sv.best[c.id]; $('infos').innerHTML = `<b>${choix + 1}. ${c.ic} ${c.n}</b><small>${c.nv[0]}</small><small>${c.tours} tours${b && b.temps ? ' · ton record : ' + temps(b.temps) : ''}</small>`;
   const m = $('mini'), g = m.getContext('2d'); g.clearRect(0, 0, 208, 152); trait(g, construit(c), 208, 152, 14); }
-$('circuits').onclick = e => { const b = e.target.closest('[data-c]'); if(!b) return; audio(); const i = +b.dataset.c; if(!ouvert(i)){ bip(160, .2); dit('Finis d\'abord le monde d\'avant.', 'أَكْمِلِ العَالَمَ السَّابِقَ أَوَّلًا', true); return; } choix = i; bip(660, .06); document.querySelectorAll('.circ').forEach((x, k) => x.classList.toggle('on', k === i)); infos(); dit(CIRCUITS[i].n + '. ' + CIRCUITS[i].nv[0], CIRCUITS[i].ar + '. ' + CIRCUITS[i].nv[1], true); };
+$('circuits').onclick = e => { const b = e.target.closest('[data-c]'); if(!b) return; audio(); const i = +b.dataset.c; if(!ouvert(i)){ bip(160, .2); dit('Finis d\'abord le monde d\'avant.', 'أَكْمِلِ العَالَمَ السَّابِقَ أَوَّلًا', true); return; } choix = i; bip(660, .06); document.querySelectorAll('.circ').forEach(x => x.classList.toggle('on', +x.dataset.c === i)); infos(); dit(MONDES[i].n + '. ' + MONDES[i].nv[0], MONDES[i].ar + '. ' + MONDES[i].nv[1], true); };
 $('oAide').onclick = () => { $('aide').hidden = !$('aide').hidden; };
 $('qui').onclick = () => choisit();
 $('oAuto').onclick = () => { if(!sv) return; sv.auto = sv.auto === false; sauve(); autoTxt(); };
@@ -103,14 +107,14 @@ $('gKlax').onclick = () => { audio(); SO.joue(MODELES[gm].klaxon, .7, () => bip(
 $('gOk').onclick = () => { const m = MODELES[gm]; if(!libre(m)) return; sv.voit = m.id; sv.coul = gc; sauve(); SO.joue(m.klaxon, .6, () => bip(420, .3, 'square', .15)); menu(); };
 { const z = $('plateau'); let x0 = 0; z.addEventListener('pointerdown', e => { if(e.target.closest('button') || !REN) return; x0 = e.clientX; REN.tire = true; REN.anV = 0; try{ z.setPointerCapture(e.pointerId); }catch(_){} }); z.addEventListener('pointermove', e => { if(!REN || !REN.tire) return; const d = e.clientX - x0; x0 = e.clientX; REN.an += d * .011; REN.anV = d * .4; }); const f = () => { if(REN) REN.tire = false; }; z.addEventListener('pointerup', f); z.addEventListener('pointercancel', f); }
 /** les adversaires : cinq autres modèles, toujours les mêmes dans un monde */
-function parc(C){ const L = MODELES.filter(m => m.id !== C.voit), k = C.c.rallye ? C.c.seed % 7 : CIRCUITS.indexOf(C.c); C.rivaux.forEach((r, i) => { if(!r.voit) r.voit = L[(i * 3 + k) % L.length].id; }); }
+function parc(C){ const L = MODELES.filter(m => m.id !== C.voit), k = C.c.rallye ? C.c.seed % 7 : MONDES.indexOf(C.c); C.rivaux.forEach((r, i) => { if(!r.voit) r.voit = L[(i * 3 + k) % L.length].id; }); }
 const temps = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 
 /* ---------- la course ---------- */
 let C = null, pause = false, cam = { off:0, ciel:0 }, msgT = 0;
 const K = { gauche:false, droite:false, accel:false, frein:false, turbo:false };
 async function depart(){ audio(); if(!joueur){ await choisit(); if(!joueur) return; }
-  demarre(CIRCUITS[choix], { nom:joueur, auto:sv.auto !== false, aidee:!!sv.aidee, voiture:modele(sv.voit), voit:sv.voit, peint:sv.coul }); }
+  demarre(MONDES[choix], { nom:joueur, auto:sv.auto !== false, aidee:!!sv.aidee, voiture:modele(sv.voit), voit:sv.voit, peint:sv.coul }); }
 /** on part quand le décor et la voiture sont chargés (en ligne, l'heure du serveur commande : on n'attend pas) */
 function demarre(c, o){ C = course(c, o); const K0 = C; C.voit = o.voit || 'rih'; C.coul = o.coul || o.peint || 'rouge'; if(!o.autres) C.rivaux.forEach((r, i) => { r.coul = PEINTURES.map(p => p.id).filter(k => k !== C.coul)[i]; }); parc(C); pause = false; $('pause').classList.remove('on'); C.dits = {}; hudC = {}; dernierChiffre = 4; $('msg').classList.remove('on'); sync = true;
   $('bA').hidden = C.auto; ecran(null); taille(); moteurStop(); const m = modele(C.voit); SO.musique('musique'); SO.prepare([m.moteur, m.klaxon, 'derape', 'gravier', 'turbo', 'choc', 'splash', 'passe', 'foule', 'pluie']); C.attend = true; $('charge').hidden = false; $('charge').firstElementChild.textContent = c.ic + ' ' + c.n;
@@ -122,10 +126,10 @@ const RAL = new Rallye({ joueur:() => joueur, tete:n => n && TETE.test(n) ? '/je
   effet:(K1, q, e) => { const M = K1.moi; if(e.k === 'auto'){ if(MODELES.some(m => m.id === e.v)) q.voit = e.v; } else if(e.k === 'huile'){ const s = K1.R.S[Math.floor(e.d / SEG)]; if(s) s.obs.push({ k:'huile', x:+e.x || 0, w:.24 }); }
     else if(e.k === 'fx' && (e.a === RAL.client || e.a === '*') && !M.fini && EFFETS[e.f]){ const x = EFFETS[e.f]; if(applique(M, e.f)){ message(x.e + ' ' + x.n, 1.4); bip(260, .3, 'sawtooth', .12); if(e.f === 'envers') dit('Attention, tu conduis à l\'envers !', 'اِنْتَبِه، المِقْوَدُ بِالمَقْلُوب!', true); } else message('🫧 PROTÉGÉ !', 1.2); } } });
 $('ralGo').onclick = () => { audio(); RAL.ouvre(); }; $('salonRetour').onclick = () => RAL.quitteSalon(); $('salonCorps').onclick = e => { audio(); RAL.clic(e); };
-function ouvreCadeau(){ const M = C.moi, la = C.rivaux.filter(q => !q.parti), k = tire(rang(C), la.length + 1), x = EFFETS[k], av = q => q.d - q.dep, vise = (q, f) => { if(q.net) RAL.envoie({ k:'fx', f, a:q.client }); else applique(q, f === 'envers' ? 'escargot' : f); }; [880, 1174, 1568].forEach((f, i) => setTimeout(() => bip(f, .1, 'square', .08), i * 70));
-  if(k === 'huile'){ const d = M.d - 4 * SEG, s = C.R.S[Math.floor(d / SEG)]; if(s) s.obs.push({ k:'huile', x:M.x, w:.24 }); if(C.net) RAL.envoie({ k:'huile', d:Math.round(d), x:+M.x.toFixed(2) }); }
-  else if(k === 'escargot'){ const q = la.filter(q => av(q) > M.d - M.dep).sort((a, b) => av(a) - av(b))[0]; if(q) vise(q, k); } else if(k === 'envers'){ const q = la.slice().sort((a, b) => av(b) - av(a))[0]; if(q) vise(q, k); }
-  else if(k === 'saut'){ if(C.net) RAL.envoie({ k:'fx', f:'saut', a:'*' }); else la.forEach(q => applique(q, 'saut')); } else applique(M, k);
+function ouvreCadeau(){ const M = C.moi, la = C.rivaux.filter(q => !q.parti), k = tire(rang(C), la.length + 1), x = EFFETS[k], av = q => q.d - (q.dep || 0), moi = M.d - (M.dep || 0), vise = (q, f) => { if(q.net) RAL.envoie({ k:'fx', f, a:q.client }); else applique(q, f === 'envers' ? 'escargot' : f); }; [880, 1174, 1568].forEach((f, i) => setTimeout(() => bip(f, .1, 'square', .08), i * 70));
+  if(k === 'huile'){ const d = M.d - 4 * SEG, s = C.R.S[mod(Math.floor(d / SEG), C.R.S.length)]; if(s) s.obs.push({ k:'huile', x:M.x, w:.24 }); if(C.net) RAL.envoie({ k:'huile', d:Math.round(d), x:+M.x.toFixed(2) }); }
+  else if(k === 'escargot'){ const q = la.filter(q => av(q) > moi).sort((a, b) => av(a) - av(b))[0]; if(q) vise(q, k); } else if(k === 'envers'){ const q = la.slice().sort((a, b) => av(b) - av(a))[0]; if(q) vise(q, k); }
+  else if(k === 'saut'){ if(C.net) RAL.envoie({ k:'fx', f:'saut', a:'*' }); else { applique(M, 'saut'); la.forEach(q => applique(q, 'saut')); } } else applique(M, k);
   message(x.e + ' ' + x.n, 1.3); dit(x.fr, x.ar); }
 function message(t, d = 1.2){ const m = $('msg'); m.textContent = t; m.classList.add('on'); msgT = d; }
 function quitte(){ if(C && C.net) RAL.partir(); else if(C && C.duree) RAL.status = 'menu'; C = null; pause = false; $('pause').classList.remove('on'); moteurStop(); $('charge').hidden = true; menu(); }
@@ -177,7 +181,7 @@ function trait(g, R, w, h, m){ let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for
   chemin(); g.strokeStyle = '#fff'; g.lineWidth = ep + 3; g.stroke(); chemin(); g.strokeStyle = '#4d4760'; g.lineWidth = ep; g.stroke();
   g.lineWidth = ep; g.strokeStyle = '#ff3d7f'; let on = false; R.S.forEach((s, i) => { if(s.tunnel){ const q = f(s.p); if(!on){ g.beginPath(); g.moveTo(q[0], q[1]); on = true; } else g.lineTo(q[0], q[1]); } else if(on){ g.stroke(); on = false; } });   // le tunnel, en rose
   const a = R.pts[0], b = R.pts[4], n = Math.atan2(b[1] - a[1], b[0] - a[0]), q = f(a); g.save(); g.translate(q[0], q[1]); g.rotate(n); for(let i = 0; i < 4; i++) for(let c = 0; c < 2; c++){ g.fillStyle = (i + c) % 2 ? '#fff' : '#111'; const z = (ep + 8) / 4; g.fillRect((c - 1) * z, -((ep + 8) / 2) + i * z, z, z); } g.restore(); return f; }
-const PIEGE = { huile:'#0d0b16', glace:'#bfe9ff', flaque:'#3f9fe0', sable:'#f0b850', cone:'#ff7a1a', pierre:'#b9b4c4' };
+const PIEGE = { cadeau:'#ff5fa2', fleche:'#3ff2ff', tremplin:'#ffd23f', mouton:'#ffffff', poule:'#ffffff', pasteque:'#2fae4a', huile:'#0d0b16', glace:'#bfe9ff', flaque:'#3f9fe0', sable:'#f0b850', cone:'#ff7a1a', pierre:'#b9b4c4' };
 const mod = (a, n) => ((a % n) + n) % n;
 /** dans le rallye, la piste est trop longue pour une carte : le classement en direct */
 function classementDirect({ g, w, h, k }){ const M = C.moi, L = [{ n:joueur, d:M.d - M.dep, coul:C.coul, moi:true }, ...C.rivaux.map(q => ({ n:q.n, d:q.d - q.dep, coul:q.coul, parti:q.parti }))].sort((a, b) => (!!a.parti - !!b.parti) || b.d - a.d), e = Math.min(34, (h - 8) / L.length), tete = L[0].d, z = Math.min(15, e * .52); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w * k, h * k); g.setTransform(k, 0, 0, k, 0, 0); g.textBaseline = 'middle';
@@ -251,11 +255,11 @@ function arrivee(){ if(!C) return; if(C.duree) return finRallye(); $('fRe').text
   $('fTitre').textContent = r === 1 ? 'VICTOIRE !' : 'ARRIVÉE !'; $('fSous').textContent = `${c.ic} ${c.n} · ${r}${r === 1 ? 'er' : 'e'} sur 6 · ${temps(M.fini)}`;
   $('fEt').textContent = '★'.repeat(et) + '☆'.repeat(3 - et);
   $('fPodium').innerHTML = L.map((x, i) => `<div class="ligne ${x.moi ? 'moi' : ''}"><span class="r">${i + 1}</span><span class="car" style="background:${COULEURS[x.coul][0]}"></span>${x.moi ? `<img src="${AV}${String(joueur).toLowerCase()}.webp" alt="" onerror="this.remove()">` : ''}<span>${x.n}${x.moi ? ' (toi)' : ''}</span><span>${x.fini != null ? temps(x.fini) : '…'}</span></div>`).join('')
-    + (choix < CIRCUITS.length - 1 ? `<p style="margin:10px 0 0;font-weight:800">🔓 Monde ${choix + 2} ouvert : ${CIRCUITS[choix + 1].ic} ${CIRCUITS[choix + 1].n}</p>` : '<p style="margin:10px 0 0;font-weight:800">🏆 Tu as fini le tour de Tunisie !</p>');
-  $('fSuite').hidden = choix >= CIRCUITS.length - 1;
+    + `<p style="margin:10px 0 0;font-weight:800">${choix === NT - 1 ? '🏆 Tu as fini le tour de Tunisie ! La Coupe des Aventuriers t\'attend.' : choix === MONDES.length - 1 ? '🌟 Tu as gagné la Coupe des Aventuriers !' : `🔓 Monde ${choix + 2} ouvert : ${MONDES[choix + 1].ic} ${MONDES[choix + 1].n}`}</p>`;
+  $('fSuite').hidden = choix >= MONDES.length - 1;
   { const n = MODELES.filter(m => m.et && m.et <= mesEtoiles() && m.et > avant); if(n.length) $('fPodium').innerHTML += n.map(m => `<p class="neuve"><img src="${IMG}g_${m.id}.webp" alt=""> 🎉 Nouvelle voiture au garage : ${m.n} !</p>`).join(''); }
   ecran('fin'); }
-const refait = () => { if(C && C.duree){ C = null; RAL.revanche(); } else depart(); }; $('fRe').onclick = refait; $('fSuite').onclick = () => { choix = Math.min(CIRCUITS.length - 1, choix + 1); depart(); }; $('fAutre').onclick = () => { if(C && C.duree){ const n = C.net; C = null; return n ? RAL.quitteSalon() : menu(); } C = null; if(choix < CIRCUITS.length - 1) choix++; menu(); };
+const refait = () => { if(C && C.duree){ C = null; RAL.revanche(); } else depart(); }; $('fRe').onclick = refait; $('fSuite').onclick = () => { choix = Math.min(MONDES.length - 1, choix + 1); depart(); }; $('fAutre').onclick = () => { if(C && C.duree){ const n = C.net; C = null; return n ? RAL.quitteSalon() : menu(); } C = null; if(choix < MONDES.length - 1) choix++; menu(); };
 
 /* ---------- les commandes : clavier, et gros boutons pour les doigts ---------- */
 const TOUCHES = { ArrowLeft:'gauche', ArrowRight:'droite', ArrowUp:'accel', ArrowDown:'frein', ' ':'turbo' };
@@ -274,5 +278,5 @@ document.addEventListener('visibilitychange', () => { if(document.hidden && C &&
 /* ---------- au démarrage ---------- */
 setSon(sonOn); setMus(musOn);
 window.__karhba2 = { REN, SO, garage, boucle, set gm(i){ gm = i; }, rendG };
-window.__karhba = { get C(){ return C; }, depart, K, get sv(){ return sv; }, setChoix:i => { choix = i; }, taille, arrivee, RAL, demarre, quitte };
+window.__karhba = { get C(){ return C; }, depart, K, get sv(){ return sv; }, MONDES, menu, setChoix:i => { choix = i; }, taille, arrivee, RAL, demarre, quitte };
 (async () => { const n = window.Famille ? Famille.player() : null; if(n) await setJoueur(n); else menu(); const t = new URLSearchParams(location.search).get('table'); if(t && /^[A-Z0-9]{4}$/i.test(t)) RAL.rejoindre(t.toUpperCase()); })();

@@ -1,6 +1,6 @@
 // node docs/karhba/test-regles.mjs : la course de Karhba (un robot conduit, sans dessin)
 import { EFFETS, tire, applique, km } from '../../jeux/karhba/parcours.js';
-import { conseil, meteo, CIRCUITS, course, pas, rang, tourDe, segDe, construit, profil, VMAX, SEG } from '../../jeux/karhba/regles.js';
+import { conseil, meteo, CIRCUITS as C25, CIRCUITS2, course, pas, rang, tourDe, segDe, construit, profil, VMAX, SEG } from '../../jeux/karhba/regles.js';
 const ok = (c, m) => { console.log(c ? '✓' : '✗', m); if(!c) process.exitCode = 1; };
 // un robot : il garde le milieu, évite les obstacles qui arrivent, met ses deux turbos en ligne droite
 function robot(C, malin = true){ const M = C.moi; let cible = 0;
@@ -8,7 +8,8 @@ function robot(C, malin = true){ const M = C.moi; let cible = 0;
   for(const r of C.rivaux){ const dz = r.d - M.d; if(dz > 0 && dz < 6 * SEG && Math.abs(r.x - cible) < .55) cible = r.x > 0 ? r.x - .7 : r.x + .7; }   // doubler par l'autre côté
   cible = Math.max(-.85, Math.min(.85, cible)) - segDe(C.R, M.d).curve * .04; const s = segDe(C.R, M.d);
   return { gauche:M.x > cible + .05, droite:M.x < cible - .05, turbo:malin && Math.abs(s.curve) < .5 && C.t > 5 && Math.floor(C.t) % 40 === 0 }; }
-ok(CIRCUITS.length === 25 && new Set(CIRCUITS.map(c => c.id)).size === 25, '25 mondes');
+const CIRCUITS = C25.concat(CIRCUITS2);
+ok(C25.length === 25 && CIRCUITS2.length === 15 && new Set(CIRCUITS.map(c => c.id)).size === 40, '25 mondes, et 15 de plus dans la Coupe des Aventuriers'); ok(CIRCUITS2.every((c, i) => c.niv >= 0 && c.niv <= 24 && (!i || c.niv > CIRCUITS2[i - 1].niv)), 'la Coupe est de plus en plus difficile');
 let virPrec = 0; const bilan = [];
 CIRCUITS.forEach((c, n) => {
   const R = construit(c), N = R.S.length, P = R.pts, dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
@@ -20,7 +21,7 @@ CIRCUITS.forEach((c, n) => {
   // un enfant qui débute : il réagit lentement, ne regarde pas les obstacles, n'a pas de turbo
   const deb = ['Amine', 'Salma', 'Essil'].map(nom => { const C = course(c, { nom }); let t = 0, k = {}; while(!C.fin && t < 900){ if(Math.floor(t * 60) % 30 === 0) k = { gauche:C.moi.x > .35, droite:C.moi.x < -.35 }; pas(C, 1 / 60, k); t += 1 / 60; } return C.moi.rang || 6; });
   bilan.push(`${String(n + 1).padStart(2)} ${c.id.padEnd(10)} droit ${(droit * 100).toFixed(0)} % · virage max ${fort.toFixed(1)} · obstacles ${obs} · robot ${res} · débutant ${deb}`);
-  if(n < 3) ok(deb.every(r => r <= 3), '   même un débutant peut finir sur le podium');
+  if(n < 3 || n >= 25 && n < 27) ok(deb.every(r => r <= 3), '   même un débutant peut finir sur le podium');
   const D = course(c, { nom:'Essil' }); let t = 0; while(t < 40){ pas(D, 1 / 60, { droite:D.moi.x < 1.3, gauche:D.moi.x > 1.4 }); t += 1 / 60; } ok(rang(D) === 6, '   dans l\'herbe, on se fait doubler');
 });
 console.log(bilan.join('\n'));

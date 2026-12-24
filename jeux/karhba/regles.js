@@ -2,7 +2,7 @@
    Une course rétro façon borne d'arcade : la route est faite de segments (virages, bosses, tunnel), la voiture monte toute seule
    en vitesse (ou avec ⬆ si on le choisit), le bord de la route et l'herbe la ralentissent (les autres la doublent), les flaques
    d'huile la font glisser, les plots et les pierres la freinent. Deux turbos par course, 5 adversaires, on part 6e.
-   Les 25 mondes, du plus facile au plus difficile, sont dans circuits.js.
+   Les 25 mondes, du plus facile au plus difficile, et les 15 de la Coupe des Aventuriers (Karhba 2) sont dans circuits.js.
    Le classement se fait sur la distance totale parcourue. */
 
 export const SEG = 200;            // la longueur d'un segment
@@ -10,9 +10,9 @@ export const LARGEUR = 2000;       // la demi-largeur de la route (en unités du
 export const VMAX = 12000;         // la vitesse maximale (unités / s) : 12000 = 240 km/h à l'écran
 export const KMH = v => Math.round(v / VMAX * 240);
 
-import { CIRCUITS, DECO } from './circuits.js';
+import { CIRCUITS, CIRCUITS2, DECO } from './circuits.js';
 import { construitRallye } from './parcours.js';
-export { CIRCUITS, DECO };
+export { CIRCUITS, CIRCUITS2, DECO };
 export const NB = CIRCUITS.length;
 
 // un petit hasard qui donne toujours la même suite (pour que le circuit soit toujours le même)
@@ -40,6 +40,9 @@ export const COURBE = 2.3;   // un degré de virage par segment = 2,3 de « cour
 export function virages(S, ferme){ const N = S.length, V = []; for(let i = ferme ? 0 : 1; i < N; i++){ if(Math.abs(S[i].curve) > .5 && Math.abs(S[(i + N - 1) % N].curve) <= .5){ let j = i, m = 0; const sg = Math.sign(S[i].curve); while(j < (ferme ? i + N : N) && S[j % N].curve * sg > .5){ m = Math.max(m, Math.abs(S[j % N].curve)); j++; } V.push({ a:i, b:j, sens:sg, force:m }); } } return V; }
 /** les panneaux rouges et blancs, à l'extérieur du virage : là où la voiture risque de sortir */
 export function chevrons(S, V, ferme){ const N = S.length; V.forEach(v => { for(let k = 0; k < (v.force > 2 ? 5 : 3); k++){ const i = v.a - 10 + k * 7; if(!ferme && (i < 0 || i >= N)) continue; const s = S[(i + N) % N]; if(!s.tunnel) s.sprites.push({ k:v.sens > 0 ? 'chevronD' : 'chevronG', x:-v.sens * 1.5 }); } }); }
+/** la difficulté d'un monde, de 0 à 24 : sa place dans le tour de Tunisie, ou son propre niveau (la Coupe des Aventuriers) */
+const nivDe = c => c.niv !== undefined ? c.niv : Math.max(0, CIRCUITS.indexOf(c));
+const BONUS = { fleche:.24, tremplin:.34, cadeau:.16 }, LARGE = { mouton:.15, poule:.12, pasteque:.12 };   // ce qui aide (près du milieu), et les nouveaux pièges
 export function construit(c, o = {}){
   if(c.rallye) return construitRallye(c.seed, c.duree, o);
   const S = [], r = rng(c.id), { pts, cap } = trace(c), N = c.long, brut = cap.map((h, i) => { let d = cap[(i + 1) % N] - h; while(d > Math.PI) d -= 2 * Math.PI; while(d < -Math.PI) d += 2 * Math.PI; return d * 180 / Math.PI * COURBE; });
@@ -55,12 +58,13 @@ export function construit(c, o = {}){
   const V = virages(S, true); chevrons(S, V, true);
   S[0].depart = S[1].depart = true;
   // les obstacles : jamais au départ, bien espacés, et au début du jeu seulement en ligne droite et près des bords
-  const niv = CIRCUITS.indexOf(c) < 0 ? 0 : CIRCUITS.indexOf(c), doux = niv < 12, ecart = Math.round(84 - niv * 2), libres = [];
+  const niv = nivDe(c), doux = niv < 12, ecart = Math.round(84 - niv * 2), libres = [];
   for(let i = 70; i < N - 45; i++) if(!S[i].tunnel && Math.abs(S[i].curve) < (doux ? .3 : 1.6)) libres.push(i);
   const mis = [], part = o.obst === undefined ? 1 : o.obst;
   Object.entries(c.obs).forEach(([k, n]) => { for(let j = 0; j < n; j++){ let i = -1; for(let t = 0; t < 200 && i < 0; t++){ const q = libres[Math.floor(r() * libres.length)]; if(q !== undefined && mis.every(m => Math.abs(m.i - q) >= ecart)) i = q; } if(i < 0) continue;
-    mis.push({ i, k, x:(r() < .5 ? -1 : 1) * (doux ? .45 + r() * .3 : .2 + r() * .5), w:k === 'flaque' || k === 'sable' ? .32 : k === 'huile' || k === 'glace' ? .24 : .11 }); } });
-  mis.sort((a, b) => a.i - b.i).forEach((m, j) => { if(part < 1 && Math.floor((j + 1) * part) === Math.floor(j * part)) return; S[m.i].obs.push({ k:m.k, x:m.x, w:m.w }); });   // moins d'obstacles pour les petits
+    mis.push({ i, k, x:(r() < .5 ? -1 : 1) * (doux ? .45 + r() * .3 : .2 + r() * .5), w:k === 'flaque' || k === 'sable' ? .32 : k === 'huile' || k === 'glace' ? .24 : BONUS[k] || LARGE[k] || .11 }); } });
+  mis.forEach(m => { if(BONUS[m.k]) m.x *= .6; });
+  mis.sort((a, b) => a.i - b.i).forEach((m, j) => { if(part < 1 && Math.floor((j + 1) * part) === Math.floor(j * part)) return; S[m.i].obs.push(m.k === 'mouton' ? { k:m.k, x:m.x, w:m.w, x0:m.x * .5 } : { k:m.k, x:m.x, w:m.w }); });   // moins d'obstacles pour les petits
   if(c.chameau) S[Math.floor(N * .55)].chameau = true;
   return { S, L:N * SEG, pts, virages:V };
 }
@@ -83,7 +87,7 @@ const COUL = ['bleu', 'jaune', 'vert', 'blanc', 'violet', 'orange'];
 
 // ---------- une course ----------
 export function course(c, o = {}){
-  const niv = Math.max(0, CIRCUITS.indexOf(c)) / (NB - 1), P = o.profil || profil(o.nom, c.rallye ? .35 : niv, o.aidee), R = construit(c, P), vm = VMAX * (c.vit || 1), A = Object.assign({ v:1, acc:1, vire:1, herbe:1, glisse:1 }, o.voiture);   // o.voiture : les qualités de la voiture choisie (Karhba 2 ; 1 = la voiture d'origine)
+  const niv = nivDe(c) / (NB - 1), P = o.profil || profil(o.nom, c.rallye ? .35 : niv, o.aidee), R = construit(c, P), vm = VMAX * (c.vit || 1), A = Object.assign({ v:1, acc:1, vire:1, herbe:1, glisse:1 }, o.voiture);   // o.voiture : les qualités de la voiture choisie (Karhba 2 ; 1 = la voiture d'origine)
   if(c.rallye){ const D = R.depart * SEG, L = o.autres || Array.from({ length:5 }, (_, i) => ({ n:NOMS[i], coul:COUL[i], machine:true })), pl = o.place === undefined ? L.length : o.place, case1 = q => ({ d:D - (2 + (q >> 1) * 5) * SEG, x:q % 2 ? .45 : -.45 });
     const autres = L.map((a, i) => { const q = o.autres ? a.place : i, g = case1(q); return Object.assign({ id:i, v:0, fini:null, ondule:i * 1.7, voie:g.x, vmax:VMAX * P.rivaux * (.89 + .028 * i), dep:g.d }, g, a); }), m = case1(pl);
     return { c, R, P, A, niv:.35, vm:VMAX * A.v, rivaux:autres, moi:{ d:m.d, dep:m.d, x:m.x, v:0, turbo:2, turboT:0, glisse:0, gx:0, bord:0, choc:0, fini:null, fx:{} }, t:-3.2, tours:1, duree:c.duree, net:!!o.autres, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto }; }
@@ -173,7 +177,8 @@ export function pas(C, dt, k = {}){
     contact(C, r, !!C.duree); });
   // les tours et l'arrivée : le départ (derrière la ligne) ne compte pas comme un tour
   if(C.duree){ if(M.fini && C.t - M.fini > 2.5) C.fin = true; return C; }
-  const tour = tourDe(C, M.d); if(M.tour && tour > M.tour && M.d > 0) E.push(tour === C.tours ? 'dernier' : 'tour'); M.tour = tour;
+  const tour = tourDe(C, M.d); if(M.tour && tour > M.tour && M.d > 0){ E.push(tour === C.tours ? 'dernier' : 'tour'); for(const q of R.S) for(const o of q.obs) delete o.pris; }   // à chaque tour, les cadeaux et les poules reviennent
+  M.tour = tour;
   if(!M.fini && M.d >= C.tours * R.L){ M.fini = C.t; M.rang = rang(C); E.push('arrivee'); }
   if(M.fini && C.rivaux.every(r => r.fini) || M.fini && C.t - M.fini > 6) C.fin = true;
   return C;
