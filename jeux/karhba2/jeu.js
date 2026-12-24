@@ -91,13 +91,14 @@ function ecran(id){ document.querySelectorAll('.ecran').forEach(e => e.classList
 
 /* ---------- le garage : choisir sa voiture et sa couleur ---------- */
 let gm = 0, gc = 'rouge';
-function carteVoiture(){ if(!sv) return; const m = modele(sv.voit); $('maV').innerHTML = `<img src="${IMG}g_${m.id}_${m.fixe ? 'blanc' : sv.coul}.webp" alt="" onerror="this.style.visibility='hidden'"><span><b>${m.n} <i lang="ar">${m.ar}</i></b><small>${m.fixe ? m.t : peinture(sv.coul).n}</small></span><em>🔧 Le garage</em>`; }
+function carteVoiture(){ if(!sv) return; const m = modele(sv.voit); $('maV').innerHTML = `<img src="${IMG}g_${m.id}_${m.fixe || sv.coul}.webp" alt="" onerror="this.style.visibility='hidden'"><span><b>${m.n} <i lang="ar">${m.ar}</i></b><small>${m.fixe ? m.t : peinture(sv.coul).n}</small></span><em>🔧 Le garage</em>`; }
 function tailleG(){ const z = $('plateau'); if(!REN) return; if(REN.cv.parentElement !== z) z.prepend(REN.cv); REN.taille(z.clientWidth, z.clientHeight); }
 async function garage(){ if(!joueur){ await choisit(); if(!joueur) return; } gm = Math.max(0, MODELES.findIndex(m => m.id === sv.voit)); gc = sv.coul; ecran('garage'); SO.joue('garage', .4); tailleG(); rendG(true); }
 function rendG(neuve){ const m = MODELES[gm], ok = libre(m); if(neuve){ $('gCharge').hidden = false; REN && REN.montre(m.id, gc).then(b => { if(b) $('gCharge').hidden = true; }).catch(() => { $('gCharge').textContent = 'Cette voiture ne s\'affiche pas'; }); } else REN && REN.montre(m.id, gc);
   $('gNom').innerHTML = `${m.n} <i lang="ar">${m.ar}</i>`; $('gTexte').textContent = m.t; $('gJauges').innerHTML = jauges(m).map(([n, x]) => `<div><span>${n}</span><b>${'<i></i>'.repeat(x)}${'<u></u>'.repeat(5 - x)}</b></div>`).join('');
-  $('gCoul').innerHTML = m.fixe ? '<p>Un louage est toujours blanc avec une bande rouge !</p>' : PEINTURES.map(p => `<button data-p="${p.id}" class="${p.id === gc ? 'on' : ''}" style="--p:${p.c}" aria-label="${p.n}"></button>`).join('');
-  $('gListe').innerHTML = MODELES.map((q, i) => `<button data-m="${i}" class="${i === gm ? 'on' : ''} ${libre(q) ? '' : 'lock'}"><img src="${IMG}g_${q.id}.webp" alt="${q.n}" onerror="this.style.visibility='hidden'">${libre(q) ? '' : `<small>🔒 ${q.et} ★</small>`}</button>`).join('');
+  $('gCoul').innerHTML = m.fixe ? `<p>${m.fixeT}</p>` : PEINTURES.map(p => `<button data-p="${p.id}" class="${p.id === gc ? 'on' : ''}" style="--p:${p.c}" aria-label="${p.n}"></button>`).join('');
+  const dl = $('gListe').scrollLeft; $('gListe').innerHTML = MODELES.map((q, i) => `<button data-m="${i}" class="${i === gm ? 'on' : ''} ${libre(q) ? '' : 'lock'}"><img src="${IMG}g_${q.id}.webp" alt="${q.n}" onerror="this.style.visibility='hidden'">${libre(q) ? '' : `<small>🔒 ${q.et} ★</small>`}</button>`).join('');
+  $('gListe').scrollLeft = dl; if(neuve){ const z = $('gListe'), o = z.children[gm]; if(o) z.scrollLeft = o.offsetLeft - z.offsetLeft - (z.clientWidth - o.offsetWidth) / 2; }
   const b = $('gOk'); b.disabled = !ok; b.textContent = ok ? '✔ Je prends celle-là' : `🔒 Encore ${m.et - mesEtoiles()} ★`; }
 $('maV').onclick = () => { audio(); garage(); }; $('gRetour').onclick = () => menu();
 const voisin = s => { gm = (gm + s + MODELES.length) % MODELES.length; bip(520, .06); rendG(true); dit(...MODELES[gm].dit, true); }; $('gG').onclick = () => voisin(-1); $('gD').onclick = () => voisin(1);
@@ -107,7 +108,7 @@ $('gKlax').onclick = () => { audio(); SO.joue(MODELES[gm].klaxon, .7, () => bip(
 $('gOk').onclick = () => { const m = MODELES[gm]; if(!libre(m)) return; sv.voit = m.id; sv.coul = gc; sauve(); SO.joue(m.klaxon, .6, () => bip(420, .3, 'square', .15)); menu(); };
 { const z = $('plateau'); let x0 = 0; z.addEventListener('pointerdown', e => { if(e.target.closest('button') || !REN) return; x0 = e.clientX; REN.tire = true; REN.anV = 0; try{ z.setPointerCapture(e.pointerId); }catch(_){} }); z.addEventListener('pointermove', e => { if(!REN || !REN.tire) return; const d = e.clientX - x0; x0 = e.clientX; REN.an += d * .011; REN.anV = d * .4; }); const f = () => { if(REN) REN.tire = false; }; z.addEventListener('pointerup', f); z.addEventListener('pointercancel', f); }
 /** les adversaires : cinq autres modèles, toujours les mêmes dans un monde */
-function parc(C){ const L = MODELES.filter(m => m.id !== C.voit), k = C.c.rallye ? C.c.seed % 7 : MONDES.indexOf(C.c); C.rivaux.forEach((r, i) => { if(!r.voit) r.voit = L[(i * 3 + k) % L.length].id; }); }
+function parc(C){ const L = MODELES.filter(m => m.id !== C.voit), k = C.c.rallye ? C.c.seed % 7 : MONDES.indexOf(C.c); C.rivaux.forEach((r, i) => { if(!r.voit) r.voit = L[(i * 5 + k) % L.length].id; }); }
 const temps = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
 
 /* ---------- la course ---------- */
@@ -157,6 +158,11 @@ function evenements(){ const E = C.evts.slice(), c = C.c;
     else if(e === 'mouton'){ bip(330, .5, 'sawtooth', .1); message('BÊÊÊ !', .9); dit('Attention au mouton !', 'اِنْتَبِهْ إِلَى الخَرُوف!'); }
     else if(e === 'pasteque'){ bruit(.35, .2, 500); message('SPLATCH ! 🍉', .9); }
     else if(e === 'ecrase') bruit(.2, .2, 300);
+    else if(e === 'nid'){ SO.joue('choc', .5, () => bip(110, .15, 'square', .15), .8); message('BADABOUM !', .8); }
+    else if(e === 'tonneau'){ SO.joue('choc', .7, () => bip(140, .2, 'sawtooth', .18), 1.4); message('UN TONNEAU !', .9); }
+    else if(e === 'attaque'){ SO.joue('grosklaxon', .55, () => bip(300, .5, 'square', .14)); message('😤 ' + C.qui + ' attaque !', 1.6); dit(C.dits.att ? 'Attention, il arrive !' : 'Attention ! Un adversaire veut te pousser. Échappe-toi !', C.dits.att ? 'اِنْتَبِهْ، إِنَّهُ قَادِم!' : 'اِنْتَبِه! مُنَافِسٌ يُرِيدُ أَنْ يَدْفَعَك، اُهْرُبْ!', !C.dits.att); C.dits.att = 1; }
+    else if(e === 'pousse'){ SO.joue('choc', .8, () => bip(90, .25, 'sawtooth', .2), 1.1); message('💥 POUSSÉ !', .9); }
+    else if(e === 'repousse'){ bip(1500, .08, 'sine', .2); message('🛡️ RATÉ !', 1); }
     else if(e === 'pop'){ bip(1500, .08, 'sine', .2); message('🫧 POP !', .8); }
     else if(e === 'temps'){ const g = C.moi.rang; SO.joue('foule', .6); bip(1046, .3, 'square', .15); setTimeout(() => bip(1318, .4), 160); message('TERMINÉ !', 3); dit(g === 1 ? 'Terminé ! Tu es premier !' : 'Terminé ! Bravo, quel rallye !', g === 1 ? 'اِنْتَهَى! أَنْتَ الأَوَّل!' : 'اِنْتَهَى! أَحْسَنْت!', true); }
     else if(e === 'accrochage'){ SO.joue('choc', .5, () => bip(120, .18, 'sawtooth', .15), 1.2); }
@@ -181,12 +187,12 @@ function trait(g, R, w, h, m){ let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for
   chemin(); g.strokeStyle = '#fff'; g.lineWidth = ep + 3; g.stroke(); chemin(); g.strokeStyle = '#4d4760'; g.lineWidth = ep; g.stroke();
   g.lineWidth = ep; g.strokeStyle = '#ff3d7f'; let on = false; R.S.forEach((s, i) => { if(s.tunnel){ const q = f(s.p); if(!on){ g.beginPath(); g.moveTo(q[0], q[1]); on = true; } else g.lineTo(q[0], q[1]); } else if(on){ g.stroke(); on = false; } });   // le tunnel, en rose
   const a = R.pts[0], b = R.pts[4], n = Math.atan2(b[1] - a[1], b[0] - a[0]), q = f(a); g.save(); g.translate(q[0], q[1]); g.rotate(n); for(let i = 0; i < 4; i++) for(let c = 0; c < 2; c++){ g.fillStyle = (i + c) % 2 ? '#fff' : '#111'; const z = (ep + 8) / 4; g.fillRect((c - 1) * z, -((ep + 8) / 2) + i * z, z, z); } g.restore(); return f; }
-const PIEGE = { cadeau:'#ff5fa2', fleche:'#3ff2ff', tremplin:'#ffd23f', mouton:'#ffffff', poule:'#ffffff', pasteque:'#2fae4a', huile:'#0d0b16', glace:'#bfe9ff', flaque:'#3f9fe0', sable:'#f0b850', cone:'#ff7a1a', pierre:'#b9b4c4' };
+const PIEGE = { nid:'#2c211e', tonneau:'#a0703c', cadeau:'#ff5fa2', fleche:'#3ff2ff', tremplin:'#ffd23f', mouton:'#ffffff', poule:'#ffffff', pasteque:'#2fae4a', huile:'#0d0b16', glace:'#bfe9ff', flaque:'#3f9fe0', sable:'#f0b850', cone:'#ff7a1a', pierre:'#b9b4c4' };
 const mod = (a, n) => ((a % n) + n) % n;
 /** dans le rallye, la piste est trop longue pour une carte : le classement en direct */
 function classementDirect({ g, w, h, k }){ const M = C.moi, L = [{ n:joueur, d:M.d - M.dep, coul:C.coul, moi:true }, ...C.rivaux.map(q => ({ n:q.n, d:q.d - q.dep, coul:q.coul, parti:q.parti }))].sort((a, b) => (!!a.parti - !!b.parti) || b.d - a.d), e = Math.min(34, (h - 8) / L.length), tete = L[0].d, z = Math.min(15, e * .52); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w * k, h * k); g.setTransform(k, 0, 0, k, 0, 0); g.textBaseline = 'middle';
   L.forEach((q, i) => { const y = 4 + i * e; g.globalAlpha = q.parti ? .4 : 1; g.fillStyle = q.moi ? 'rgba(255,210,63,.28)' : 'rgba(255,255,255,.06)'; g.fillRect(4, y, w - 8, e - 3); g.fillStyle = COULEURS[q.coul][0]; g.fillRect(4, y, 6, e - 3); g.fillStyle = '#fff'; g.font = `800 ${z}px Nunito, sans-serif`; g.textAlign = 'left'; g.fillText(`${i + 1}. ${q.n}`, 15, y + e / 2 - 1, w - 80); g.textAlign = 'right'; g.fillText(i ? '-' + Math.max(0, Math.round((tete - q.d) / 180)) + ' m' : (Math.max(0, q.d) / 180000).toFixed(1) + ' km', w - 9, y + e / 2 - 1); }); g.globalAlpha = 1; g.textBaseline = 'alphabetic'; }
-const ICO = { cadeau:'🎁', mouton:'🐑', pasteque:'🍉', poule:'🐔', tremplin:'⏫', fleche:'⚡' };
+const ICO = { tonneau:'🛢️', cadeau:'🎁', mouton:'🐑', pasteque:'🍉', poule:'🐔', tremplin:'⏫', fleche:'⚡' };
 function carte(){ const Z = CV2.carte; if(!Z || !C) return; if(C.c.rallye) return classementDirect(Z); const { g, w, h, k } = Z, R = C.R, N = R.S.length; 
   if(!fondCarte || fondCarte.R !== R){ const c = document.createElement('canvas'); c.width = w * k; c.height = h * k; const q = c.getContext('2d'); q.scale(k, k); const f = trait(q, R, w, h, 16); R.S.forEach(s => s.obs.forEach(o => { const p = f(s.p); q.fillStyle = PIEGE[o.k]; q.strokeStyle = '#fff'; q.lineWidth = 1.2; q.beginPath(); q.arc(p[0], p[1], 4.2, 0, 7); q.fill(); q.stroke(); })); fondCarte = { R, c, f }; }
   g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, w * k, h * k); g.drawImage(fondCarte.c, 0, 0); g.setTransform(k, 0, 0, k, 0, 0);
@@ -200,8 +206,8 @@ function devant(){ const Z = CV2.devant; if(!Z || !C) return; const { g, w, h, k
   g.setLineDash([6, 8]); g.lineDashOffset = (M.d / SEG) * pasS * z % 14; tr('rgba(255,255,255,.55)', 1.5); g.setLineDash([]);
   const pose = (d, x) => { const p = f(d), q = f(d + 2 * SEG), n = Math.atan2(q[1] - p[1], q[0] - p[0]); return [p[0] - Math.sin(n) * x * dr, p[1] + Math.cos(n) * x * dr, n]; };
   for(let n = -6; n < VUE + 20; n++){ const s = R.S[mod(i0 + n, N)]; s.obs.forEach(o => { if(o.pris !== undefined) return; const p = pose((i0 + n) * SEG, obX(o, C.t)); if(ICO[o.k]){ g.font = Math.round(dr * .62) + 'px sans-serif'; g.textAlign = 'center'; g.fillStyle = '#fff'; g.fillText(ICO[o.k], p[0], p[1] + dr * .2); return; } const r = Math.max(5.5, o.w * dr); g.fillStyle = PIEGE[o.k]; g.strokeStyle = '#fff'; g.lineWidth = 1.6; g.beginPath(); if(o.k === 'cone'){ g.moveTo(p[0], p[1] - 8); g.lineTo(p[0] + 7, p[1] + 6); g.lineTo(p[0] - 7, p[1] + 6); g.closePath(); } else g.ellipse(p[0], p[1], r, r * .8, 0, 0, 7); g.fill(); g.stroke(); }); if(s.chameau){ const p = pose((i0 + n) * SEG, 0); g.font = '20px sans-serif'; g.textAlign = 'center'; g.fillText('🐪', p[0], p[1]); } }
-  const auto = (p, c, t) => { g.save(); g.translate(p[0], p[1]); g.rotate(p[2] + Math.PI / 2); g.fillStyle = c; g.strokeStyle = t ? '#ffd23f' : '#1a0b2e'; g.lineWidth = 2; g.beginPath(); g.rect(-6, -9, 12, 18); g.fill(); g.stroke(); g.restore(); };
-  C.rivaux.forEach(r => { let e = mod(r.d - M.d + R.L / 2, R.L) - R.L / 2; if(e > -10 * SEG && e < (VUE + 10) * SEG) auto(pose(M.d + e, Math.max(-.85, Math.min(.85, r.x))), COULEURS[r.coul][0]); });
+  const auto = (p, c, t) => { g.save(); g.translate(p[0], p[1]); g.rotate(p[2] + Math.PI / 2); g.fillStyle = c; g.strokeStyle = t === 2 ? '#ff2a2a' : t ? '#ffd23f' : '#1a0b2e'; g.lineWidth = t === 2 ? 4 : 2; g.beginPath(); g.rect(-6, -9, 12, 18); g.fill(); g.stroke(); g.restore(); };
+  C.rivaux.forEach(r => { let e = mod(r.d - M.d + R.L / 2, R.L) - R.L / 2; if(e > -10 * SEG && e < (VUE + 10) * SEG) auto(pose(M.d + e, Math.max(-.85, Math.min(.85, r.x))), COULEURS[r.coul][0], r.rage > 0 ? 2 : 0); });
   auto(pose(M.d, Math.max(-1.3, Math.min(1.3, M.x))), COULEURS[C.coul][0], true);
   // l'état de la route, en bas
   const Q = C.ciel || meteo(C), et = [Q.pluie > .25 ? '🌧️ ça glisse' : Q.adh < .85 ? '❄️ ça glisse' : '', Q.nuit > .5 ? '🌙' : ''].filter(Boolean).join(' '); if(et){ g.font = '800 14px Nunito, sans-serif'; g.textAlign = 'left'; const l = g.measureText(et).width + 14; g.fillStyle = 'rgba(20,6,44,.82)'; g.fillRect(4, h - 28, l, 24); g.fillStyle = '#fff'; g.fillText(et, 11, h - 11); }

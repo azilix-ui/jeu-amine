@@ -5,6 +5,8 @@ Demandé par le papa le 23/12 : « une nouvelle version de Karhba, dans le même
 - **Page** : `jeux/karhba-2.html`. **Code** : `jeux/karhba2/` : `rendu.js` (la 3D, Three.js), `voitures.js` (les 8 modèles et les 10 peintures), `sons.js`, `jeu.js` (menus, garage, carte, commandes, voix, sauvegarde), `depot.php` + `son.php` (sons), `img/`, `3d/`.
 - **Partagé avec la première** : `jeux/karhba/regles.js`, `circuits.js`, `parcours.js`, `rallye.js` et `api/karhba.php`. Un changement de règle vaut donc pour les deux jeux, et on peut faire le Grand Rallye ensemble, l'un sur Karhba, l'autre sur Karhba 2.
 - **La Coupe des Aventuriers (24/12)** : 15 mondes de plus, seulement ici (`CIRCUITS2` dans `circuits.js`, numéros 26 à 40, deuxième onglet du menu, ouverte sans finir les 25). `niv` (0 à 24) donne la difficulté d'un monde : ne jamais ajouter de monde dans `CIRCUITS`, sinon la difficulté des anciens et les parcours du Grand Rallye changent. `obs` accepte aussi `cadeau`, `tremplin`, `fleche`, `mouton`, `poule`, `pasteque` (ils reviennent à chaque tour).
+- **Les adversaires féroces (24/12, seulement dans la Coupe, `feroce`)** : `attaque()` et `colere()` dans `regles.js`. Par moments, un adversaire proche se met en colère (😤, klaxon, lumières rouges, cadre rouge sur la petite carte), se met à côté du joueur et le pousse vers le bord ; ceux qui sont loin derrière donnent des coups d'accélérateur. `P.rage` règle la force par enfant : Amine .35 (environ 1 poussée par course), Salma .65, Essil et les grands 1 (environ 3), conduite aidée .2. La bulle et la voiture géante protègent.
+- **Pièges ajoutés** : `nid` (nid-de-poule, secoue la voiture) et `tonneau` (roule d'un bord à l'autre).
 - **Ajouter un monde** : une ligne dans `CIRCUITS2`, le sol dans `SOLS` et l'horizon dans `HZ` (`rendu.js`), la photo `img/f_<id>.webp` (1536 × 448), son nom dans `karhbaCard` de `progression.html`, puis les deux tests. Décors : photos ComfyUI sur mesure (24/12) ; commandes dans `docs/karhba2/decors_coupe.js`, choix et conversion avec `python3 docs/karhba2/decors_coupe.py <dossier karhba5>`.
 - **Sauvegarde** : `karhba2:<Prénom>` (`voit`, `coul`, `best`, `rallye`, `auto`, `aidee`, `t`). Les étoiles de la première Karhba comptent aussi pour ouvrir les voitures.
 
@@ -19,6 +21,13 @@ Demandé par le papa le 23/12 : « une nouvelle version de Karhba, dans le même
 | Ramla رملة | buggy des dunes | hors de la route et virages | 20 |
 | Barq برق | électrique | démarre très vite | 32 |
 | Sqar صقر | bolide à aileron | la plus rapide | 45 |
+| Taxi تاكسي | le taxi jaune (24/12) | bon partout | 0 |
+| Taxi bleu التاكسي الأزرق | le louage avec une bande bleue (24/12 ; même fichier 3D, `bande` repeint la bande rouge) | bon départ, hors route | 0 |
+| Camiouna كميونة | pick-up aux oranges (24/12) | hors de la route, glisse peu | 4 |
+| Touktouk تكتك | petit tuk-tuk (24/12) | tourne le mieux | 14 |
+| Nasr نسر | l'aigle du rallye (24/12) | bonne en tout | 60 |
+
+Ajouter une voiture à couleur unique : `fixe` (nom de la peinture des vignettes) et `fixeT` (la phrase du garage). Photos du 24/12 : ComfyUI `karhba6/` (graines 9300 et 9400), entrées `k6_*.png`.
 
 Les qualités passent par `o.voiture` dans `course()` (vitesse, accélération, virage, herbe, glisse). `node docs/karhba2/test-voitures.mjs` vérifie qu'on peut monter sur le podium partout avec chacune.
 

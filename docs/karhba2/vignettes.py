@@ -4,7 +4,7 @@ import sys, os, io, base64
 from PIL import Image
 from playwright.sync_api import sync_playwright
 R = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..'); O = os.path.join(R, 'jeux', 'karhba2', 'img'); quoi = sys.argv[1:] or ['vignettes', 'affiches']
-COUL = dict(foulla='jaune', rih='rouge', jmal='vert', louage='blanc', jedda='turquoise', ramla='orange', barq='bleu', sqar='violet')
+COUL = dict(foulla='jaune', rih='rouge', jmal='vert', louage='blanc', jedda='turquoise', ramla='orange', barq='bleu', sqar='violet', taxi='jaune', taxibleu='blanc', camiouna='bleu', tuktuk='turquoise', nasr='rouge')
 PEINT = ['rouge', 'bleu', 'jaune', 'vert', 'blanc', 'violet', 'orange', 'turquoise', 'rose', 'noir']; SEUL = os.environ.get('SEUL', '').split()
 def img(u): return Image.open(io.BytesIO(base64.b64decode(u.split(',')[1])))
 with sync_playwright() as p:
@@ -13,8 +13,8 @@ with sync_playwright() as p:
     pg.add_init_script("localStorage.setItem('famille-joueur',JSON.stringify('Anis'))"); pg.goto('http://127.0.0.1:8773/jeux/karhba-2.html'); pg.wait_for_function('window.__karhba&&__karhba.sv'); pg.evaluate("()=>{window.requestAnimationFrame=()=>0;__karhba2.REN.pr=1}"); pg.wait_for_timeout(1500)
     if 'vignettes' in quoi:
         for v, c in COUL.items():
-            if not os.path.exists(os.path.join(R, 'jeux', 'karhba2', '3d', v + '.glb')) or (SEUL and v not in SEUL): continue
-            for q in ([c] if v == 'louage' else PEINT):
+            if not os.path.exists(os.path.join(R, 'jeux', 'karhba2', '3d', v.replace('taxibleu', 'louage') + '.glb')) or (SEUL and v not in SEUL): continue
+            for q in ([c] if v in ('louage', 'taxi', 'taxibleu') else PEINT):
               u = pg.evaluate("""async([v,c,q0])=>{const e=__karhba2.REN;await e.montre(v,c);await new Promise(o=>setTimeout(o,q0));e.taille(960,540);e.r.setClearColor('#000',0);e.dernier='x';e.plG.rotation.y=2.35;e.SG.children.forEach(o=>{if(o.geometry&&o.geometry.type==='RingGeometry')o.visible=false;});e.camG.fov=30;e.camG.updateProjectionMatrix();e.camG.position.set(0,2.1,9.2);e.camG.lookAt(0,.78,0);e.r.render(e.SG,e.camG);return e.cv.toDataURL('image/png')}""", [v, q, 600 if q == PEINT[0] or v == 'louage' else 0])
               im = img(u); im = im.crop(im.getchannel('A').point(lambda x: 255 if x > 90 else 0).getbbox()); k = min(400 / im.width, 225 / im.height); im = im.resize((round(im.width * k), round(im.height * k)), Image.LANCZOS); f = Image.new('RGBA', (400, 225), (0, 0, 0, 0)); f.paste(im, ((400 - im.width) // 2, 225 - im.height)); f.save(os.path.join(O, f'g_{v}_{q}.webp'), quality=84, method=5)
               if q == c: f.save(os.path.join(O, f'g_{v}.webp'), quality=86, method=6)

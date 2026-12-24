@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Nunito:wght@800&family=Saira:ital,wght@0,600;0,700;0,800;1,800&display=swap">
 <style>
 /* Karhba 2 (23/12) : la version moderne de Karhba, demandée par le papa : « plus réaliste et moderne, avec choix des voitures et modèles, mais dans le même esprit ».
-   Mêmes 25 mondes et mêmes règles que Karhba (karhba/regles.js), plus les 15 mondes de la Coupe des Aventuriers (24/12), dessin en 3D (Three.js), 8 voitures 3D et 10 peintures.
+   Mêmes 25 mondes et mêmes règles que Karhba (karhba/regles.js), plus les 15 mondes de la Coupe des Aventuriers (24/12), dessin en 3D (Three.js), 13 voitures 3D et 10 peintures.
    Code : karhba2/rendu.js (la 3D), voitures.js (le garage), sons.js, jeu.js (menus, commandes, voix). Mode d'emploi : docs/karhba2/README.md. */
 :root{ --nuit:#0b1220; --encre:#0b1220; --rose:#e0243c; --cyan:#35c6ff; --or:#ffc62e; --verre:rgba(14,22,38,.72); --trait:rgba(255,255,255,.14); }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -126,7 +126,7 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; } button:focus-vi
       <button class="opt" id="oMus">🎵 Musique</button>
       <button class="opt" id="oAide">❓ Comment jouer</button>
     </div>
-    <p class="aide" id="aide" hidden>◀ ▶ pour tourner · 🔥 le turbo (2 par course) · 🛑 freiner. Au clavier : les flèches, Espace pour le turbo, P pause, M le son, Entrée pour partir.<br>À côté de la route : <b>la carte</b> montre toute la piste et les autres voitures ; en dessous, <b>la route qui arrive</b> montre les pièges et le prochain virage (vert : doux, orange : moyen, rouge : serré).<br>Au garage 🔧, chaque voiture a ses qualités : le 4×4 roule bien dans le sable, l'électrique démarre très vite… et les étoiles ouvrent de nouvelles voitures.<br>Dans la Coupe des Aventuriers 🧭 : 🎁 les cadeaux surprises, ⏫ les tremplins pour sauter, ⚡ les flèches bleues pour aller vite.<br>Reste sur la route : sur le bord et dans l'herbe, la voiture ralentit et les autres te doublent.</p>
+    <p class="aide" id="aide" hidden>◀ ▶ pour tourner · 🔥 le turbo (2 par course) · 🛑 freiner. Au clavier : les flèches, Espace pour le turbo, P pause, M le son, Entrée pour partir.<br>À côté de la route : <b>la carte</b> montre toute la piste et les autres voitures ; en dessous, <b>la route qui arrive</b> montre les pièges et le prochain virage (vert : doux, orange : moyen, rouge : serré).<br>Au garage 🔧, chaque voiture a ses qualités : le 4×4 roule bien dans le sable, l'électrique démarre très vite… et les étoiles ouvrent de nouvelles voitures.<br>Dans la Coupe des Aventuriers 🧭 : 🎁 les cadeaux surprises, ⏫ les tremplins pour sauter, ⚡ les flèches bleues pour aller vite. 😤 Quand un adversaire se met en colère, il vient te pousser : change de côté, freine ou mets le turbo !<br>Reste sur la route : sur le bord et dans l'herbe, la voiture ralentit et les autres te doublent.</p>
     <button id="ralGo"><img src="karhba2/img/rallye.webp" alt=""><span><b>🎪 Le Grand Rallye rigolo</b><small>Une route très longue, des cadeaux, des tremplins et des moutons ! 3 ou 5 minutes : celui qui va le plus loin gagne. En ligne avec la famille, ou seul.</small><small id="ralRec"></small></span></button>
     <div id="onglets"></div>
     <div class="circuits" id="circuits"></div>

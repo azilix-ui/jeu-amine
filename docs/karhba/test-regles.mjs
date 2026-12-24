@@ -25,6 +25,10 @@ CIRCUITS.forEach((c, n) => {
   const D = course(c, { nom:'Essil' }); let t = 0; while(t < 40){ pas(D, 1 / 60, { droite:D.moi.x < 1.3, gauche:D.moi.x > 1.4 }); t += 1 / 60; } ok(rang(D) === 6, '   dans l\'herbe, on se fait doubler');
 });
 console.log(bilan.join('\n'));
+// la Coupe des Aventuriers : les adversaires attaquent et poussent, plus souvent Essil qu'Amine ; jamais dans les 25 premiers mondes
+{ const compte = (c, nom) => { let a = 0, p = 0; for(let q = 0; q < 4; q++){ const C = course(c, { nom }); let t = 0; while(!C.fin && t < 900){ pas(C, 1 / 60, robot(C)); t += 1 / 60; C.evts.forEach(e => { if(e === 'attaque') a++; if(e === 'pousse') p++; }); } } return [a / 4, p / 4]; };
+  const R = Object.fromEntries(['Amine', 'Salma', 'Essil'].map(n => [n, CIRCUITS2.map(c => compte(c, n))])), m = (n, k) => R[n].reduce((s, x) => s + x[k], 0) / 15; for(const n in R) console.log('   ' + n + ' : attaques par course ' + m(n, 0).toFixed(1) + ', poussées ' + m(n, 1).toFixed(1));
+  ok(m('Essil', 1) > .8, 'Essil se fait vraiment pousser'); ok(m('Amine', 0) < m('Essil', 0), 'Amine est attaqué moins souvent'); ok(C25.every(c => compte(c, 'Essil')[0] === 0), 'aucune attaque dans les 25 premiers mondes'); }
 // Amine conduit lui-même (23/12) : sans rien toucher il ne gagne plus ; en suivant la flèche avec 0,4 s de retard, il finit sur le podium ; la conduite aidée remet l'ancienne douceur
 { const joue = (c, mode, o) => { const C = course(c, Object.assign({ nom:'Amine' }, o)), q = []; let t = 0, n = 0; while(!C.fin && t < 900){ q.push(conseil(C)); const p = mode ? q[Math.max(0, n - 24)] : 0; pas(C, 1 / 60, { gauche:p < 0, droite:p > 0 }); t += 1 / 60; n++; } return C.moi.rang || 6; };
   const rien = CIRCUITS.map(c => joue(c, 0)), fl = CIRCUITS.map(c => joue(c, 1)), aide = CIRCUITS.map(c => joue(c, 0, { aidee:true })); ok(rien.every(r => r > 3), 'Amine, sans rien toucher : jamais sur le podium (' + rien + ')'); ok(fl.every(r => r <= 3), 'Amine, en suivant la flèche en retard : toujours sur le podium (' + fl + ')'); ok(aide.every(r => r <= 3), 'Amine, conduite aidée : ' + aide); }

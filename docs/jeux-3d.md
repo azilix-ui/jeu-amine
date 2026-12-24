@@ -302,7 +302,7 @@ Demandé par le papa : colorier les paysages des mondes du Jasmin, créer les co
 
 ## 🏁 Karhba 2 كرهبة : la course en 3D (23/12)
 - `jeux/karhba-2.html` + `jeux/karhba2/`. Mêmes règles, mêmes 25 mondes et même Grand Rallye que Karhba (fichiers de `jeux/karhba/` partagés), dessin en Three.js, 8 voitures 3D à choisir au garage (4 dès le début, 4 avec les étoiles), 10 peintures, décors en photo.
-- **24/12 : la Coupe des Aventuriers**, 15 mondes de plus dans un deuxième onglet (40 en tout), ouverte tout de suite, avec cadeaux, tremplins et flèches de vitesse (`CIRCUITS2`).
+- **24/12 : la Coupe des Aventuriers**, 15 mondes de plus dans un deuxième onglet (40 en tout), ouverte tout de suite, avec cadeaux, tremplins et flèches de vitesse (`CIRCUITS2`), adversaires féroces qui poussent par moments, nids-de-poule et tonneaux ; 13 voitures au garage, dont le taxi jaune et le taxi à bande bleue.
 - Tout est expliqué dans **`docs/karhba2/README.md`** (fichiers, voitures, fabriquer une voiture avec TRELLIS.2, sons, réglages). Tests : `node docs/karhba2/test-voitures.mjs` et `node docs/karhba/test-regles.mjs`.
 - Amine (les deux versions) : `profil()` dans `jeux/karhba/regles.js` ; `aidee` = la conduite aidée ; `conseil(C)` = de quel côté appuyer.
 

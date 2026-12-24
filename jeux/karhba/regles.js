@@ -42,7 +42,7 @@ export function virages(S, ferme){ const N = S.length, V = []; for(let i = ferme
 export function chevrons(S, V, ferme){ const N = S.length; V.forEach(v => { for(let k = 0; k < (v.force > 2 ? 5 : 3); k++){ const i = v.a - 10 + k * 7; if(!ferme && (i < 0 || i >= N)) continue; const s = S[(i + N) % N]; if(!s.tunnel) s.sprites.push({ k:v.sens > 0 ? 'chevronD' : 'chevronG', x:-v.sens * 1.5 }); } }); }
 /** la difficulté d'un monde, de 0 à 24 : sa place dans le tour de Tunisie, ou son propre niveau (la Coupe des Aventuriers) */
 const nivDe = c => c.niv !== undefined ? c.niv : Math.max(0, CIRCUITS.indexOf(c));
-const BONUS = { fleche:.24, tremplin:.34, cadeau:.16 }, LARGE = { mouton:.15, poule:.12, pasteque:.12 };   // ce qui aide (près du milieu), et les nouveaux pièges
+const BONUS = { fleche:.24, tremplin:.34, cadeau:.16 }, LARGE = { mouton:.15, poule:.12, pasteque:.12, tonneau:.15, nid:.2 };   // ce qui aide (près du milieu), et les nouveaux pièges
 export function construit(c, o = {}){
   if(c.rallye) return construitRallye(c.seed, c.duree, o);
   const S = [], r = rng(c.id), { pts, cap } = trace(c), N = c.long, brut = cap.map((h, i) => { let d = cap[(i + 1) % N] - h; while(d > Math.PI) d -= 2 * Math.PI; while(d < -Math.PI) d += 2 * Math.PI; return d * 180 / Math.PI * COURBE; });
@@ -64,7 +64,7 @@ export function construit(c, o = {}){
   Object.entries(c.obs).forEach(([k, n]) => { for(let j = 0; j < n; j++){ let i = -1; for(let t = 0; t < 200 && i < 0; t++){ const q = libres[Math.floor(r() * libres.length)]; if(q !== undefined && mis.every(m => Math.abs(m.i - q) >= ecart)) i = q; } if(i < 0) continue;
     mis.push({ i, k, x:(r() < .5 ? -1 : 1) * (doux ? .45 + r() * .3 : .2 + r() * .5), w:k === 'flaque' || k === 'sable' ? .32 : k === 'huile' || k === 'glace' ? .24 : BONUS[k] || LARGE[k] || .11 }); } });
   mis.forEach(m => { if(BONUS[m.k]) m.x *= .6; });
-  mis.sort((a, b) => a.i - b.i).forEach((m, j) => { if(part < 1 && Math.floor((j + 1) * part) === Math.floor(j * part)) return; S[m.i].obs.push(m.k === 'mouton' ? { k:m.k, x:m.x, w:m.w, x0:m.x * .5 } : { k:m.k, x:m.x, w:m.w }); });   // moins d'obstacles pour les petits
+  mis.sort((a, b) => a.i - b.i).forEach((m, j) => { if(part < 1 && Math.floor((j + 1) * part) === Math.floor(j * part)) return; S[m.i].obs.push(m.k === 'mouton' || m.k === 'tonneau' ? { k:m.k, x:m.x, w:m.w, x0:m.x * .5 } : { k:m.k, x:m.x, w:m.w }); });   // moins d'obstacles pour les petits
   if(c.chameau) S[Math.floor(N * .55)].chameau = true;
   return { S, L:N * SEG, pts, virages:V };
 }
@@ -76,11 +76,11 @@ export function prochainVirage(R, d, loin = 150){ const N = R.S.length, i = ((Ma
 // ---------- le niveau selon le pilote ----------
 /** niv : 0 (premier monde) à 1 (dernier) ; aidee : la « conduite aidée » (⚙️), la voiture se remet presque toute seule au milieu */
 export function profil(nom, niv = 0, aidee = false){ const n = (nom || '').toLowerCase();
-  if(n === 'amine' && aidee) return { auto:true, rivaux:.8, herbe:.5, glisse:.5, aide:.6, pousse:.45, obst:.5, fleche:1 };
+  if(n === 'amine' && aidee) return { auto:true, rivaux:.8, herbe:.5, glisse:.5, aide:.6, pousse:.45, obst:.5, fleche:1, rage:.2 };
   // 5 ans (23/12) : c'est lui qui conduit. S'il ne tourne pas, la voiture part doucement dans l'herbe ; une flèche lui montre le bon côté, et le coup de pouce disparaît au fil des mondes
-  if(n === 'amine') return { auto:true, rivaux:.83, herbe:.4, glisse:.5, aide:Math.max(0, .05 - niv * .5), pousse:1.35 - niv * .65, tourne:.62, obst:.5, fleche:1 };
-  if(n === 'salma') return { auto:true, rivaux:.88, herbe:.42, glisse:.7, aide:.25, pousse:.7, obst:.75 };
-  return { auto:true, rivaux:.94, herbe:.34, glisse:.9, aide:0, pousse:1, obst:1 }; }
+  if(n === 'amine') return { auto:true, rivaux:.83, herbe:.4, glisse:.5, aide:Math.max(0, .05 - niv * .5), pousse:1.35 - niv * .65, tourne:.62, obst:.5, fleche:1, rage:.35 };
+  if(n === 'salma') return { auto:true, rivaux:.88, herbe:.42, glisse:.7, aide:.25, pousse:.7, obst:.75, rage:.65 };
+  return { auto:true, rivaux:.94, herbe:.34, glisse:.9, aide:0, pousse:1, obst:1, rage:1 }; }
 
 const NOMS = ['Si Hamadi', 'Tonton Mongi', 'Lella Zohra', 'Hédi le rapide', 'Bechir Turbo', 'Khalti Fatma'];
 const COUL = ['bleu', 'jaune', 'vert', 'blanc', 'violet', 'orange'];
@@ -92,7 +92,7 @@ export function course(c, o = {}){
     const autres = L.map((a, i) => { const q = o.autres ? a.place : i, g = case1(q); return Object.assign({ id:i, v:0, fini:null, ondule:i * 1.7, voie:g.x, vmax:VMAX * P.rivaux * (.89 + .028 * i), dep:g.d }, g, a); }), m = case1(pl);
     return { c, R, P, A, niv:.35, vm:VMAX * A.v, rivaux:autres, moi:{ d:m.d, dep:m.d, x:m.x, v:0, turbo:2, turboT:0, glisse:0, gx:0, bord:0, choc:0, fini:null, fx:{} }, t:-3.2, tours:1, duree:c.duree, net:!!o.autres, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto }; }
   const rivaux = Array.from({ length:5 }, (_, i) => ({ id:i, n:NOMS[i], coul:COUL[i], d:-(i + 1) * 3 * SEG + 0, x:[-.5, .5, -.5, .5, 0][i], v:0,
-    vmax:vm * P.rivaux * (.79 + .025 * i + niv * .17), voie:[-.5, .5, -.5, .5, 0][i], fini:null, ondule:i * 1.7 }));
+    vmax:vm * P.rivaux * (.79 + .025 * i + niv * .17) * (c.feroce ? 1 + .022 * P.rage : 1), voie:[-.5, .5, -.5, .5, 0][i], fini:null, ondule:i * 1.7 }));
   // je pars 6e : derrière les cinq autres
   const moi = { d:-6 * 3 * SEG, x:0, v:0, turbo:2, turboT:0, glisse:0, gx:0, bord:0, choc:0, fini:null };
   return { c, R, P, A, niv, vm:vm * A.v, rivaux, moi, t:-3.2, tours:c.tours, fin:false, evts:[], auto:o.auto !== undefined ? o.auto : P.auto };
@@ -107,7 +107,7 @@ export function meteo(C){ const c = C.c; if(c.rallye){ const s = seg(C.R, C.moi.
   const f = Math.max(0, C.moi.d / (C.tours * C.R.L)), p = c.pluie ? Math.min(lisse01((f - c.pluie[0]) / .08), 1 - lisse01((f - c.pluie[1]) / .08)) : 0;
   return { adh:(c.adh || 1) * (1 - .3 * p), pluie:p, nuit:c.heure === 'nuit' ? 1 : c.coucher === 1 ? lisse01((f - .12) / .72) : c.coucher === -1 ? 1 - lisse01((f - .05) / .55) : 0 }; }
 /** où est un obstacle maintenant (les moutons traversent) */
-export const obX = (ob, t) => ob.k === 'mouton' ? ob.x0 + Math.sin(t * .9 + ob.x0 * 9) * .55 : ob.x;
+export const obX = (ob, t) => ob.k === 'mouton' ? ob.x0 + Math.sin(t * .9 + ob.x0 * 9) * .55 : ob.k === 'tonneau' ? ob.x0 + Math.sin(t * 1.5 + ob.x0 * 9) * .7 : ob.x;
 
 /** pour les petits : de quel côté appuyer maintenant (-1 gauche, 1 droite, 0 rien) */
 export function conseil(C){ const M = C.moi; if(!C.P.fleche || C.t < 0 || M.fini || M.air > 0) return 0; const c = seg(C.R, M.d + 5 * SEG).curve, lim = Math.abs(c) > .5 && c * M.x < 0 ? .22 : .5; return Math.abs(M.x) > lim ? (M.x > 0 ? -1 : 1) : 0; }
@@ -161,20 +161,23 @@ export function pas(C, dt, k = {}){
       if(ob.k === 'huile' || ob.k === 'glace'){ M.glisse = 1.1 * P.glisse + .3; M.gx = (Math.random() < .5 ? -1 : 1) * (.7 + Math.random() * .5) * P.glisse; M.v *= 1 - .3 * P.glisse; E.push(ob.k); }
       else if(ob.k === 'flaque'){ M.v *= .8; M.glisse = .4; M.gx = (Math.random() - .5); E.push('flaque'); }
       else if(ob.k === 'sable'){ M.v *= .72; E.push('sable'); }
+      else if(ob.k === 'nid'){ M.v *= .74; M.pv = (Math.random() < .5 ? -1 : 1) * .7; E.push('nid'); }
+      else if(ob.k === 'tonneau'){ M.v *= .62; ob.pris = C.t; E.push('tonneau'); }
       else if(ob.k === 'pasteque' || ob.k === 'mouton'){ M.v *= .68; if(ob.k === 'pasteque') ob.pris = C.t; E.push(ob.k); }
       else { M.v *= .5; M.x += (M.x > ox ? 1 : -1) * .15; E.push(ob.k === 'cone' ? 'cone' : 'choc'); } });
     if(sg.chameau && !M.chameauVu){ M.chameauVu = true; E.push('chameau'); } }
+  if(C.c.feroce && !C.duree) attaque(C, dt);
   // les adversaires : chacun sa vitesse et sa trajectoire ; un accrochage fait perdre de la vitesse
   C.rivaux.forEach(r => { if(r.net){ contact(C, r, true); return; } const rs = seg(R, r.d), Y = r.fx || {}; for(const q in Y) if(Y[q] > 0) Y[q] = Math.max(0, Y[q] - dt); if(r.air > 0) r.air = Math.max(0, r.air - dt);
     if(C.duree && C.t >= C.duree && !r.fini) r.fini = C.t;
     if(r.fini) r.v = Math.max(VMAX * .2, r.v - VMAX * .3 * dt);
     else { const ecart = (r.d - M.d) / SEG, attend = M.fini ? 1 : ecart > 50 ? .97 - (1 - C.niv) * .09 : 1;   // loin devant, ils lèvent un peu le pied (surtout au début du jeu)
-      const cible = r.vmax * attend * (Y.escargot > 0 ? .5 : Y.fusee > 0 ? 1.4 : 1) * (1 - Math.abs(rs.curve) * .025) * (1 - (1 - Q.adh) * .16) * (rs.obs.some(o => o.k === 'sable') ? .85 : 1); r.v += Math.max(-VMAX * .5 * dt, Math.min(VMAX * .22 * dt, cible - r.v)); }
-    r.x = r.voie + Math.sin(C.t * .6 + r.ondule) * .25;
+      const cible = colere(C, r, dt) * r.vmax * attend * (Y.escargot > 0 ? .5 : Y.fusee > 0 ? 1.4 : 1) * (1 - Math.abs(rs.curve) * .025) * (1 - (1 - Q.adh) * .16) * (rs.obs.some(o => o.k === 'sable') ? .85 : 1); r.v += Math.max(-VMAX * .5 * dt, Math.min(VMAX * (r.rage > 0 ? .6 : .22) * dt, cible - r.v)); }
+    r.calme = r.calme === undefined ? 1 : Math.max(0, Math.min(1, r.calme + (r.rage > 0 ? -3 : 1) * dt)); r.x = r.voie + Math.sin(C.t * .6 + r.ondule) * .25 * r.calme;
     rs.obs.forEach(ob => { if(ob.k !== 'cadeau' && ob.k !== 'fleche' && Math.abs(r.x - obX(ob, C.t)) < ob.w + .2) r.voie = Math.max(-.7, Math.min(.7, r.voie + (r.x > ob.x ? .02 : -.02))); });   // ils évitent les obstacles
     r.d += r.v * dt;
     if(!C.duree && !r.fini && r.d >= C.tours * R.L) r.fini = C.t;
-    contact(C, r, !!C.duree); });
+    contact(C, r, !!C.duree || r.rage > 0 || C.t < r.paix); });
   // les tours et l'arrivée : le départ (derrière la ligne) ne compte pas comme un tour
   if(C.duree){ if(M.fini && C.t - M.fini > 2.5) C.fin = true; return C; }
   const tour = tourDe(C, M.d); if(M.tour && tour > M.tour && M.d > 0){ E.push(tour === C.tours ? 'dernier' : 'tour'); for(const q of R.S) for(const o of q.obs) delete o.pris; }   // à chaque tour, les cadeaux et les poules reviennent
@@ -183,6 +186,21 @@ export function pas(C, dt, k = {}){
   if(M.fini && C.rivaux.every(r => r.fini) || M.fini && C.t - M.fini > 6) C.fin = true;
   return C;
 }
+/* ---------- la Coupe des Aventuriers : les adversaires féroces (24/12) ----------
+   De temps en temps, un adversaire proche se met en colère (annoncé au moins 0,8 s avant de toucher) : il fonce, se met à côté de moi et me pousse vers le bord. La bulle et la voiture géante protègent, un saut ou un turbo permettent de lui échapper.
+   P.rage règle la force et la fréquence selon l'enfant (Amine : rare et doux). */
+function attaque(C, dt){ const M = C.moi, g = C.P.rage || 0, pause = () => C.t + (14 - 4 * C.niv) / Math.sqrt(g) + Math.random() * 4; if(M.pv){ M.x += M.pv * dt; M.pv *= Math.exp(-4 * dt); if(Math.abs(M.pv) < .02) M.pv = 0; }
+  if(!g || M.fini) return; if(C.prochain === undefined) C.prochain = 5 + 5 / Math.sqrt(g);
+  const a = C.enColere; if(a){ const dz = (a.d - M.d) / SEG; a.rage -= dt; if(a.rage <= 0 || a.fini || Math.abs(dz) > 60){ a.rage = 0; C.enColere = null; C.prochain = pause(); return; }
+    if(a.rage < 4.7 && Math.abs(dz) < 1.1 && Math.abs(a.x - M.x) < .46 && !(M.air > 0)){ const s = M.x >= a.x ? 1 : -1, X = M.fx || {}; a.rage = 0; a.paix = C.t + 1.6; C.enColere = null; C.prochain = pause(); M.choc = C.t;
+      if(X.geant > 0 || X.bulle){ a.voie = Math.max(-1.1, Math.min(1.1, a.voie - s * .6)); a.v *= .7; X.bulle = 0; C.evts.push('repousse'); return; }
+      M.pv = s * 2 * g * (.75 + .4 * C.niv); M.v *= 1 - .06 * g; a.voie = Math.max(-.7, Math.min(.7, a.voie - s * .15)); C.evts.push('pousse'); } return; }
+  if(C.t < C.prochain) return; const L = C.rivaux.filter(r => !r.fini && r.d - M.d > -50 * SEG && r.d - M.d < 14 * SEG).sort((p, q) => Math.abs(p.d - M.d) - Math.abs(q.d - M.d)); if(!L.length || M.v < 2000){ C.prochain = C.t + 1.5; return; }
+  const r = C.enColere = L[0]; r.rage = 5.5; C.qui = r.n; C.evts.push('attaque'); }
+/** ce que fait un adversaire : sa vitesse est multipliée par ce nombre, et en colère il vient vers moi */
+function colere(C, r, dt){ if(!C.c.feroce || C.duree) return 1; const M = C.moi, dz = (r.d - M.d) / SEG, g = C.P.rage || 0; if(!(r.rage > 0)) return dz < -22 && Math.sin(C.t * .4 + r.ondule * 2) > .1 ? 1 + .13 * g : 1;   // loin derrière : des coups d'accélérateur
+  const vers = (x, k) => { const e = x - r.voie; r.voie = Math.max(-.95, Math.min(.95, r.voie + Math.sign(e) * Math.min(Math.abs(e), k * dt))); }, k = dz < -1.3 ? Math.max(1, M.v * 1.16 / r.vmax) : dz > 1.3 ? M.v * .9 / r.vmax : M.v * (dz > 0 ? .985 : 1.02) / r.vmax;
+  if(dz < -1.3) vers(M.x + (M.x > 0 ? -.55 : .55), 1.3); else vers(M.x, .55 + .75 * g); return Math.max(.5, Math.min(1.45, k)); }
 /** un accrochage ; doux = dans le rallye, on se pousse seulement un peu sur le côté */
 function contact(C, r, doux){ const M = C.moi, dz = r.d - M.d; if(M.fini || M.air > 0 || Math.abs(r.x - M.x) >= .42) return;
   if(doux){ if(Math.abs(dz) < SEG * .7){ M.x += M.x > r.x ? .03 : -.03; if(!M.choc || C.t - M.choc > .8){ M.choc = C.t; C.evts.push('accrochage'); } } return; }
