@@ -1,5 +1,5 @@
 """Le lion du Jasmin (24/12, demande d'Amine) : la monture et ses 80 cavaliers → jeux/jasmin2/lion/. python3 docs/lion/build.py <dossier output/lion de ComfyUI>
-a1_* : la course (Wan 2.2, 33 images, départ l_court graine 9510) ; l_debout_00002 : à l'arrêt (graine 9501) ; w_<héros>[_<tenue>] : le héros assis (retouche FLUX.2 klein de houma_*.png, graines 9800 à 9879 ; plage sur fond magenta).
+a1_* : la course (Wan 2.2, 33 images, départ l_court graine 9510) ; l_debout_00002 : à l'arrêt (graine 9501) ; k_<héros>[_<tenue>] : le héros à califourchon sur un lion tout vert (retouche FLUX.2 klein de houma_*.png, graines 10300 à 10379 ; magenta pour la plage).
 lion.webp : 13 cases côte à côte (0-11 la course, 12 debout) ; lion.js : la taille des cases et l'endroit où l'on s'assoit (le haut du tapis) dans chaque case ; <héros>[-<tenue>].webp : le cavalier, recadré, et son point d'assise."""
 import sys, os, glob, json, numpy as np, cv2
 from PIL import Image, ImageFilter, ImageChops, ImageStat
@@ -34,12 +34,30 @@ for k, im in enumerate(L):
     x0 = T[k][0] if k == 12 else cxm; y1 = B[k][3] if k == 12 else sol; c = im.crop((round(x0 - g - 2), round(y1 - ch / ech), round(x0 - g - 2 + cw / ech), round(y1))).resize((cw, ch), Image.LANCZOS); out.paste(c, (k * cw, 0)); assis.append([round((T[k][0] - x0 + g + 2) * ech), round(ch - (y1 - T[k][1]) * ech)])
 etale(out).save(os.path.join(O, 'lion.webp'), quality=88, method=6, exact=True); print('lion', out.size, 'boucle', i0, j0, assis)
 ic = L[12].crop(B[12]); ic.thumbnail((132, 90), Image.LANCZOS); ic.save(os.path.join(O, 'icone.webp'), quality=88)
-# ---------- les cavaliers ----------
-V = {}   # REFAITS : une petite planche sous les fesses au premier essai ; deuxième série w2_* (graines 9900 à 9931), en position de jockey
-REFAITS = dict(essil=1, essil_tablier=1, essil_astro=2, essil_or=1, salma_tablier=1, salma_fete=2, anis=1, anis_tablier=2, imen_jebba=1, imen_tablier=1, imen_foot=1, nour=1, nour_fete=2, nour_or=2, yasmine_tablier=1, fares_jebba=1)
-for f in sorted(glob.glob(os.path.join(S, 'w_*_00001_.png'))):
-    n = os.path.basename(f)[2:-11]; f = os.path.join(S, f'w2_{n}_0000{REFAITS[n]}_.png') if n in REFAITS else f; im = detoure(f, 'plage' in n); im = im.crop(boite(im)); k = 230 / im.height; im = im.resize((round(im.width * k), 230), Image.LANCZOS)
-    a = np.asarray(im.getchannel('A')) > 120; cols = np.where(a[92:125].any(0))[0]; x = float(np.average(np.arange(im.width), weights=a[92:125].sum(0)))   # le milieu du ventre
-    etale(im).save(os.path.join(O, n.replace('_', '-') + '.webp'), quality=88, method=6, exact=True); V[n.replace('_', '-')] = [im.width, round(x)]
-open(os.path.join(O, 'lion.js'), 'w').write('/* fait par docs/lion/build.py : la planche du lion (cw × ch, 13 cases, a = le point où l\'on s\'assoit) et les cavaliers (largeur, milieu du ventre ; 230 px de haut) */\nwindow.LION = ' + json.dumps({'cw': cw, 'ch': ch, 'a': assis, 'v': V}, separators=(',', ':')) + ';\n')
+# ---------- les cavaliers : à califourchon (24/12, remarque du papa : avec les deux jambes du même côté, le héros semblait à côté du lion) ----------
+# k_<héros>[_<tenue>] : le héros sur un lion tout vert (ou magenta) : une seule jambe visible, l'autre cachée. On efface tout ce qui est vert, clair ou sombre, puis les restes (yeux, sabots).
+def cavalier(f, magenta):
+    im = np.asarray(Image.open(f).convert('RGB')); a = im.astype(np.float32); r, g, b = a[..., 0], a[..., 1], a[..., 2]; mx = a.max(-1) + 8
+    v, e = ((np.minimum(r, b) - g) / mx, np.minimum(r, b) - g) if magenta else ((g - np.maximum(r, b)) / mx, g - np.maximum(r, b))
+    dur = nd.binary_opening((v > (.2 if magenta else .42)) & (e > (22 if magenta else 50)), iterations=2)      # franchement vert : le lion et le fond
+    sur = nd.binary_erosion((v < .06) & ~dur, iterations=3); lab, n = nd.label(sur); t = nd.sum(sur, lab, range(1, n + 1)); sur = np.isin(lab, [k + 1 for k, q in enumerate(t) if q > t.max() * .04])
+    yy, xx = np.where(sur); zone = np.zeros(sur.shape, bool); zone[max(0, yy.min() - 25):yy.max() + 170, max(0, xx.min() - 260):xx.max() + 60] = True   # la cape derrière, le pied en dessous
+    m = np.where(dur | ~zone, cv2.GC_BGD, np.where(sur, cv2.GC_FGD, np.where(v < (.12 if magenta else .22), cv2.GC_PR_FGD, cv2.GC_PR_BGD))).astype(np.uint8)
+    cv2.grabCut(im[..., ::-1].copy(), m, None, np.zeros((1, 65)), np.zeros((1, 65)), 6, cv2.GC_INIT_WITH_MASK); k = (m == cv2.GC_FGD) | (m == cv2.GC_PR_FGD)
+    gros = nd.binary_dilation(nd.binary_opening(k, iterations=4), iterations=5); k &= gros                       # les filets de lumière sur le dos du lion s'en vont, les doigts restent (collés à la main)
+    lab, n = nd.label(k); t = nd.sum(k, lab, range(1, n + 1)); k = np.isin(lab, [q + 1 for q, z in enumerate(t) if z > t.max() * .05])
+    k = nd.binary_fill_holes(nd.binary_closing(np.pad(k, 8), iterations=5)[8:-8, 8:-8] | k)                                                                                # un trou sous le bras : c'est l'habit à l'ombre
+    al = cv2.GaussianBlur(nd.binary_erosion(k, iterations=1).astype(np.float32), (0, 0), 1.1); al = np.clip((al - .25) / .6, 0, 1)
+    if magenta: q = v > .0; a[..., 0] = np.where(q, np.minimum(r, g * 1.75 + 14), r); a[..., 2] = np.where(q, np.minimum(b, g * 1.02 + 6), b)
+    else: a[..., 1] = np.minimum(g, np.maximum(r, b) * .97 + 2)
+    out = Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)); out.putalpha(Image.fromarray((al * 255).astype(np.uint8))); return out
+V = {}; REFAITS = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'refaits.json')))   # les essais choisis quand le premier n'allait pas : {nom: préfixe et numéro}
+for f in sorted(glob.glob(os.path.join(S, 'k_*_00001_.png'))):
+    n = os.path.basename(f)[2:-11]; f = os.path.join(S, REFAITS[n]) if n in REFAITS else f; im = etale(cavalier(f, 'plage' in n)); im = im.crop(boite(im)); k = 230 / im.height; im = im.resize((round(im.width * k), 230), Image.LANCZOS)
+    a = np.asarray(im.getchannel('A')) > 120; x = float(np.average(np.arange(im.width), weights=a[8:46].sum(0))) - 6   # la tête : juste au-dessus de la hanche (une cape ou un sac à dos ne la décalent pas)
+    # l'ombre de la jambe et du corps sur le lion : c'est elle qui le pose vraiment dessus
+    P = 14; T2 = Image.new('RGBA', (im.width + 2 * P, 230 + P), (0, 0, 0, 0)); o = np.zeros((230 + P, im.width + 2 * P), np.uint8); o[4:234, P - 5:P - 5 + im.width] = np.asarray(im.getchannel('A')); o = np.asarray(Image.fromarray(o).filter(ImageFilter.GaussianBlur(5))).astype(np.float32) * .5
+    y = np.arange(230 + P); o *= (np.clip((y - 128) / 18, 0, 1) * np.clip((222 - y) / 22, 0, 1))[:, None]; om = Image.new('RGBA', T2.size, (52, 22, 6, 0)); om.putalpha(Image.fromarray(o.astype(np.uint8))); om.alpha_composite(im, (P, 0)); im = om
+    im.save(os.path.join(O, n.replace('_', '-') + '.webp'), quality=88, method=6, exact=True); V[n.replace('_', '-')] = [im.width, round(x) + P]
+open(os.path.join(O, 'lion.js'), 'w').write('/* fait par docs/lion/build.py : la planche du lion (cw × ch, 13 cases, a = le point où l\'on s\'assoit) et les cavaliers (largeur, milieu du dos ; 230 px de la tête au pied, 244 avec l\'ombre) */\nwindow.LION = ' + json.dumps({'cw': cw, 'ch': ch, 'a': assis, 'v': V}, separators=(',', ':')) + ';\n')
 print(len(V), 'cavaliers,', sum(os.path.getsize(f) for f in glob.glob(O + '/*')) // 1024, 'Ko')
