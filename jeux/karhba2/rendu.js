@@ -18,7 +18,7 @@ export const SOLS = { marsa:['plage', '#ffffff', 'touffe'], goulette:['terre', '
 const LUM = { jour:{ sol:'#fff4e0', s:3.1, h:1.15, y:.95, x:.55, env:.9 }, soir:{ sol:'#ffb878', s:2.9, h:.95, y:.42, x:.75, env:.9 }, midi:{ sol:'#fff1d0', s:3.5, h:1.2, y:1.2, x:.35, env:.9 }, nuit:{ sol:'#93a8ff', s:.7, h:.62, y:.9, x:-.5, env:.45 }, sel:{ sol:'#fff6ee', s:3, h:1.4, y:1, x:-.5, env:1 }, neige:{ sol:'#eef4ff', s:1.7, h:1.7, y:.8, x:.4, env:1 } };
 /* où est l'horizon dans la photo (0 = le bas, 1 = le haut) : en dessous, c'est le sol du jeu qui prend la place */
 const HZ = { carthage:.14, chebika:.12, chott:.16, corniche:.16, djerba:.2, dougga:.14, eljem:.2, gabes:.1, goulette:.31, hammamet:.17, kairouan:.2, mahdia:.14, marsa:.2, matmata:.2, medina:.2, monastir:.18, nabeul:.09, sahara:.23, sfax:.22, sousse:.22, tataouine:.14, tozeur:.12, tunis:.16, aindraham:.1, granprix:.18,
-  bizerte:.35, beja:.34, ichkeul:.42, zaghouan:.16, testour:.2, kerkennah:.24, kelibia:.1, tabarka:.18, sbeitla:.24, kef:.08, ksarghilane:.3, selja:.2, ongjmel:.2, chenini:.12, etoiles:.2 }, hzDe = id => HZ[id] || .24;
+  bizerte:.3, beja:.26, ichkeul:.15, zaghouan:.2, testour:.15, kerkennah:.15, kelibia:.14, tabarka:.09, sbeitla:.24, kef:.12, ksarghilane:.2, selja:.16, ongjmel:.18, chenini:.09, etoiles:.17 }, hzDe = id => HZ[id] || .24;
 export const SANS_NUIT = new Set(['corniche', 'tunis', 'medina', 'monastir', 'sfax', 'tozeur']);   // ces mondes ont une deuxième photo, la nuit (n_<monde>.webp)
 
 /* ---------- une bande de terrain refaite à chaque image ---------- */

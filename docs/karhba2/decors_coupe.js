@@ -1,8 +1,6 @@
-/* Karhba 2 : les 15 décors sur mesure de la Coupe des Aventuriers (préparé le 24/12, PAS ENCORE LANCÉ).
-   1. Onglet http://127.0.0.1:8188 du navigateur intégré : coller docs/comfy/aides.js, puis ce fichier. Il met 15 images dans la file (FLUX.2 klein, 1536 × 448) → output/karhba5/f_<monde>_00001_.png
-   2. Regarder la planche (pas de croix, pas de texte, pas de route, pas de personnes) ; refaire avec une autre graine si besoin.
-   3. Rapporter le dossier karhba5 ici, puis : TOUT=1 python3 docs/karhba2/build_images.py <dossier karhba5>. Ne plus lancer decors_coupe.py ensuite pour les photos (il remettrait les anciennes) ; il fabrique aussi s_coquelicot.webp, déjà en ligne.
-   4. Régler HZ (rendu.js) : la hauteur de l'horizon dans chaque photo, 0 = le bas. */
+/* Karhba 2 : les 15 décors sur mesure de la Coupe des Aventuriers (faits le 24/12 avec ComfyUI, FLUX.2 klein, 1536 × 448).
+   Coller docs/comfy/aides.js puis ce fichier dans l'onglet http://127.0.0.1:8188 : deux essais par monde → output/karhba5/f_<monde>_0000N_.png.
+   Regarder la planche (pas de croix, de texte ni de gens), choisir dans CHOIX (decors_coupe.py), puis : python3 docs/karhba2/decors_coupe.py <dossier karhba5>, et régler HZ (rendu.js). */
 (async () => {
   const S = ', ultra wide panoramic landscape photograph, photorealistic, distant view, wide open sky filling the upper half, the horizon line low in the frame, simple plain foreground, no road, no people, no cars, no text, no logo';
   const D = {
@@ -21,5 +19,5 @@
     ongjmel:'Ong Jmel in the Tunisian desert at sunset, a big rock shaped like a camel neck and head on the sand, golden dunes, a small caravan of camels far away',
     chenini:'The mountain Berber village of Chenini in Tunisia, stone houses carved along the ridge of an arid ochre mountain, a small white mosque, strong midday sun, deep blue sky',
     etoiles:'Sahara dunes in Tunisia at night under a brilliant starry sky with the milky way, a few palm trees, small camp of traditional tents with warm glowing lanterns on the horizon, deep blue night' };
-  let g = 9100; const r = []; for(const [n, d] of Object.entries(D)) r.push([n, await __q(__t2i(d + S, g++, 'karhba5/f_' + n, 1536, 448))]); return r;
+  const r = []; for(const v of [9100, 9200]){ let g = v; for(const [n, d] of Object.entries(D)) r.push([n, await __q(__t2i(d + S, g++, 'karhba5/f_' + n, 1536, 448))]); } return r;
 })();
