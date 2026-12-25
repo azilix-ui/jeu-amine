@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#8a2b1c">
+<title>Dezz · دزّ · pousse !</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%A6%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Dezz (دزّ, « pousse ! »), 25/12 : le casse-tête des caisses, d'après une vidéo filmée par le papa (un petit bonhomme pousse des boîtes sur des ronds).
+   Rien du jeu filmé : les porteurs du souk sont la famille, en jebba et chéchia ; 4 lieux (Nabeul, Douz, Testour, Mahdia), 60 niveaux fabriqués et vérifiés.
+   Code : dezz/regles.js (règles et solveur, testés : docs/dezz/test-regles.mjs), dezz/niveaux.js (docs/dezz/genere.mjs), dezz/jeu.js. Images : docs/dezz/build_images.py. */
+:root{ --brique:#8a2b1c; --or:#ffc94a; --creme:#fff8ea; --encre:#3a1a10; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:#5d2416; font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; }
+button:focus-visible, a:focus-visible{ outline:4px solid var(--or); outline-offset:2px; }
+.ecran{ position:fixed; inset:0; display:none; }
+.ecran.on{ display:block; }
+#menu{ background:#5d2416 url(dezz/img/menu.webp) center/cover; overflow:auto; touch-action:pan-y; }
+@media (orientation:portrait){ #menu{ background-image:url(dezz/img/menu_p.webp); } }
+#menu::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(60,20,10,.1), rgba(60,20,10,.6)); pointer-events:none; }
+.boite{ position:relative; max-width:900px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); }
+.haut{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.haut .esp{ flex:1; }
+.pill{ min-height:52px; min-width:52px; border-radius:999px; padding:6px 16px; background:var(--creme); font-weight:800; font-size:17px; display:inline-flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 0 rgba(0,0,0,.25); text-decoration:none; color:inherit; }
+.pill img{ width:38px; height:38px; border-radius:50%; object-fit:cover; }
+.pill:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(0,0,0,.25); }
+.pill.go{ background:var(--or); }
+.titre{ display:flex; align-items:flex-end; justify-content:center; gap:4px; margin:8px 0 0; }
+.titre img{ height:clamp(130px, 30vw, 210px); filter:drop-shadow(0 8px 8px rgba(0,0,0,.4)); }
+h1{ font-family:'Lalezar', 'Baloo 2', sans-serif; font-weight:400; font-size:clamp(84px, 22vw, 150px); line-height:1.05; margin:0; text-align:center; color:#fff; text-shadow:0 5px 0 var(--brique), 0 10px 22px rgba(0,0,0,.5); }
+h1 span{ display:block; } h1 small{ display:block; margin-top:.35em; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:24px; line-height:1.2; text-shadow:0 2px 6px rgba(0,0,0,.8); }
+.carte{ background:var(--creme); border-radius:22px; padding:14px; box-shadow:0 6px 0 rgba(0,0,0,.2); margin-top:14px; }
+.carte h2{ font-family:'Baloo 2', sans-serif; margin:0 0 8px; font-size:24px; line-height:1.15; }
+#continuer{ width:100%; font-size:22px; min-height:64px; margin-top:12px; }
+.mondes{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.monde{ border-radius:16px; overflow:hidden; position:relative; min-height:128px; background:#a86 center/cover; color:#fff; text-align:left; padding:10px; display:flex; flex-direction:column; justify-content:flex-end; }
+.monde::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 20%, rgba(40,12,5,.8)); }
+.monde > *{ position:relative; } .monde b{ font-family:'Baloo 2', sans-serif; font-size:21px; line-height:1.1; } .monde span{ font-size:14px; font-weight:800; }
+.monde.on{ box-shadow:0 0 0 5px var(--or); }
+.monde.ferme{ filter:grayscale(.8); }
+@media (max-width:720px){ .mondes{ grid-template-columns:1fr 1fr; } }
+.niveaux{ display:grid; grid-template-columns:repeat(auto-fill, minmax(60px, 1fr)); gap:8px; }
+.niv{ min-height:66px; border-radius:16px; background:#f3e2c4; font-family:'Baloo 2', sans-serif; font-size:25px; line-height:1.1; font-weight:800; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 4px 0 #d8bd90; }
+.niv small{ font-size:12px; min-height:15px; }
+.niv.ferme{ opacity:.5; } .niv.fait{ background:#ffe7a3; } .niv.suite{ box-shadow:0 0 0 4px var(--brique); }
+.regles{ margin:0; padding-left:20px; line-height:1.5; font-size:17px; }
+#jeu{ background:#5d2416; }
+#cv{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.barre{ position:absolute; left:0; right:0; top:0; display:flex; align-items:center; gap:8px; padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); pointer-events:none; }
+.barre > *{ pointer-events:auto; }
+.titreN{ font-family:'Baloo 2', sans-serif; font-weight:800; font-size:20px; line-height:1.1; color:#fff; text-shadow:0 2px 6px rgba(0,0,0,.8); flex:1; min-width:0; }
+.tag{ background:var(--creme); border-radius:16px; padding:4px 12px; font-weight:800; min-height:52px; display:flex; flex-direction:column; justify-content:center; text-align:center; box-shadow:0 3px 0 rgba(0,0,0,.25); }
+.tag small{ font-size:12px; } .tag b{ font-family:'Baloo 2', sans-serif; font-size:22px; line-height:1; }
+.bas{ position:absolute; left:0; right:0; bottom:calc(12px + env(safe-area-inset-bottom)); display:flex; gap:10px; justify-content:center; pointer-events:none; }
+.bas .pill{ pointer-events:auto; font-size:24px; min-width:62px; min-height:60px; }
+#croix{ position:absolute; right:calc(14px + env(safe-area-inset-right)); bottom:calc(84px + env(safe-area-inset-bottom)); display:none; grid-template-columns:repeat(3, 60px); grid-template-rows:repeat(3, 60px); gap:4px; }
+#croix.on{ display:grid; }
+#croix button{ background:var(--creme); border-radius:16px; font-size:24px; box-shadow:0 3px 0 rgba(0,0,0,.25); touch-action:none; }
+#croix [data-d=h]{ grid-area:1/2; } #croix [data-d=g]{ grid-area:2/1; } #croix [data-d=d]{ grid-area:2/3; } #croix [data-d=b]{ grid-area:3/2; }
+@media (orientation:portrait){ #croix{ right:50%; transform:translateX(50%); } }
+#bulle{ position:absolute; left:50%; top:calc(74px + env(safe-area-inset-top)); transform:translate(-50%, -16px); opacity:0; transition:.25s; background:#fff; border-radius:18px; padding:10px 16px; font-weight:800; font-size:18px; line-height:1.3; box-shadow:0 6px 18px rgba(0,0,0,.35); width:max-content; max-width:min(92vw, 520px); text-align:center; pointer-events:none; }
+#bulle.on{ opacity:1; transform:translate(-50%, 0); }
+#modal{ position:fixed; inset:0; background:rgba(40,12,5,.6); display:none; align-items:center; justify-content:center; padding:16px; z-index:5; overflow:auto; }
+#modal.on{ display:flex; }
+#modalC{ max-width:460px; width:100%; text-align:center; margin:auto; }
+#modalC h2{ font-size:30px; margin:4px 0; } #modalC p{ font-size:18px; margin:6px 0; }
+#modalC .hero{ height:min(200px, 30vh); }
+.etoiles{ font-size:50px; line-height:1.1; }
+.rang{ display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-top:12px; }
+.reg{ display:flex; align-items:center; justify-content:space-between; gap:10px; margin:10px 0; font-weight:800; font-size:18px; text-align:left; }
+@media (prefers-reduced-motion:reduce){ #bulle{ transition:none; } }
+</style>
+</head>
+<body>
+<section class="ecran on" id="menu"><div class="boite">
+  <div class="haut"><a class="pill" id="retour" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button><span class="esp"></span><button class="pill" id="bReg" aria-label="Réglages">⚙️</button></div>
+  <div class="titre"><img id="heroT" src="dezz/img/amine_pousse.webp" alt=""><h1><span lang="ar" dir="rtl">دزّ</span><small>Dezz · pousse !</small></h1></div>
+  <button class="pill go" id="continuer">▶ Jouer</button>
+  <div class="carte"><h2>Les marchés</h2><div class="mondes" id="mondes"></div></div>
+  <div class="carte"><h2 id="nivTitre">Les niveaux</h2><div class="niveaux" id="niveaux"></div></div>
+  <div class="carte"><h2>Comment on joue</h2><ul class="regles">
+    <li>Pousse chaque <b>caisse</b> sur un <b>rond rouge</b>.</li>
+    <li>Glisse le doigt pour avancer, ou touche la case où tu veux aller. Touche une caisse à côté de toi pour la pousser.</li>
+    <li>On pousse <b>une seule caisse à la fois</b>, et on ne peut pas la tirer. Attention aux coins !</li>
+    <li>↶ revient en arrière autant que tu veux. 💡 aide un peu, puis un peu plus, puis montre le chemin.</li>
+    <li>Moins tu pousses, plus tu gagnes d'étoiles ⭐⭐⭐. Sur ordinateur : les flèches, Z pour annuler, P pour la pause.</li>
+  </ul></div>
+</div></section>
+
+<section class="ecran" id="jeu"><canvas id="cv" aria-label="La cour et les caisses"></canvas>
+  <div class="barre"><button class="pill" id="jRetour" aria-label="Retour au menu">←</button><span class="titreN" id="jTitre"></span><div class="tag"><b id="jPousses">0</b><small id="jPar"></small></div></div>
+  <div id="croix"><button data-d="h" aria-label="Haut">▲</button><button data-d="g" aria-label="Gauche">◀</button><button data-d="d" aria-label="Droite">▶</button><button data-d="b" aria-label="Bas">▼</button></div>
+  <div class="bas"><button class="pill" id="bAnnule" aria-label="Annuler">↶</button><button class="pill" id="bRecom" aria-label="Recommencer">⟲</button><button class="pill" id="bIndice" aria-label="Aide">💡</button><button class="pill" id="bPause" aria-label="Pause">⏸</button></div>
+  <div id="bulle" role="status"></div>
+</section>
+<div id="modal" role="dialog" aria-modal="true"><div class="carte" id="modalC"></div></div>
+
+<script>
+/* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Dezz : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'dezz : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }).catch(function(){}); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__dezz) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script src="../famille.js"></script>
+<script type="module" src="dezz/jeu.js?v=1"></script>
+</body>
+</html>
