@@ -67,5 +67,22 @@ export const MONDES = [
   {"g":["#######","#@$ . #","# $ *.#","# #  .#","## $  #","_#  # #","_#  ###","_## #__","__###__"],"par":32,"sol":"ddbbbgbbdhghdhhhggbdhdbbbgbbdhhhddbghgbhddhhggbgghdbddhdbggghdbdbbghbgbbdhhdhhghggbdddbbghdhghggbdd"},
   {"g":["###_____","#.######","#. #  .#","#. $   #","# $ $  #","##@##$ #","_# ##  #","_#######"],"par":33,"sol":"hghhdbddgbdhgggbdhddhddbggggbghdddbghdddbgdbbghhdhhggbgbdhggghbbdhddhddbggddbbghghggbdhdhddbgggbdhddbbghhbgggghbddhgddhd"},
   {"g":["____###","__###@#","_## .$#","_# ** #","_#    #","##  $.#","#   ###","#   #__","#####__"],"par":34,"sol":"bggbbbhddbghghhddbgbbdhgggbdhdhhgbdbgbgbbdhhhdhhgbgbbhhddbdbghhhdbbgbgdhhggbdbbbgghdbdhhdhdhhggbgbbdbbgghdhdhbgbbdhhdhhbbgghdbdh"}
+] },
+{ monde:'sfax', niveaux:[
+  {"g":["____###","____#.#","___##.#","####..#","#  $.$#","#   $@#","## #$$#","_#    #","_######"],"par":16,"sol":"hggbgbbdddhbggghhdhddhbggbgbbdddhhbbggghhdhdhdhbgbgbgbbdddhhhhbggbdggbbdddhhgggghddbdhbdbbghhdh"},
+  {"g":["____###","__###.#","_##...#","_# .$$#","##$#@ #","#  $$ #","#     #","#######"],"par":18,"sol":"dhbghbdbbghhbbgghdbddhhhhgdbbbbgghdbdhhhbghggbhddbbbggghddbdhhdhg"},
+  {"g":["__###____","_##@###__","##... #__","#..#$$###","# $$ $  #","#       #","#########"],"par":19,"sol":"bgbgbbdddhdbgggghhdhdddbhgggbgbbdhbddhhdhgbbbdhbddhgbgggghhbbddhgbdddhgbggghbdddhggdhhdbgbbddhgbghhbggbgh"},
+  {"g":["_____###","___###.#","__##...#","_## .$ #","##  # $#","#@$ $$ #","##     #","_#######"],"par":21,"sol":"dbddddhhghbdbbghbgghdbddhhhgggbgbbddhdbdhbgggghhdhdddhgbggbgbbddhddhbbgggghdbddhhbbgghdbdhdhhgdbbghh"},
+  {"g":["__######","__#@.. #","### $..#","#   #$.#","# $$$  #","##     #","_#######"],"par":22,"sol":"ddbdbbghbbgghdbddhhhhgggbbhhdddbbbbgggghdbdddhhghbdbbggghhhdgbbbdddhhhhgdbbghbdbbghbgghdggghdbbddddhhhgggbgbbddhdbggghdbddhhbbgghdbdhgghhddggbbddhbbdh"},
+  {"g":["____###","___## #","####. #","#.... #","# $$  #","#$ # ##","#@$$ #_","#   ##_","#####__"],"par":24,"sol":"hdhbgbbdhghhddhddbgbbgbgghhhddggbbbddhdhhhbgggbbdhghddhddbgbbgbghghhddggbbdhbddhhdhgbbbgghghddgbbddhh"},
+  {"g":["###_____","#.####__","#.$  ###","#...$@ #","# # $$ #","# $  ###","###  #__","__####__"],"par":25,"sol":"ghggbghdddbgbbdhghhggbbbdghhhddbgdbdbbghhbgghhdhddbbhddbgghhggbgbbddbdhggghhdhddbgbdbbghdhhggddbbghdhddbgghgdbbgh"},
+  {"g":["__#####","__#...#","__#.. #","_###$ #","_#@ $ #","## #$ #","# $$  #","#     #","#######"],"par":27,"sol":"ddhhbbbdbbghhhhbbbbgghdbddhhghhdhhgdbbgbbdbbghdhhghhbbdbbghhggbhddbbbggghddbdhdhhhbghbdbbghhdhhgdbbgh"},
+  {"g":["#####____","#   ####_","#   $  ##","## $$ $@#","_##$ #. #","__# ....#","__#######"],"par":27,"sol":"ghggbdhdbhggghggbdbddhddbdbbgggghbddddhhgbhhggbdhdbhggghggbdbdbbdddggghhdbhhddbbhhggbdggghhdbgbdhdbgbbdghhdbhhddb"},
+  {"g":["_____###","__####.#","__#  $.#","###  ..#","#@ $ #.#","# $$$  #","###   ##","__## ##_","___###__"],"par":30,"sol":"ddhdddbbgbgghbddhdhhgghdbdbbgbgghdhhddbbgbghddhhgggbhdddbbgghghdbbbghdddhhhbbbgghhdhdbggghdbbbghggbddhdhhgbdbgbbdhhbggghddhdhdgbdggbbdhghd"},
+  {"g":["_######","_# ...#","##$#..#","# $@$ #","# $$  #","#  ## #","#     #","#######"],"par":31,"sol":"dbdbbggghghhdbdggbbddddhhhghhggbbdbdhdbhggghhdddbhgggbbddhdhgbbbdhggggbdgbbdhghhddddhbggggbbdhbbdddhhbbggghhghddgbbbdddhhghbghggbbdhghdbddhhbbgghdbddhbgh"},
+  {"g":["_######","_#  #.#","##$ $.#","#@ $..#","## #$.#","# $   #","#    ##","######_"],"par":32,"sol":"dddbdbgbgghdbdhdhhgggbhdhhgbbdddbbghbbggghdbddhhdhhgdbbghbbbgghdbdhdhhgggbhdddbbgbggghdhhhhdbgbdgbbbddhdhhhgdbbbgbgghhhddhdbgggbbbddhhbbgghdbdhgghhhddgbdggbbddh"},
+  {"g":["___####_","___#. ##","__##...#","_##@$ .#","##  #$ #","# $$ $ #","#      #","########"],"par":34,"sol":"dhddbbbgdhhhggbdbdbbghhhghhdbdbbghbbbgghdbdhhdhhgdbbgbbdhbggggghddbddhhhghbddhgbbbbgghdbddhhghggbgbbdddhhdhbbbgggghhdhddggbgbddbdhhh"},
+  {"g":["####_____","#  ######","#  $ $  #","#  $  ..#","##$ ##..#","_# $##.##","_##@####_","__###____"],"par":35,"sol":"hghhddddhdbgggggghhdbgbddddghgbgghhdbdbdddhgbgghggbddddhdbbhggggbbdhghdddhggbgghhdbgbdddhddbhggbd"},
+  {"g":["#########","#    $..#","#  $  ..#","###@$##.#","__# $ $ #","__#   ###","__#####__"],"par":36,"sol":"hdhgbbbbddhghghhddbddbbggbgghbddhddhhgghgbggghddbddddbbggbgghhbbddhddhhgggghggbddddhgbgbbbddhddhhhgdbbbggbgghhhdddhdbggghdbggbbbddhghghdbbbghdhhhddggbgghddbbbghdhdghggbdhddbdghggbdd"}
 ] }
 ];

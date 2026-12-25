@@ -1,4 +1,4 @@
-// Tarsif : node docs/tarsif/test-regles.mjs   (les règles, et chacune des 60 cours est faisable)
+// Tarsif : node docs/tarsif/test-regles.mjs   (les règles, et chacune des 75 cours est faisable)
 import assert from 'node:assert';
 import { depart, bouge, gagne, chemin, coincees, resous, indice, etoiles } from '../../jeux/tarsif/regles.js';
 import { MONDES } from '../../jeux/tarsif/niveaux.js';
@@ -19,5 +19,7 @@ for(const M of MONDES) M.niveaux.forEach((niv, i) => { const nom = M.monde + ' '
   let S = D; for(const d of niv.sol){ const q = bouge(S, d); ok(q.ev.type !== 'bloque', nom); S = q.E; eg(coincees(S), [], nom + ' : fausse alerte « coincée »'); } ok(gagne(S), nom + ' : la solution gagne'); eg(S.pousses, niv.par, nom);
   const t = performance.now(), s = resous(D); lent = Math.max(lent, performance.now() - t); ok(s.ok && s.poussees === niv.par, nom + ' : le solveur trouve pareil');
   S = D; let k = 0; while(!gagne(S) && k++ < 80){ const a = indice(S); ok(a.ok, nom); for(const d of a.dirs) S = bouge(S, d).E; } ok(gagne(S) && S.pousses === niv.par, nom + ' : l\'aide mène au bout');
+  if(M.monde === 'sfax'){ eg(D.caisses.length, 5, nom + ' : 5 caisses'); ok(D.caisses.every(c => !D.but[c]), nom + ' : aucune déjà rangée');
+    const B = [...D.but.keys()].filter(k => D.but[k]), v = new Set([B[0]]), p = [B[0]]; while(p.length){ const a = p.pop(); for(const d of [1, -1, D.w, -D.w]) if(D.but[a + d] && !v.has(a + d)){ v.add(a + d); p.push(a + d); } } eg(v.size, 5, nom + ' : ronds groupés'); }
   const f = forme(niv.g); ok(!vus.has(f), nom + ' : doublon'); vus.add(f); });
-eg(total, 60); console.log(n + ' vérifications, 60 cours faisables ; aide la plus lente : ' + Math.round(lent) + ' ms');
+eg(total, 75); console.log(n + ' vérifications, 75 cours faisables ; aide la plus lente : ' + Math.round(lent) + ' ms');

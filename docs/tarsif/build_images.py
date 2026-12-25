@@ -9,7 +9,8 @@ ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(os.pa
 sys.path.insert(0, os.path.join(RACINE, 'docs', 'houma')); from detoure import cut
 SRC = os.path.join(sys.argv[1], 'dezz'); DST = os.path.join(RACINE, 'jeux', 'tarsif', 'img')
 HEROS = ['amine', 'salma', 'essil', 'anis', 'imen', 'nour', 'yasmine', 'fares']; POSES = ['face', 'marche', 'pousse', 'dos', 'joie']
-def dernier(n): l = sorted(glob.glob(os.path.join(SRC, n + '_0*.png'))); return l[-1]
+CHOIX = {'caisse_olive': 1}   # l'essai gardé, quand ce n'est pas le dernier
+def dernier(n): l = sorted(glob.glob(os.path.join(SRC, n + '_0*.png'))); return l[CHOIX.get(n, 0) - 1]
 def boite(im): return im.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()
 def reflet(im):   # les habits blancs prennent le vert du fond : on ramène le vert au niveau des deux autres couleurs
     r, g, b, a = im.split(); return Image.merge('RGBA', (r, ImageChops.darker(g, ImageChops.lighter(r, b)), b, a))
@@ -27,11 +28,13 @@ def heros(h):
 def objet(n):
     im = cut(dernier(n), 'green'); im = im.crop(boite(im))
     if n == 'caisse_orange': y = round(im.height * .52); im.paste(reflet(im.crop((0, y, im.width, im.height))), (0, y))   # le bois clair du devant (pas les feuilles)
+    if n == 'caisse_olive':   # le bois miel du devant a pris le vert du fond : on le ramène au ton du bois du haut
+        y = round(im.height * .6); r, g, b, al = im.crop((0, y, im.width, im.height)).split(); im.paste(Image.merge('RGBA', (r, ImageChops.darker(g, r.point(lambda v: v * .76)), b, al)), (0, y))
     im.thumbnail((300, 300), Image.LANCZOS); im.save(os.path.join(DST, n + '.webp'), quality=86); return n, im.size
 def fond(n):
     im = Image.open(dernier(n)).convert('RGB'); im.thumbnail((1600, 1600), Image.LANCZOS); im.save(os.path.join(DST, n + '.webp'), quality=78); return n
 if __name__ == '__main__':
     os.makedirs(DST, exist_ok=True)
     with ProcessPoolExecutor() as ex:
-        r = [ex.submit(heros, h) for h in HEROS] + [ex.submit(objet, n) for n in ['caisse_orange', 'caisse_datte', 'caisse_grenade', 'caisse_poisson', 'rond']] + [ex.submit(fond, n) for n in ['fond_nabeul', 'fond_douz', 'fond_testour', 'fond_mahdia', 'menu', 'menu_p']]
+        r = [ex.submit(heros, h) for h in HEROS] + [ex.submit(objet, n) for n in ['caisse_orange', 'caisse_datte', 'caisse_grenade', 'caisse_poisson', 'caisse_olive', 'rond']] + [ex.submit(fond, n) for n in ['fond_nabeul', 'fond_douz', 'fond_testour', 'fond_mahdia', 'fond_sfax', 'menu', 'menu_p']]
         for f in r: print('ok', f.result())

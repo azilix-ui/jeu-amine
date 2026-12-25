@@ -598,7 +598,7 @@ function tarsifCard(S, player){
   const p = prog(S, player, 'tarsif'), d = p && p.data ? p.data['tarsif:' + player] || Object.values(p.data)[0] : null;
   if(!d) return '';
   const N = d.niv || {}, k = Object.keys(N), et = k.reduce((a, x) => a + (N[x].e || 0), 0), par = m => k.filter(x => x.startsWith(m + '-')).length;
-  return '<div class="subject"><h3>📦 Tarsif (pousser les caisses)</h3><div class="kpis">' + kpi(k.length + ' / 60', 'niveaux gagnés') + kpi(et, 'étoiles') + '</div><dl class="units">' + [['nabeul', 'Nabeul'], ['douz', 'Douz'], ['testour', 'Testour'], ['mahdia', 'Mahdia']].map(m => '<dt>' + m[1] + '</dt><dd>' + par(m[0]) + ' / 15</dd>').join('') + '</dl></div>';
+  return '<div class="subject"><h3>📦 Tarsif (pousser les caisses)</h3><div class="kpis">' + kpi(k.length + ' / 75', 'niveaux gagnés') + kpi(et, 'étoiles') + '</div><dl class="units">' + [['nabeul', 'Nabeul'], ['douz', 'Douz'], ['testour', 'Testour'], ['mahdia', 'Mahdia'], ['sfax', 'Sfax']].map(m => '<dt>' + m[1] + '</dt><dd>' + par(m[0]) + ' / 15</dd>').join('') + '</dl></div>';
 }
 function bibaneCard(S, player){
   const p = prog(S, player, 'bibane'), d = p && p.data ? p.data['bibane:' + player] || Object.values(p.data)[0] : null;

@@ -14,6 +14,7 @@ const INFO = {
   douz:{ n:'Douz', ar:'دُوز', sous:'Les dattes du Sahara', e:'🌴', caisse:'caisse_datte', quoi:'de dattes', arq:'التَّمْرِ', sol:'maison/tex/s_sable', mur:'maison/tex/m_pierre', voile:'rgba(176,104,48,.55)', haut:'#d9a766', bord:'#7d4a1e', face:'#c98f55' },
   testour:{ n:'Testour', ar:'تَسْتُور', sous:'Les grenades', e:'🔴', caisse:'caisse_grenade', quoi:'de grenades', arq:'الرُّمَّانِ', sol:'maison/tex/s_terrasse', mur:'maison/tex/m_brique', voile:'rgba(200,110,66,.3)', haut:'#cf7a4c', bord:'#8f4322', face:'#ecd6b4' },
   mahdia:{ n:'Mahdia', ar:'الْمَهْدِيَّة', sous:'Le port et les sardines', e:'🐟', caisse:'caisse_poisson', quoi:'de sardines', arq:'السَّرْدِينِ', sol:'maison/tex/s_marbre', mur:'maison/tex/m_chaux', voile:'rgba(40,150,172,.6)', haut:'#5fb4c2', bord:'#0f6f80', face:'#eef3f2' },
+  sfax:{ n:'Sfax', ar:'صَفَاقِس', sous:'Les olives des remparts', e:'🫒', caisse:'caisse_olive', quoi:'d\'olives', arq:'الزَّيْتُونِ', sol:'maison/tex/s_terrasse', mur:'maison/tex/m_pierre', voile:'rgba(112,134,62,.5)', haut:'#e2c17a', bord:'#7a5c18', face:'#ecd7a6' },
 };
 const HEROS = ['Essil', 'Salma', 'Amine', 'Anis', 'Imen', 'Nour', 'Yasmine', 'Farès'];
 const sans = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();

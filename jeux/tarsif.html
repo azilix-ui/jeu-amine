@@ -19,7 +19,7 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
 <style>
 /* Tarsif (ترصيف, « arrangement »), 25/12 : le casse-tête des caisses, d'après une vidéo filmée par le papa (un petit bonhomme pousse des boîtes sur des ronds).
-   Rien du jeu filmé : les porteurs du souk sont la famille, en jebba et chéchia ; 4 lieux (Nabeul, Douz, Testour, Mahdia), 60 niveaux fabriqués et vérifiés.
+   Rien du jeu filmé : les porteurs du souk sont la famille, en jebba et chéchia ; 5 lieux (Nabeul, Douz, Testour, Mahdia, Sfax), 75 niveaux fabriqués et vérifiés.
    Code : tarsif/regles.js (règles et solveur, testés : docs/tarsif/test-regles.mjs), tarsif/niveaux.js (docs/tarsif/genere.mjs), tarsif/jeu.js. Images : docs/tarsif/build_images.py. */
 :root{ --brique:#8a2b1c; --or:#ffc94a; --creme:#fff8ea; --encre:#3a1a10; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
@@ -45,13 +45,13 @@ h1 span{ display:block; } h1 small{ display:block; margin-top:.35em; font-family
 .carte{ background:var(--creme); border-radius:22px; padding:14px; box-shadow:0 6px 0 rgba(0,0,0,.2); margin-top:14px; }
 .carte h2{ font-family:'Baloo 2', sans-serif; margin:0 0 8px; font-size:24px; line-height:1.15; }
 #continuer{ width:100%; font-size:22px; min-height:64px; margin-top:12px; }
-.mondes{ display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; }
+.mondes{ display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; }
 .monde{ border-radius:16px; overflow:hidden; position:relative; min-height:128px; background:#a86 center/cover; color:#fff; text-align:left; padding:10px; display:flex; flex-direction:column; justify-content:flex-end; }
 .monde::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 20%, rgba(40,12,5,.8)); }
 .monde > *{ position:relative; } .monde b{ font-family:'Baloo 2', sans-serif; font-size:21px; line-height:1.1; } .monde span{ font-size:14px; font-weight:800; }
 .monde.on{ box-shadow:0 0 0 5px var(--or); }
 .monde.ferme{ filter:grayscale(.8); }
-@media (max-width:720px){ .mondes{ grid-template-columns:1fr 1fr; } }
+@media (max-width:720px){ .mondes{ grid-template-columns:1fr 1fr; } .monde:last-child{ grid-column:1 / -1; } }
 .niveaux{ display:grid; grid-template-columns:repeat(auto-fill, minmax(60px, 1fr)); gap:8px; }
 .niv{ min-height:66px; border-radius:16px; background:#f3e2c4; font-family:'Baloo 2', sans-serif; font-size:25px; line-height:1.1; font-weight:800; display:flex; flex-direction:column; align-items:center; justify-content:center; box-shadow:0 4px 0 #d8bd90; }
 .niv small{ font-size:12px; min-height:15px; }
