@@ -322,16 +322,16 @@ function renderSac(){ const L = Object.entries(S.sac).filter(([k, v]) => v && K.
 
 /* ---------- le cours, en 3D (le moteur des Écuries) ---------- */
 let world = null, worldP = null, rideCo = null;
-function loadWorld(){ if(worldP) return worldP; worldP = (async () => { const THREE = await import('../../lib/three-0.170.0.module.min.js'), M = await import('../ecuries/monde.js'); try{ await document.fonts.load('800 50px "Baloo 2"'); }catch(e){} world = M.createWorld(THREE, $('gl'), { sfx, toast, hud:rideHud, finish:rideEnd, pick(){}, spot(){}, sparkle(){} }); return world; })(); worldP.catch(() => { worldP = null; }); return worldP; }
+function loadWorld(){ if(worldP) return worldP; worldP = (async () => { const THREE = await import('../../lib/three-0.170.0.module.min.js'), M = await import('../ecuries/monde.js'); try{ await document.fonts.load('800 50px "Baloo 2"'); }catch(e){} world = M.createWorld(THREE, $('gl'), { sfx, toast, hud:rideHud, finish:rideEnd, pick(){}, spot(){}, sparkle(){} }); await world.modeles(player); return world; })(); worldP.catch(() => { worldP = null; }); return worldP; }
 const EQ = { filet:'havane', selle:'havane', tapis:'marine', amortisseur:'blanc', guetres:'noir', cloches:'marine' };
 let rideCtx = null;
 function monte(){ const co = coursPrep(), L = co.disc === 'dressage' && co.ep.lecon ? K.LECON[co.ep.lecon] : null;
   lanceRide({ type:'cours', co, h:H[co.cheval], disc:co.disc, ep:L ? Object.assign({}, co.ep, { moves:L.moves }) : co.ep, moniteur:co.moniteur, lecon:L }); }
-async function lanceRide(x){ rideCo = x.co || null; rideCtx = x; const h = x.h, m = x.moniteur && MON[x.moniteur]; go('ride'); toast(x.type === 'concours' ? 'Le terrain de concours se prépare…' : 'La carrière se prépare…'); await loadWorld();
+async function lanceRide(x){ rideCo = x.co || null; rideCtx = x; const h = x.h, m = x.moniteur && MON[x.moniteur]; go('ride'); toast(x.type === 'concours' ? 'Le terrain de concours se prépare…' : 'La carrière se prépare…'); await loadWorld(); await world.modeles(player);
   const eq = { ...EQ }; if(!K.aSeller(x.disc).includes('guetres')){ delete eq.guetres; delete eq.cloches; } if(x.lecon && x.lecon.cru){ delete eq.selle; delete eq.tapis; delete eq.amortisseur; }
   const saute = x.disc === 'saut' || x.disc === 'cross', dres = x.disc === 'dressage';
   $('bJ').style.visibility = saute ? '' : 'hidden'; $('rmove').style.display = 'none'; $('arrow').style.display = dres ? 'none' : ''; $('rPen').style.display = dres || x.disc === 'balade' ? 'none' : ''; hudC = {};
-  world.openRide({ def:h, eq }, x.ep, { form:1, prof:m ? IMG + 'p_' + m.id + '.webp' : null });
+  world.openRide({ def:h, eq }, x.ep, { cavalier:player, form:1, prof:m ? IMG + 'p_' + m.id + '.webp' : null });
   actions(x); $('rprof').style.display = '';
   const consigne = x.type === 'concours' ? { saut:'Le parcours dans l\'ordre, sans faute et dans le temps !', dressage:'Ta reprise : précision et douceur.', cross:'Garde du souffle et saute bien droit.' }[x.disc]
     : x.lecon ? `Leçon : ${x.lecon.n.toLowerCase()}. ${x.lecon.but}` : { balade:'Suis les balises blanches, au pas ou au trot, et passe le gué. Profite du paysage !', saut:'On commence par la détente : les barres au sol au trot, puis le croisillon et le petit vertical. Ensuite le parcours, de plus en plus haut !', dressage:'Suis le tracé et l\'allure demandée. Précision et douceur !', cross:'Garde du souffle pour la fin, et saute bien droit. Le gué, c\'est rigolo !' }[x.disc];

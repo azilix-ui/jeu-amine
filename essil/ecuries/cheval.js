@@ -2,6 +2,8 @@
    Le cheval regarde vers +Z ; son côté gauche (celui où on se place pour seller) est vers +X.
    makeHorse(THREE, def, coat) -> { root, anchors, setEquip(eq, opts), update(dt, state) } */
 import { HEX } from './data.js';
+import { pret } from './modeles.js';
+import { makeHorse3d } from './cheval3d.js';
 
 function rnd(seed){ let s = seed >>> 0 || 1; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
 const hash = str => { let h = 7; for(const c of str) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; };
@@ -16,7 +18,9 @@ function coatTexture(THREE, coat, seed){
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
 
-export function makeHorse(THREE, def, coat){
+// 25/12 : dès que les modèles 3D sont chargés (modeles.js), le cheval articulé de cheval3d.js ; sinon, le cheval fabriqué ici
+export function makeHorse(THREE, def, coat){ return pret('cheval') ? makeHorse3d(THREE, def, coat) : chevalSimple(THREE, def, coat); }
+function chevalSimple(THREE, def, coat){
   const L = (color, map) => new THREE.MeshLambertMaterial({ color, map: map || null });
   // 22/12 : les finitions des tapis, amortisseurs, guêtres, cloches, licols, bonnets : pailleté (brillant, des petits éclats) ou doux (velours, mouton)
   const TXC = {};

@@ -251,7 +251,7 @@ let world = null, worldP = null;
 function loadWorld(){
   if(worldP) return worldP;
   worldP = (async () => { const THREE = await import('../../lib/three-0.170.0.module.min.js'), M = await import('./monde.js'); try{ await document.fonts.load('800 50px "Baloo 2"'); }catch(e){}
-    world = M.createWorld(THREE, $('gl'), { sfx, toast, hud:rideHud, finish:rideEnd, autres:() => duel && duel.actif ? duel.fantomes() : null, pick:i => openCare(ownedIds()[i]), spot:onSpot }); return world; })();
+    world = M.createWorld(THREE, $('gl'), { sfx, toast, hud:rideHud, finish:rideEnd, autres:() => duel && duel.actif ? duel.fantomes() : null, pick:i => openCare(ownedIds()[i]), spot:onSpot }); await world.modeles(player); return world; })();
   worldP.catch(() => { worldP = null; }); return worldP;
 }
 const ORDRE_CH = Object.fromEntries([...CHEVAUX, ...CLUB_VENTE, ...PRESTIGE].map((h, i) => [h.id, i]));
@@ -389,13 +389,13 @@ async function startRide(ep){
   // 20/12 : une reprise de dressage différente à chaque fois (reprise.js) ; en duel, la même pour les deux
   if(ep.k === 'dressage' && !ep.moves && !ep.galop){ const niv = +(ep.id.match(/\d/) || [1])[0], graine = duel && duel.actif ? 'duel-' + aujourdhui() + ep.id : player + '-' + Date.now(); ep = Object.assign({}, ep, { moves:reprise(Math.min(3, niv), graine, Math.max(0, niv - 3) * 3 - (ep.test ? 3 : 0)).moves, niv }); }
   rideEp = ep; go('ride'); $('count').textContent = '…';
-  try{ await loadWorld(); }catch(e){ toast('La 3D ne démarre pas sur cet appareil.'); go('concours'); return; }
+  try{ await loadWorld(); await world.modeles(player, ep.k === 'course' || !!ep.avec); }catch(e){ toast('La 3D ne démarre pas sur cet appareil.'); go('concours'); return; }
   if(cur !== 'ride') return; document.body.classList.add('g3'); const dres = ep.k === 'dressage', saute = ['cso', 'cross', 'hunter'].includes(ep.k);
   const libre = ep.k === 'libre'; $('bJ').style.visibility = saute ? '' : 'hidden'; $('rmove').style.display = dres ? 'block' : 'none'; $('arrow').style.display = dres || libre ? 'none' : ''; $('rPen').style.display = dres || libre ? 'none' : ''; $('rNext').style.display = libre ? 'none' : ''; hudC = {};
   if(libre) toast(`${ep.ic} Balade libre : va où tu veux ! Touche ✖ en haut à gauche pour rentrer.`, 4200);
   $('rPen').style.background = '';
   const hid = ep.essai || S.cur;
-  world.openRide({ def:DEF[hid], eq:ep.essai ? { filet:'havane', selle:'havane', tapis:'marine', amortisseur:'blanc' } : harnais(hid) }, ep, { caprice:betisesDe(hid, ep), form:ep.essai ? 1 : formOf(hid) + tenueBonus(ep), prof:ep.moniteur ? KIMG + 'p_' + ep.moniteur + '.webp' : null, meteo:meteo().k, compagnons:ep.avec ? compagnonsDe() : null });
+  world.openRide({ def:DEF[hid], eq:ep.essai ? { filet:'havane', selle:'havane', tapis:'marine', amortisseur:'blanc' } : harnais(hid) }, ep, { cavalier:player, caprice:betisesDe(hid, ep), form:ep.essai ? 1 : formOf(hid) + tenueBonus(ep), prof:ep.moniteur ? KIMG + 'p_' + ep.moniteur + '.webp' : null, meteo:meteo().k, compagnons:ep.avec ? compagnonsDe() : null });
 }
 const GA = ['Arrêt', 'Pas', 'Trot', 'Galop']; let hudC = {}, msgT = null;
 const mapX = $('map').getContext('2d');
