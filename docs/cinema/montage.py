@@ -11,8 +11,8 @@ V = {k: v for k, v in zip(' '.join(f'e{e}s{s}{c}' for e, S in ((3, range(2, 8)),
 # l'ordre des plans ; un nombre = durée d'un plan sans parole
 O = {3: ['2 p1 3.4 a p2 2.6 b', '3 p1 3.4 a b p2 2.4', '4 p1 2.7 a b p2 2.9', '5 p1 3.6 a b', '6 a p1 3.8 p2 2.9 b', '7 p1 3.2 p2 2.9 a b p3 4.6'],
      4: ['1 p1 2.8 a b', '2 p1 4.2 a b', '3 p1 3.8 a b', '4 a p1 2.6 b p2 2.7', '5 p1 2.8 a p2 2.8 b', '6 a p1 2.9 p2 2.9 b', '7 p1 2.4 a b p2 4.8 p3 4.8'],
-     5: ['1 p1 4.4 a b', '2 p1 4.6 a p2 3.6 b', '3 a p1 2.8 b p2 4.6', '4 p1 4.4 a b p2 2.8', '5 a p1 4.6 b p2 2.9', '6 a b p1 4.8', '7 p1 2.9 a b p2 4.4 p3 5.0']}[N]
-PRISE = json.load(open(f'{OUT}/prises.json')) if os.path.exists(f'{OUT}/prises.json') else {'e3s6_p1': ['e3s6_p1', .0, 1], 'e4s1_p1': ['e4s1_p1c', .05], 'e4s2_p1': ['e4s2_p1c', .05], 'e4s4_p1': ['e4s4_p1c', .05], 'e4s6_p1': ['e4s6_p1c', .05]}   # {plan: [nom du fichier, début, 1 = à l'envers]} quand ce n'est pas la première prise
+     5: ['1 p1 4.4 a b', '2 p1 4.6 a p2 3.6 b', '3 a p1 2.8 b p2 4.6', '4 p1 4.4 a b p2 2.8', '5 a p1 4.6 b p2 2.6', '6 a b p1 4.8', '7 p1 2.9 a b p2 4.4 p3 5.0']}[N]
+PRISE = json.load(open(f'{OUT}/prises.json')) if os.path.exists(f'{OUT}/prises.json') else {'e3s6_p1': ['e3s6_p1', .0, 1], 'e4s1_p1': ['e4s1_p1c', .05], 'e4s2_p1': ['e4s2_p1c', .05], 'e4s4_p1': ['e4s4_p1c', .05], 'e4s6_p1': ['e4s6_p1c', .05], 'e5s3_p1': ['e5s3_p1c', .1, 1], 'e5s6_a': ['e5s6_ac', .05], 'e5s7_p1': ['e5s7_p1', .0, 1]}   # {plan: [nom du fichier, début, 1 = à l'envers]} quand ce n'est pas la première prise
 T0 = 6.0; t = T0; C = []; M = {}; fin = 0   # C : (nom, début, durée) ; M : moments des répliques
 if N == 3: C.append(('ep3s1', t, 17.2)); M['e3s1a'], M['e3s1b'] = [t + 3.9, t + 7.4], [t + 10.3, t + 13.7]; t += 17.2
 for l in O:
@@ -29,7 +29,9 @@ def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
 X = ['-r', '25', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '13', '-pix_fmt', 'yuv420p', '-threads', '1']
 def clip(c):
     k, _, d = c; o = f'{W}/{k}.mp4'; f, de, *rev = PRISE.get(k, [k, .05])
+    if k == 'e5s7_p3' and os.path.exists(o): return
     if os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(f'{PL}/v_{f}_00001_.mp4' if k != 'ep3s1' else f'{PL}/ep3s1.mp4'): return
+    if k == 'e5s7_p3': return subprocess.run([sys.executable, os.path.join(os.path.dirname(os.path.abspath(__file__)), 'fleur_etoiles.py'), f'{TI}/fleur.png', o], check=True)   # le jasmin d'étoiles, dessiné par programme
     if k == 'ep3s1': return ff('-i', f'{PL}/ep3s1.mp4', '-t', str(d), *X, o)
     n = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'{PL}/v_{f}_00001_.mp4'], capture_output=True, text=True).stdout); de = max(0, min(de, n - .07 - d))
     # 16 → 25 images par seconde d'abord en petit (mouvement), puis agrandi ; ici les deux fichiers sont mélangés à moitié pour garder la douceur

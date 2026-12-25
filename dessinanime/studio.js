@@ -1,5 +1,5 @@
 /* Le studio « Nos voix en derja » (23/12) : enregistrer chaque réplique des Aventuriers du Jasmin et l'entendre aussitôt dans le film. */
-import { EPISODES } from './repliques.js?v=4';
+import { EPISODES } from './repliques.js?v=5';
 import { Lecteur, contexte, nettoie, sonVoix } from './lecteur.js?v=1';
 const $ = id => document.getElementById(id), API = '/api/cinema_voix.php', FAMILLE = ['Anis', 'Imen', 'Essil', 'Salma', 'Amine'];
 const lit = (k, d) => { try{ return localStorage.getItem(k) || d; }catch(e){ return d; } }, note = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
