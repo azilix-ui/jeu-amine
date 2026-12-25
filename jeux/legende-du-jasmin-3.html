@@ -215,7 +215,8 @@ body.menu .back{display:inline-flex}
 <script src="jasmin2/lion/lion.js?v=2"></script>
 <script src="jasmin2/cheval/chevaux.js?v=4"></script>
 <script src="jasmin2/cheval/cavaliers.js?v=4"></script>
-<script src="jasmin2/monture.js?v=4"></script>
+<script src="jasmin2/panthere/panthere.js?v=1"></script>
+<script src="jasmin2/monture.js?v=5"></script>
 <script src="jasmin3/savoir.js"></script>
 <script>
 'use strict';
@@ -1505,7 +1506,7 @@ function drawHero(cx, h, t){
   if(bodySheet && gestesJ && G0 && G0.done && G0.winT && !h.dead){   // la danse de la victoire
     const gs = gestesJ, n = gs.n[5], i = Math.floor((t - G0.winT) * 10) % n, sc = 76 * bodySheet.k / gs.ref, w = gs.cw * sc, hh = gs.ch * sc;
     if(h.face < 0) cx.scale(-1, 1); cx.imageSmoothingQuality = 'high'; if(MONTURE.sur(save)) MONTURE.seul(cx, bodySheet.k, -62, t); cx.drawImage(gs.im, i * gs.cw, 5 * gs.ch, gs.cw, gs.ch, -w / 2, -hh + (gs.pied ? gs.pied * sc : 0), w, hh); cx.restore(); return; }
-  if(bodySheet && MONTURE.sur(save)){   // sur le lion ou un cheval
+  if(bodySheet && MONTURE.sur(save)){   // sur le lion, la panthère ou un cheval
     const HL = MONTURE.dessine(cx, cleCav(), bodySheet.k, h, t, run, air, ph);
     if(HL){ h.still = t; h.lookProf = true; if(h.harissa){ cx.fillStyle = '#ff6a1a'; cx.beginPath(); cx.arc(38, -30, 4 + Math.sin(t * 12), 0, 7); cx.fill(); }
       if(h.chechia && !h.swim){ cx.save(); cx.translate(-3, -HL + 4); cx.fillStyle = '#c4122f'; cx.beginPath(); cx.moveTo(-9, 0); cx.lineTo(9, 0); cx.lineTo(7.5, -11); cx.lineTo(-7.5, -11); cx.closePath(); cx.fill(); cx.fillStyle = '#8a0a1f'; cx.fillRect(-8, -3, 16, 2.5); cx.restore(); }
@@ -1659,7 +1660,7 @@ const tenueTap = lab => async e => { const b = e.target.closest('[data-tn]'); if
     const m = Object.assign({}, g.m, { coins:parDinars ? g.coins : g.coins - k.prix, skins:g.skins.concat(k.id), t:Date.now() }); store.set(mkey(), m); sfx.power(); if(window.Famille && Famille.track && !tracked.has('m:' + player)){ tracked.add('m:' + player); Famille.track('medina', player, [mkey()]); } }
   sfx.tap(); save.tenue = k.id; persist(); renderTenues(); loadBody(player); };
 $('tenues').onclick = tenueTap('tLab'); $('heros').onclick = herosTap;
-// 24/12 (demande d'Amine) : la monture, un lion ou un cheval ; choisie comme une tenue (jasmin2/monture.js)
+// 24/12 (demande d'Amine) : la monture, un lion, une panthère ou un cheval ; choisie comme une tenue (jasmin2/monture.js)
 const cleCav = () => { const tn = tenue(); return heroId() + (tn === 'classique' ? '' : '-' + tn); };
 function renderMonture(){ ['monture', 'eMonture'].forEach(b => { if($(b)) $(b).innerHTML = MONTURE.boutons(save); }); }
 const montureTap = async e => { const b = e.target.closest('[data-mo]'); if(!b) return; audio(); if(!player && !(await choose())) return; save.monture = b.dataset.mo; persist(); if(MONTURE.sur(save)){ MONTURE.charge(cleCav()); S(() => MONTURE.crie(tone, noise))(); } else sfx.tap(); renderMonture(); };
