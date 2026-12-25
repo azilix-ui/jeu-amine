@@ -1,9 +1,9 @@
 /* Le studio « Nos voix en derja » (23/12) : enregistrer chaque réplique des Aventuriers du Jasmin et l'entendre aussitôt dans le film. */
-import { EPISODES } from './repliques.js?v=1';
+import { EPISODES } from './repliques.js?v=2';
 import { Lecteur, contexte, nettoie, sonVoix } from './lecteur.js?v=1';
 const $ = id => document.getElementById(id), API = '/api/cinema_voix.php', FAMILLE = ['Anis', 'Imen', 'Essil', 'Salma', 'Amine'];
 const lit = (k, d) => { try{ return localStorage.getItem(k) || d; }catch(e){ return d; } }, note = (k, v) => { try{ localStorage.setItem(k, v); }catch(e){} };
-let voix = { tn:{}, fr:{}, ar:{} }, Q = new URLSearchParams(location.search), ep = EPISODES[Math.max(0, Math.min(3, +(Q.get('ep') || lit('jasmin-studio-ep', 1)) - 1))], langue = Q.get('film') ? 'fr' : 'tn', qui = lit('jasmin-studio-qui', 'Anis'), prise = null;
+let voix = { tn:{}, fr:{}, ar:{} }, Q = new URLSearchParams(location.search), ep = EPISODES[Math.max(0, Math.min(EPISODES.length - 1, +(Q.get('ep') || lit('jasmin-studio-ep', 1)) - 1))], langue = Q.get('film') ? 'fr' : 'tn', qui = lit('jasmin-studio-qui', 'Anis'), prise = null;
 const ETAT = { charge:'Je prépare les voix…', pret:'', erreur:'Les sons ne répondent pas. Vérifie Internet et recharge la page.' };
 const lecteur = new Lecteur($('film'), k => { $('etat').textContent = ETAT[k] || ''; });
 const LANG = [['tn', '🎙️ Nos voix'], ['ar', 'العربية'], ['fr', 'Français']];

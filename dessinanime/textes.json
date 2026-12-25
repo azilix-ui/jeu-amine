@@ -1,0 +1,242 @@
+{
+ "e3s2a": {
+  "v": "imen",
+  "ton": "gentle",
+  "fr": "Essil, tu te souviens des dattes qu’on mangeait dans ce jardin ?",
+  "ar": "أَسيل، أَتَتَذَكَّرينَ التَّمْرَ الَّذي كُنّا نَأْكُلُهُ في هذا البُسْتان؟"
+ },
+ "e3s2b": {
+  "v": "essil",
+  "ton": "excited",
+  "fr": "Oui, maman ! Regarde ce soleil. C’est le même que sur ton collier !",
+  "ar": "نَعَمْ يا أُمّي! اُنْظُري إلى هذِهِ الشَّمْس! إنَّها مِثْلُ الَّتي في قِلادَتِكِ!"
+ },
+ "e3s3a": {
+  "v": "anis",
+  "ton": "curious",
+  "fr": "Le canal se divise en trois. Où est passé le troisième chemin ?",
+  "ar": "القَناةُ تَنْقَسِمُ إلى ثَلاثَة. أَيْنَ الطَّريقُ الثّالِث؟"
+ },
+ "e3s3b": {
+  "v": "essil",
+  "ton": "excited",
+  "fr": "Sous les dattes, papa ! Regarde où s’arrête l’ombre.",
+  "ar": "تَحْتَ التَّمْرِ يا أَبي! اُنْظُرْ أَيْنَ يَنْتَهي الظِّلّ."
+ },
+ "e3s4a": {
+  "v": "amine",
+  "ton": "curious",
+  "fr": "Allô, monsieur Fennec ? Une datte voudrait vous parler !",
+  "ar": "أَلو، سَيِّد فَنَك؟ تَمْرَةٌ تُريدُ أَنْ تُكَلِّمَك!"
+ },
+ "e3s4b": {
+  "v": "salma",
+  "ton": "whispers",
+  "fr": "Amine, repose ce téléphone ! Ses petits dorment dans le panier !",
+  "ar": "أَمين، ضَعِ الهاتِف! صِغارُهُ نائِمونَ في السَّلَّة!"
+ },
+ "e3s5a": {
+  "v": "essil",
+  "ton": "nervous",
+  "fr": "Papa, n’ouvre pas la vanne ! On va inonder leur maison !",
+  "ar": "أَبي، لا تَفْتَحِ الماء! سَنُغْرِقُ بَيْتَهُم!"
+ },
+ "e3s5b": {
+  "v": "anis",
+  "ton": "gentle",
+  "fr": "Bien vu, Essil. Et si on faisait passer l’eau de l’autre côté ?",
+  "ar": "مَعَكِ حَقٌّ يا أَسيل. ما رَأْيُكِ أَنْ يَمُرَّ الماءُ مِنَ الجِهَةِ الأُخْرى؟"
+ },
+ "e3s6a": {
+  "v": "imen",
+  "ton": "gentle",
+  "fr": "Pose la dernière pierre ici, Amine. Tout doucement.",
+  "ar": "ضَعِ الحَجَرَ الأَخيرَ هُنا يا أَمين. بِهُدوء."
+ },
+ "e3s6b": {
+  "v": "amine",
+  "ton": "excited",
+  "fr": "Ça contourne le nid ! Allô, la datte ? Où est-ce que tu vas ?",
+  "ar": "الماءُ يَدورُ حَوْلَ السَّلَّة! أَلو، يا تَمْرَة؟ إلى أَيْنَ تَذْهَبين؟"
+ },
+ "e3s7a": {
+  "v": "essil",
+  "ton": "surprised",
+  "fr": "Tu entends, papa ? La datte a cogné une fois, et j’ai entendu trois coups !",
+  "ar": "أَتَسْمَعُ يا أَبي؟ ضَرَبَتِ التَّمْرَةُ مَرَّةً واحِدَة، وسَمِعْتُ ثَلاثَ ضَرَبات!"
+ },
+ "e3s7b": {
+  "v": "anis",
+  "ton": "amazed",
+  "fr": "C’est un écho ! Et cette miniature ressemble à l’amphithéâtre d’El Jem.",
+  "ar": "إنَّهُ الصَّدى! وهذا المُجَسَّمُ يُشْبِهُ مَسْرَحَ الجَمّ."
+ },
+ "e4s1a": {
+  "v": "amine",
+  "ton": "sad",
+  "fr": "Salma, où est l’écho ? Hier, il m’a répondu trois fois !",
+  "ar": "سَلْمى، أَيْنَ الصَّدى؟ أَمْسِ أَجابَني ثَلاثَ مَرّات!"
+ },
+ "e4s1b": {
+  "v": "salma",
+  "ton": "whispers",
+  "fr": "Chut… J’entends un petit sifflement sous nos pieds.",
+  "ar": "صَهْ… أَسْمَعُ صَفيرًا صَغيرًا تَحْتَ أَقْدامِنا."
+ },
+ "e4s2a": {
+  "v": "imen",
+  "ton": "curious",
+  "fr": "Dis-moi, Essil, ça a des plumes, un écho ?",
+  "ar": "قولي لي يا أَسيل، هَلْ لِلصَّدى ريش؟"
+ },
+ "e4s2b": {
+  "v": "essil",
+  "ton": "curious",
+  "fr": "C’est une plume d’hirondelle ! Pourquoi est-ce qu’elle appelle toute seule ?",
+  "ar": "هذِهِ ريشَةُ سُنونُوَّة! لِماذا تُنادي وَحْدَها؟"
+ },
+ "e4s3a": {
+  "v": "anis",
+  "ton": "gentle",
+  "fr": "Ferme les yeux et dis-moi d’où vient le son.",
+  "ar": "أَغْمِضي عَيْنَيْكِ، وقولي لي مِنْ أَيْنَ يَأْتي الصَّوْت."
+ },
+ "e4s3b": {
+  "v": "essil",
+  "ton": "surprised",
+  "fr": "De gauche ! Mais il y a deux voix. Une tout près, l’autre loin.",
+  "ar": "مِنَ اليَسار! لكِنْ هُناكَ صَوْتان: واحِدٌ قَريبٌ وواحِدٌ بَعيد."
+ },
+ "e4s4a": {
+  "v": "amine",
+  "ton": "surprised",
+  "fr": "Fiii… Pourquoi je klaxonne quand je siffle ?",
+  "ar": "فييي… لِماذا أُزَمِّرُ مِثْلَ السَّيّارَةِ عِنْدَما أُصَفِّر؟"
+ },
+ "e4s4b": {
+  "v": "salma",
+  "ton": "laughs",
+  "fr": "Regarde ce petit ! Je crois qu’il te prend pour sa maman.",
+  "ar": "اُنْظُرْ إلى هذا الصَّغير! أَظُنُّهُ يَحْسَبُكَ أُمَّه."
+ },
+ "e4s5a": {
+  "v": "essil",
+  "ton": "nervous",
+  "fr": "Sa maman est dehors. Il suit l’écho et s’éloigne d’elle !",
+  "ar": "أُمُّهُ في الخارِج. إنَّهُ يَتْبَعُ الصَّدى ويَبْتَعِدُ عَنْها!"
+ },
+ "e4s5b": {
+  "v": "anis",
+  "ton": "gentle",
+  "fr": "Montrons-lui le chemin vers la lumière, sans lui faire peur.",
+  "ar": "لِنُرِهِ الطَّريقَ إلى الضَّوْء، مِنْ دونِ أَنْ نُخيفَه."
+ },
+ "e4s6a": {
+  "v": "imen",
+  "ton": "gentle",
+  "fr": "Amine, laisse-lui la place. Qu’il suive la fleur de lumière.",
+  "ar": "أَمين، اُتْرُكْ لَهُ الطَّريق. دَعْهُ يَتْبَعْ زَهْرَةَ الضَّوْء."
+ },
+ "e4s6b": {
+  "v": "amine",
+  "ton": "excited",
+  "fr": "Il ouvre les ailes… Il vole ! Maman, il vole !",
+  "ar": "إنَّهُ يَفْتَحُ جَناحَيْه… إنَّهُ يَطير! أُمّي، إنَّهُ يَطير!"
+ },
+ "e4s7a": {
+  "v": "essil",
+  "ton": "curious",
+  "fr": "Papa, c’est l’écho qui revient ou les hirondelles qui répondent ?",
+  "ar": "أَبي، هَلْ عادَ الصَّدى، أَمِ السُّنونُوُّ يُجيبُنا؟"
+ },
+ "e4s7b": {
+  "v": "anis",
+  "ton": "laughs",
+  "fr": "Demande-leur… mais par pitié, pas de klaxon !",
+  "ar": "اِسْأَليهِم… لكِنْ أَرْجوكِ، بِلا زَمّور!"
+ },
+ "e5s1a": {
+  "v": "amine",
+  "ton": "nervous",
+  "fr": "Salma ! La fleur s’est éteinte ! Elle n’a plus de piles ?",
+  "ar": "سَلْمى! اِنْطَفَأَتِ الزَّهْرَة! هَلِ انْتَهَتْ بَطّارِيَّتُها؟"
+ },
+ "e5s1b": {
+  "v": "salma",
+  "ton": "laughs",
+  "fr": "Une fleur n’a pas de piles, Amine ! Écoute… quelqu’un pleure derrière la dune.",
+  "ar": "الزَّهْرَةُ لَيْسَ فيها بَطّارِيَّةٌ يا أَمين! اِسْمَعْ… أَحَدٌ يَبْكي وَراءَ الكَثيب."
+ },
+ "e5s2a": {
+  "v": "imen",
+  "ton": "gentle",
+  "fr": "Oh, un petit chameau ! Il est tout seul, et il a froid.",
+  "ar": "آه، جَمَلٌ صَغير! إنَّهُ وَحيدٌ ويَشْعُرُ بِالبَرْد."
+ },
+ "e5s2b": {
+  "v": "essil",
+  "ton": "excited",
+  "fr": "Regarde sa clochette, maman ! Sa maman a sûrement la même !",
+  "ar": "اُنْظُري إلى جَرَسِهِ يا أُمّي! لا شَكَّ أَنَّ أُمَّهُ لَها جَرَسٌ مِثْلُه!"
+ },
+ "e5s3a": {
+  "v": "anis",
+  "ton": "curious",
+  "fr": "Le vent a effacé les traces. Comment retrouver la caravane ?",
+  "ar": "الرّيحُ مَحَتِ الآثار. كَيْفَ نَجِدُ القافِلَة؟"
+ },
+ "e5s3b": {
+  "v": "essil",
+  "ton": "excited",
+  "fr": "Avec les étoiles, papa ! Celle-là montre toujours le nord. On lui tourne le dos, et on va vers le sud !",
+  "ar": "بِالنُّجومِ يا أَبي! تِلْكَ تَدُلُّ دائِمًا عَلى الشَّمال. نُديرُ لَها ظَهْرَنا، ونَسيرُ نَحْوَ الجَنوب!"
+ },
+ "e5s4a": {
+  "v": "amine",
+  "ton": "surprised",
+  "fr": "Eh ! Il mange mon pull ! Je ne suis pas une salade !",
+  "ar": "إنَّهُ يَأْكُلُ سُتْرَتي! أَنا لَسْتُ سَلَطَة!"
+ },
+ "e5s4b": {
+  "v": "salma",
+  "ton": "laughs",
+  "fr": "Il a faim, Amine ! Donne-lui tes dattes… oui, même la dernière !",
+  "ar": "إنَّهُ جائِعٌ يا أَمين! أَعْطِهِ تَمْرَك… نَعَم، حَتّى الأَخيرَة!"
+ },
+ "e5s5a": {
+  "v": "essil",
+  "ton": "excited",
+  "fr": "Papa, fais sonner la cloche trois fois ! Comme l’écho d’El Jem !",
+  "ar": "أَبي، دُقَّ الجَرَسَ ثَلاثَ مَرّات! مِثْلَ صَدى الجَمّ!"
+ },
+ "e5s5b": {
+  "v": "anis",
+  "ton": "whispers",
+  "fr": "Chut… Tu entends ? Là-bas, une autre cloche nous répond !",
+  "ar": "صَهْ… أَتَسْمَعين؟ هُناك، جَرَسٌ آخَرُ يُجيبُنا!"
+ },
+ "e5s6a": {
+  "v": "imen",
+  "ton": "gentle",
+  "fr": "Laisse-le partir, Amine. Regarde qui l’attend, là-bas.",
+  "ar": "دَعْهُ يَذْهَبْ يا أَمين. اُنْظُرْ مَنْ يَنْتَظِرُهُ هُناك."
+ },
+ "e5s6b": {
+  "v": "amine",
+  "ton": "happy",
+  "fr": "C’est sa maman ! Il court, il court… Au revoir, petit chameau !",
+  "ar": "إنَّها أُمُّه! إنَّهُ يَجْري، يَجْري… إلى اللِّقاءِ يا جَمَلي الصَّغير!"
+ },
+ "e5s7a": {
+  "v": "essil",
+  "ton": "excited",
+  "fr": "Papa, le jasmin se rallume ! C’est quand on aide quelqu’un qu’il brille !",
+  "ar": "أَبي، الياسَمينُ يُضيءُ مِنْ جَديد! إنَّهُ يُضيءُ عِنْدَما نُساعِدُ أَحَدًا!"
+ },
+ "e5s7b": {
+  "v": "anis",
+  "ton": "gentle",
+  "fr": "Oui, ma fille. Et ce soir, toutes les étoiles brillent avec lui.",
+  "ar": "نَعَمْ يا ابْنَتي. واللَّيْلَة، كُلُّ النُّجومِ تُضيءُ مَعَه."
+ }
+}
