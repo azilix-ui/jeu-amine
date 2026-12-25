@@ -1,9 +1,9 @@
-// Dezz : fabrique les niveaux → jeux/dezz/niveaux.js   (node docs/dezz/genere.mjs, une minute environ)
+// Tarsif : fabrique les niveaux → jeux/tarsif/niveaux.js   (node docs/tarsif/genere.mjs, une minute environ)
 // Chaque cour est creusée au hasard (graine fixe), les ronds sont posés, puis on part de la fin (toutes les caisses sur les ronds) et on TIRE les caisses
 // à l'envers dans toutes les situations possibles : chaque situation atteinte est donc faisable, et sa distance = le plus petit nombre de poussées (par).
 // On garde les départs les plus intéressants (on change souvent de caisse et de direction), sans doublon même tourné ou retourné.
 import fs from 'fs';
-import { depart, resous, bouge, distances } from '../../jeux/dezz/regles.js';
+import { depart, resous, bouge, distances } from '../../jeux/tarsif/regles.js';
 function hasard(graine){ let s = graine >>> 0; return () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 const MONDES = [   // w, h : la cour sans ses murs ; sol : nombre de cases de sol ; par : la fourchette de poussées, du 1er au dernier niveau
   { nom:'nabeul', n:15, w:[3, 5], h:[3, 5], sol:[8, 16], caisses:[1, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2], par:[1, 9] },
@@ -54,4 +54,4 @@ for(const M of MONDES){ const niveaux = [];
     const r = resous(depart({ g:mieux.g }), 2e6); if(!r.ok || r.poussees !== mieux.par) throw new Error('solveur : ' + JSON.stringify([M.nom, n, mieux, r.ok, r.poussees]));
     vus.add(mieux.f); niveaux.push({ g:mieux.g, par:mieux.par, sol:r.dirs.join('') }); }
   out.push({ monde:M.nom, niveaux }); console.log(M.nom, niveaux.map(x => x.par).join(' ')); }
-fs.writeFileSync(new URL('../../jeux/dezz/niveaux.js', import.meta.url), '// fabriqué par docs/dezz/genere.mjs : par = le plus petit nombre de poussées (vérifié par le solveur), sol = une solution (h, b, g, d)\nexport const MONDES = [\n' + out.map(m => `{ monde:'${m.monde}', niveaux:[\n${m.niveaux.map(x => '  ' + JSON.stringify(x)).join(',\n')}\n] }`).join(',\n') + '\n];\n');
+fs.writeFileSync(new URL('../../jeux/tarsif/niveaux.js', import.meta.url), '// fabriqué par docs/tarsif/genere.mjs : par = le plus petit nombre de poussées (vérifié par le solveur), sol = une solution (h, b, g, d)\nexport const MONDES = [\n' + out.map(m => `{ monde:'${m.monde}', niveaux:[\n${m.niveaux.map(x => '  ' + JSON.stringify(x)).join(',\n')}\n] }`).join(',\n') + '\n];\n');

@@ -287,21 +287,21 @@ Demandé par le papa : colorier les paysages des mondes du Jasmin, créer les co
 - **11/12 — Nos héros** (demande du papa : Mario et Huggy Wuggy, personnages protégés, refusés → deux personnages inventés) : catégorie « 🦸 Nos héros » (`HERO`, `pick:h`, préfixe `h-`) : le petit héros des nuages (chéchia, cape, babouches, au-dessus de Sidi Bou Saïd), Doudou le monstre rigolo (gros, rond, à pois, une dent, petites cornes, bras courts), la danse des deux amis, Doudou joue à cache-cache. Trait `__t2i` + modèle `__edit` (graines 7301-7324), `docs/atelier/build_heros.py`.
 - **03/12 — Noël** : catégorie « 🎄 Noël » (`NOEL`, `pick:n`, préfixe `n-`) : 12 dessins (sapin, bonhomme de neige, enfants et bonhomme, cadeaux, père Noël, petit renne, pain d'épices, maison sous la neige, ourson qui patine, couronne, chaussettes, village), trait et modèle en couleur faits dans ComfyUI (`docs/atelier/build_noel.py` ; le traîneau n'est pas gardé).
 
-## Dezz (دزّ, « pousse ! ») — `jeux/dezz.html` (le casse-tête des caisses du souk) (25/12)
+## Tarsif (ترصيف, « arrangement ») — `jeux/tarsif.html` (le casse-tête des caisses du souk) (25/12)
 
 Demandé par le papa avec une vidéo (`casse tete.mp4`, stage 2 d'un petit jeu sur téléphone d'enfant : un bonhomme pousse des boîtes sur des ronds rouges). On garde seulement le mécanisme : ni les dessins, ni les niveaux du jeu filmé. Le héros est un porteur du souk (la famille en jebba et chéchia).
-- **Règles** (`jeux/dezz/regles.js`, sans dessin) : on marche d'une case, on pousse une seule caisse à la fois, on ne tire jamais ; gagné quand chaque caisse est sur un rond. `coincees()` reconnaît une caisse perdue (coin, mur sans rond, caisses figées) : elle montre 😅 et le jeu propose ↶, sans jamais dire « perdu ».
+- **Règles** (`jeux/tarsif/regles.js`, sans dessin) : on marche d'une case, on pousse une seule caisse à la fois, on ne tire jamais ; gagné quand chaque caisse est sur un rond. `coincees()` reconnaît une caisse perdue (coin, mur sans rond, caisses figées) : elle montre 😅 et le jeu propose ↶, sans jamais dire « perdu ».
 - **Solveur** (`resous`, A* sur les poussées) : le plus petit nombre de poussées (`par`), pour les étoiles, les tests et 💡 (moins de 40 ms sur les 60 niveaux au départ, en Node).
-- **Niveaux** (`niveaux.js`, `node docs/dezz/genere.mjs`, environ 8 minutes) : cours creusées au hasard (graine fixe), puis les caisses sont **tirées** depuis la fin dans toutes les situations possibles ; on garde les départs où il faut le plus changer de caisse. Nabeul (1 ou 2 caisses, 1 à 9 poussées), Douz (2 ou 3, 7 à 18), Testour (3, 16 à 27), Mahdia (3 ou 4, 20 à 34). 9 × 9 cases au plus, pour un téléphone tenu droit.
+- **Niveaux** (`niveaux.js`, `node docs/tarsif/genere.mjs`, environ 8 minutes) : cours creusées au hasard (graine fixe), puis les caisses sont **tirées** depuis la fin dans toutes les situations possibles ; on garde les départs où il faut le plus changer de caisse. Nabeul (1 ou 2 caisses, 1 à 9 poussées), Douz (2 ou 3, 7 à 18), Testour (3, 16 à 27), Mahdia (3 ou 4, 20 à 34). 9 × 9 cases au plus, pour un téléphone tenu droit.
 - **Ouverture** : Nabeul et Douz tout de suite (Douz après 5 niveaux pour Amine), puis 5 niveaux gagnés dans le marché d'avant ; on peut toujours sauter un niveau.
 - **Jouer** : glisser (un pas par case parcourue), toucher une case (il y va tout seul), toucher une caisse voisine (il la pousse), flèches à l'écran en option, clavier (flèches, Z, R, I, P). ↶ revient avant la dernière poussée.
 - **Aide en 3 étapes** 💡 : la caisse qui brille, le sens, puis les petits points à suivre (2 étoiles au plus, sauf Amine). Amine : la bonne caisse brille toute seule après 15 s.
-- **Étoiles** (sur les poussées) : ⭐⭐⭐ jusqu'à par + 2 (par + 4 pour Amine), ⭐⭐ jusqu'à 1,5 × par + 4. Record `Famille.score('dezz', 'etoiles', total)`.
+- **Étoiles** (sur les poussées) : ⭐⭐⭐ jusqu'à par + 2 (par + 4 pour Amine), ⭐⭐ jusqu'à 1,5 × par + 4. Record `Famille.score('tarsif', 'etoiles', total)`.
 - **Voix** : arabe par défaut, français pour Amine (Lulu), réglage ⚙️ par enfant. **Sons** : Web Audio.
-- **Images** : ComfyUI (FLUX.2 klein, préfixe `dezz/`, graines 9101-9122, 9200-9274, 9301-9306), 8 héros × 5 poses d'après `houma_<id>_jebba.png`, 4 caisses, le rond en zellige, 4 lieux, 2 menus ; `python3 docs/dezz/build_images.py <dossier>`. Les habits blancs prennent le vert du fond : six poses refaites sur fond bleu (`coupe_bleu`). Sols et murs : `maison/tex/`.
-- **Tests** : `node docs/dezz/test-regles.mjs` (règles, les 60 solutions, le solveur retrouve `par`, l'aide suivie jusqu'au bout gagne, aucune fausse alerte « coincée », pas de doublon même tourné). Playwright : téléphone, tablette en portrait et en paysage. `window.__dezz`.
-- **Un seul fichier** : `python3 docs/dezz/un-fichier.py <sortie.html>` (hors ligne, sans le site).
-- Sauvegarde `dezz:<Prénom>` {niv:{'<marché>-<n>':{e, g}}, monde, t}.
+- **Images** : ComfyUI (FLUX.2 klein, préfixe `dezz/`, le premier nom du jeu, graines 9101-9122, 9200-9274, 9301-9306), 8 héros × 5 poses d'après `houma_<id>_jebba.png`, 4 caisses, le rond en zellige, 4 lieux, 2 menus ; `python3 docs/tarsif/build_images.py <dossier>`. Les habits blancs prennent le vert du fond : six poses refaites sur fond bleu (`coupe_bleu`). Sols et murs : `maison/tex/`.
+- **Tests** : `node docs/tarsif/test-regles.mjs` (règles, les 60 solutions, le solveur retrouve `par`, l'aide suivie jusqu'au bout gagne, aucune fausse alerte « coincée », pas de doublon même tourné). Playwright : téléphone, tablette en portrait et en paysage. `window.__tarsif`.
+- **Un seul fichier** : `python3 docs/tarsif/un-fichier.py <sortie.html>` (hors ligne, sans le site).
+- Sauvegarde `tarsif:<Prénom>` {niv:{'<marché>-<n>':{e, g}}, monde, t}.
 - **Pas encore fait** : défi du jour, éditeur de niveaux, bruitages ElevenLabs, mode à deux.
 
 ## Gattous (قطّوس, « le chat ») — `jeux/gattous.html` (le sudoku des neuf chats) (22/12)

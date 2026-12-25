@@ -1,5 +1,5 @@
-"""Dezz : les images ComfyUI -> jeux/dezz/img/
-   python3 docs/dezz/build_images.py <dossier contenant dezz/*.png>   (graines 9101-9122 et 9200-9274, 9301-9306 pour les poses « B », préfixe dezz/)
+"""Tarsif : les images ComfyUI -> jeux/tarsif/img/
+   python3 docs/tarsif/build_images.py <dossier contenant dezz/*.png>   (graines 9101-9122 et 9200-9274, 9301-9306 pour les poses « B », préfixe dezz/, le premier nom du jeu)
    Personnages (fond vert) : détourés, tous à la même échelle pour un même héros, pieds en bas ; caisses et rond : détourés ; fonds et menus : webp 1600 px."""
 import sys, os, glob
 from concurrent.futures import ProcessPoolExecutor
@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image, ImageChops, ImageFilter
 ICI = os.path.dirname(os.path.abspath(__file__)); RACINE = os.path.dirname(os.path.dirname(ICI))
 sys.path.insert(0, os.path.join(RACINE, 'docs', 'houma')); from detoure import cut
-SRC = os.path.join(sys.argv[1], 'dezz'); DST = os.path.join(RACINE, 'jeux', 'dezz', 'img')
+SRC = os.path.join(sys.argv[1], 'dezz'); DST = os.path.join(RACINE, 'jeux', 'tarsif', 'img')
 HEROS = ['amine', 'salma', 'essil', 'anis', 'imen', 'nour', 'yasmine', 'fares']; POSES = ['face', 'marche', 'pousse', 'dos', 'joie']
 def dernier(n): l = sorted(glob.glob(os.path.join(SRC, n + '_0*.png'))); return l[-1]
 def boite(im): return im.getchannel('A').point(lambda v: 255 if v > 60 else 0).getbbox()

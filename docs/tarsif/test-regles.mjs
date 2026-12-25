@@ -1,7 +1,7 @@
-// Dezz : node docs/dezz/test-regles.mjs   (les règles, et chacune des 60 cours est faisable)
+// Tarsif : node docs/tarsif/test-regles.mjs   (les règles, et chacune des 60 cours est faisable)
 import assert from 'node:assert';
-import { depart, bouge, gagne, chemin, coincees, resous, indice, etoiles } from '../../jeux/dezz/regles.js';
-import { MONDES } from '../../jeux/dezz/niveaux.js';
+import { depart, bouge, gagne, chemin, coincees, resous, indice, etoiles } from '../../jeux/tarsif/regles.js';
+import { MONDES } from '../../jeux/tarsif/niveaux.js';
 let n = 0; const ok = (v, m) => { assert.ok(v, m); n++; }, eg = (a, b, m) => { assert.deepStrictEqual(a, b, m); n++; };
 let E = depart({ g:['######', '#@$ .#', '######'] }), r = bouge(E, 'd');
 eg(r.ev.type, 'pousse'); eg(r.E.pousses, 1); eg(E.pousses, 0, 'l\'état d\'avant ne change pas'); r = bouge(r.E, 'd'); ok(r.ev.range && gagne(r.E)); eg(bouge(r.E, 'd').ev.raison, 'caisse-mur'); eg(bouge(E, 'h').ev.raison, 'mur');

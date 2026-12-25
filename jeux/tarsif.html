@@ -12,15 +12,15 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="color-scheme" content="light">
 <meta name="theme-color" content="#8a2b1c">
-<title>Dezz · دزّ · pousse !</title>
+<title>Tarsif · ترصيف · range tout !</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%93%A6%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
 <style>
-/* Dezz (دزّ, « pousse ! »), 25/12 : le casse-tête des caisses, d'après une vidéo filmée par le papa (un petit bonhomme pousse des boîtes sur des ronds).
+/* Tarsif (ترصيف, « arrangement »), 25/12 : le casse-tête des caisses, d'après une vidéo filmée par le papa (un petit bonhomme pousse des boîtes sur des ronds).
    Rien du jeu filmé : les porteurs du souk sont la famille, en jebba et chéchia ; 4 lieux (Nabeul, Douz, Testour, Mahdia), 60 niveaux fabriqués et vérifiés.
-   Code : dezz/regles.js (règles et solveur, testés : docs/dezz/test-regles.mjs), dezz/niveaux.js (docs/dezz/genere.mjs), dezz/jeu.js. Images : docs/dezz/build_images.py. */
+   Code : tarsif/regles.js (règles et solveur, testés : docs/tarsif/test-regles.mjs), tarsif/niveaux.js (docs/tarsif/genere.mjs), tarsif/jeu.js. Images : docs/tarsif/build_images.py. */
 :root{ --brique:#8a2b1c; --or:#ffc94a; --creme:#fff8ea; --encre:#3a1a10; }
 *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 html, body{ margin:0; height:100%; overflow:hidden; background:#5d2416; font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
@@ -28,8 +28,8 @@ button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; 
 button:focus-visible, a:focus-visible{ outline:4px solid var(--or); outline-offset:2px; }
 .ecran{ position:fixed; inset:0; display:none; }
 .ecran.on{ display:block; }
-#menu{ background:#5d2416 url(dezz/img/menu.webp) center/cover; overflow:auto; touch-action:pan-y; }
-@media (orientation:portrait){ #menu{ background-image:url(dezz/img/menu_p.webp); } }
+#menu{ background:#5d2416 url(tarsif/img/menu.webp) center/cover; overflow:auto; touch-action:pan-y; }
+@media (orientation:portrait){ #menu{ background-image:url(tarsif/img/menu_p.webp); } }
 #menu::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(60,20,10,.1), rgba(60,20,10,.6)); pointer-events:none; }
 .boite{ position:relative; max-width:900px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 14px calc(28px + env(safe-area-inset-bottom)); }
 .haut{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
@@ -87,7 +87,7 @@ h1 span{ display:block; } h1 small{ display:block; margin-top:.35em; font-family
 <body>
 <section class="ecran on" id="menu"><div class="boite">
   <div class="haut"><a class="pill" id="retour" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button><span class="esp"></span><button class="pill" id="bReg" aria-label="Réglages">⚙️</button></div>
-  <div class="titre"><img id="heroT" src="dezz/img/amine_pousse.webp" alt=""><h1><span lang="ar" dir="rtl">دزّ</span><small>Dezz · pousse !</small></h1></div>
+  <div class="titre"><img id="heroT" src="tarsif/img/amine_pousse.webp" alt=""><h1><span lang="ar" dir="rtl">ترصيف</span><small>Tarsif · range tout !</small></h1></div>
   <button class="pill go" id="continuer">▶ Jouer</button>
   <div class="carte"><h2>Les marchés</h2><div class="mondes" id="mondes"></div></div>
   <div class="carte"><h2 id="nivTitre">Les niveaux</h2><div class="niveaux" id="niveaux"></div></div>
@@ -111,13 +111,13 @@ h1 span{ display:block; } h1 small{ display:block; margin-top:.35em; font-family
 <script>
 /* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur */
 (function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
-  d.textContent = '⚠️ Dezz : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
-  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'dezz : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }).catch(function(){}); }catch(e){} }
+  d.textContent = '⚠️ Tarsif : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'tarsif : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }).catch(function(){}); }catch(e){} }
   addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
   addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
-  setTimeout(function(){ if(!window.__dezz) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+  setTimeout(function(){ if(!window.__tarsif) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
 </script>
 <script src="../famille.js"></script>
-<script type="module" src="dezz/jeu.js?v=1"></script>
+<script type="module" src="tarsif/jeu.js?v=1"></script>
 </body>
 </html>

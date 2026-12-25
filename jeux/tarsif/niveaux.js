@@ -1,4 +1,4 @@
-// fabriqué par docs/dezz/genere.mjs : par = le plus petit nombre de poussées (vérifié par le solveur), sol = une solution (h, b, g, d)
+// fabriqué par docs/tarsif/genere.mjs : par = le plus petit nombre de poussées (vérifié par le solveur), sol = une solution (h, b, g, d)
 export const MONDES = [
 { monde:'nabeul', niveaux:[
   {"g":["_####","##@ #","#   #","#.$ #","#####"],"par":1,"sol":"bdbg"},

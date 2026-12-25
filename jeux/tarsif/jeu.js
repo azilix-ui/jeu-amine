@@ -1,10 +1,10 @@
-/* Dezz (دزّ, « pousse ! ») : le dessin, les doigts, les sons, les voix, la sauvegarde. Les règles et le solveur sont dans regles.js. */
+/* Tarsif (ترصيف, « arrangement ») : le dessin, les doigts, les sons, les voix, la sauvegarde. Les règles et le solveur sont dans regles.js. */
 import { DIRS, pas, depart, gagne, bouge, chemin, coincees, indice, seuils, etoiles } from './regles.js';
 import { MONDES } from './niveaux.js';
 
 const $ = id => document.getElementById(id);
 const IMG = new URL('./img/', import.meta.url).href, J = new URL('../', import.meta.url).href;
-const DANS = window.DEZZ_IMAGES || null;   // la version en un seul fichier (docs/dezz/un-fichier.py) range les images ici
+const DANS = window.TARSIF_IMAGES || null;   // la version en un seul fichier (docs/tarsif/un-fichier.py) range les images ici
 const adr = n => DANS ? DANS[n] || '' : (n.includes('/') ? J : IMG) + n + '.webp';
 const store = { get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } }, set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} } };
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
@@ -26,12 +26,12 @@ const pret = i => i && i.complete && i.naturalWidth > 0;
 
 /* ---------- la sauvegarde ---------- */
 let joueur = null, sv = null;
-const cle = () => 'dezz:' + joueur, petit = () => sans(joueur) === 'amine';
+const cle = () => 'tarsif:' + joueur, petit = () => sans(joueur) === 'amine';
 const neuf = () => ({ niv:{}, monde:'nabeul', t:0 });
 function sauve(){ if(!joueur) return; sv.t = Date.now(); store.set(cle(), sv); }
 async function setJoueur(n){
-  joueur = n; sv = Object.assign(neuf(), store.get(cle(), null) || {}); store.set('dezz-joueur', n); langue = store.get('dezz-langue:' + n, petit() ? 'fr' : 'ar');
-  if(window.Famille && Famille.track){ Famille.track('dezz', n, [cle()]); try{ const r = await Famille.load('dezz', n), d = r && r[cle()]; if(d && joueur === n && (d.t || 0) > (sv.t || 0)){ sv = Object.assign(neuf(), d); store.set(cle(), sv); } }catch(e){} }
+  joueur = n; sv = Object.assign(neuf(), store.get(cle(), null) || {}); store.set('tarsif-joueur', n); langue = store.get('tarsif-langue:' + n, petit() ? 'fr' : 'ar');
+  if(window.Famille && Famille.track){ Famille.track('tarsif', n, [cle()]); try{ const r = await Famille.load('tarsif', n), d = r && r[cle()]; if(d && joueur === n && (d.t || 0) > (sv.t || 0)){ sv = Object.assign(neuf(), d); store.set(cle(), sv); } }catch(e){} }
   for(const p of ['face', 'marche', 'pousse', 'dos', 'joie']) img(heros() + '_' + p);
   if(!P) menu();
 }
@@ -55,7 +55,7 @@ let langue = 'ar';
 function dit(fr, ar){ if(langue === 'off' || (window.FamilleVoix && !FamilleVoix.on())) return; try{ speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(langue === 'ar' ? ar : fr); u.lang = langue === 'ar' ? 'ar' : 'fr-FR'; speechSynthesis.speak(u); }catch(e){} }
 
 /* ---------- les sons (Web Audio) ---------- */
-let AC = null, sonOn = store.get('dezz-son', true), bruit = null;
+let AC = null, sonOn = store.get('tarsif-son', true), bruit = null;
 const ac = () => { if(!AC){ try{ AC = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){} } if(AC && AC.state === 'suspended') AC.resume(); return AC; };
 function ton(f, d, type = 'sine', v = .1, f2 = 0, t0 = 0){ if(!sonOn) return; const a = ac(); if(!a) return; const t = a.currentTime + t0, o = a.createOscillator(), g = a.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if(f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + d); o.connect(g); g.connect(a.destination); o.start(t); o.stop(t + d + .02); }
@@ -86,12 +86,12 @@ $('menu').addEventListener('click', async e => {
 function modal(h){ $('modalC').innerHTML = h; $('modal').classList.add('on'); const b = $('modalC').querySelector('button'); if(b) b.focus({ preventScroll:true }); }
 const ouvert = () => $('modal').classList.contains('on'), ferme = () => $('modal').classList.remove('on');
 function reglages(){
-  const croix = store.get('dezz-croix', false);
+  const croix = store.get('tarsif-croix', false);
   modal(`<h2>⚙️ Réglages</h2><div class="reg">La voix<button class="pill" id="rL">${{ ar:'العربية', fr:'Français', off:'🔇 Sans voix' }[langue]}</button></div><div class="reg">Les bruits<button class="pill" id="rS">${sonOn ? '🔊 Oui' : '🔇 Non'}</button></div>
     <div class="reg">Les flèches à l'écran<button class="pill" id="rC">${croix ? '✅ Oui' : 'Non'}</button></div><div class="rang"><button class="pill go" id="rF">C'est bon</button></div>`);
-  $('rL').onclick = () => { langue = { ar:'fr', fr:'off', off:'ar' }[langue]; store.set('dezz-langue:' + joueur, langue); reglages(); dit('Pousse les caisses !', 'اِدْفَعِ الصَّنَادِيقَ!'); };
-  $('rS').onclick = () => { sonOn = !sonOn; store.set('dezz-son', sonOn); reglages(); SON.range(); };
-  $('rC').onclick = () => { store.set('dezz-croix', !croix); $('croix').classList.toggle('on', !croix); taille(); reglages(); };
+  $('rL').onclick = () => { langue = { ar:'fr', fr:'off', off:'ar' }[langue]; store.set('tarsif-langue:' + joueur, langue); reglages(); dit('Pousse les caisses !', 'اِدْفَعِ الصَّنَادِيقَ!'); };
+  $('rS').onclick = () => { sonOn = !sonOn; store.set('tarsif-son', sonOn); reglages(); SON.range(); };
+  $('rC').onclick = () => { store.set('tarsif-croix', !croix); $('croix').classList.toggle('on', !croix); taille(); reglages(); };
   $('rF').onclick = ferme;
 }
 
@@ -101,14 +101,14 @@ const DUREE = .13;   // un pas
 function taille(){ DPR = Math.min(2, window.devicePixelRatio || 1); W = innerWidth; H = innerHeight; cv.width = Math.round(W * DPR); cv.height = Math.round(H * DPR); geo(); }
 addEventListener('resize', taille);
 function geo(){
-  if(!P) return; const E = P.E, croix = store.get('dezz-croix', false), port = H > W, haut = 84, bas = 88 + (croix && port ? 200 : 0), cote = croix && !port ? 210 : 0;
+  if(!P) return; const E = P.E, croix = store.get('tarsif-croix', false), port = H > W, haut = 84, bas = 88 + (croix && port ? 200 : 0), cote = croix && !port ? 210 : 0;
   const S = Math.floor(Math.min((W - 16 - cote * 2) / E.w, (H - haut - bas) / (E.h + .3), 110)); P.S = S; P.ox = Math.round((W - E.w * S) / 2); P.oy = Math.round(haut + (H - haut - bas - E.h * S) / 2 + S * .05); P.fond = null;
 }
 function lance(m, i){
   const niv = cours(m)[i]; if(!niv) return; ferme(); ac(); sv.monde = m; sauve();
   P = { m, i, niv, E:depart(niv), hist:[], file:[], anim:null, regard:'b', aide:0, montre:false, ind:null, fx:[], fini:false, calme:performance.now(), coince:[], bute:0 };
   P.vues = P.E.caisses.map(c => !!P.E.but[c]);
-  montre('jeu'); $('croix').classList.toggle('on', store.get('dezz-croix', false)); $('jTitre').textContent = INFO[m].e + ' ' + INFO[m].n + ' · ' + (i + 1); $('bulle').classList.remove('on'); taille(); hud();
+  montre('jeu'); $('croix').classList.toggle('on', store.get('tarsif-croix', false)); $('jTitre').textContent = INFO[m].e + ' ' + INFO[m].n + ' · ' + (i + 1); $('bulle').classList.remove('on'); taille(); hud();
   if(m === 'nabeul' && i < 2){ bulle('👆 Glisse le doigt pour avancer et pousse la caisse sur le rond rouge.', 5000); dit('Pousse la caisse sur le rond rouge !', 'اِدْفَعِ الصُّنْدُوقَ إِلَى الدَّائِرَةِ الْحَمْرَاءِ!'); }
   else if(i === 0) dit('Bienvenue au marché de ' + INFO[m].n + ' ! Range les caisses ' + INFO[m].quoi + '.', 'مَرْحَبًا بِكَ فِي سُوقِ ' + INFO[m].ar + '! رَتِّبْ صَنَادِيقَ ' + INFO[m].arq + '.');
   if(!raf){ last = performance.now(); raf = requestAnimationFrame(boucle); }
@@ -152,7 +152,7 @@ function victoire(){
   sv.niv[k] = { e:Math.max(e, av ? av.e : 0), g:av ? Math.min(g, av.g) : g }; sauve(); SON.gagne(); P.joie = performance.now();
   if(!reduit) for(let n = 0; n < 40; n++) P.fx.push({ x:P.E.w / 2, y:P.E.h / 2, a:Math.random() * 6.28, v:2 + Math.random() * 4, t:-Math.random() * .3, c:['#ffc94a', '#e63f2c', '#2f78c4', '#fff'][n % 4] });
   dit(e === 3 ? 'Bravo ! Trois étoiles !' : 'Bravo ! Tout est rangé !', e === 3 ? 'أَحْسَنْتَ! ثَلَاثُ نُجُومٍ!' : 'أَحْسَنْتَ! كُلُّ الصَّنَادِيقِ فِي مَكَانِهَا!');
-  if(window.Famille && Famille.score){ try{ Promise.resolve(Famille.score('dezz', 'etoiles', total(), joueur)).catch(() => {}); }catch(x){} }
+  if(window.Famille && Famille.score){ try{ Promise.resolve(Famille.score('tarsif', 'etoiles', total(), joueur)).catch(() => {}); }catch(x){} }
   const { m, i } = P, suite = i + 1 < cours(m).length, M2 = MONDES[MONDES.findIndex(x => x.monde === m) + 1], porte = !suite && M2 && ouvertMonde(M2.monde), [a] = seuils(P.niv.par, petit());
   setTimeout(() => { if(!P || !P.fini) return;
     modal(`<img class="hero" src="${adr(heros() + '_joie')}" alt=""><h2>Bravo ${esc(joueur)} !</h2><div class="etoiles" aria-label="${e} étoiles sur 3">${'⭐'.repeat(e)}<span style="opacity:.25;filter:grayscale(1)">${'⭐'.repeat(3 - e)}</span></div><p>${g} poussée${g > 1 ? 's' : ''}${e < 3 ? (P.montre && !petit() && g <= a ? ' · la 3e étoile se gagne sans suivre les petits points' : ' · trois étoiles : ' + a + ' ou moins') : ''}</p>
@@ -241,5 +241,5 @@ function points(t){ let c = P.E.j; ctx.fillStyle = '#fff'; ctx.strokeStyle = '#8
 function fleche(t){ const S = P.S, [x0, y0] = centre(P.E.caisses[P.ind.n]), [x1, y1] = centre(P.ind.vers), [dx, dy] = DIRS[P.ind.dir], q = S * .2, b = Math.sin(t * 5) * S * .05; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   for(const [c, l] of [['#8a2b1c', S * .17], ['#fff27a', S * .09]]){ ctx.strokeStyle = c; ctx.lineWidth = l; const X = x1 + dx * b, Y = y1 + dy * b; ctx.beginPath(); ctx.moveTo(x0 + dx * S * .1, y0 + dy * S * .1); ctx.lineTo(X, Y); ctx.moveTo(X - dx * q - dy * q, Y - dy * q - dx * q); ctx.lineTo(X, Y); ctx.lineTo(X - dx * q + dy * q, Y - dy * q + dx * q); ctx.stroke(); } }
 
-window.__dezz = { get P(){ return P; }, get sv(){ return sv; }, lance, setJoueur, demande, aide, annule, MONDES };
-(async () => { img('rond'); for(const m in INFO) img(INFO[m].caisse); const n = window.Famille ? Famille.player() : store.get('dezz-joueur', null); if(n) await setJoueur(n); else menu(); })();
+window.__tarsif = { get P(){ return P; }, get sv(){ return sv; }, lance, setJoueur, demande, aide, annule, MONDES };
+(async () => { img('rond'); for(const m in INFO) img(INFO[m].caisse); const n = window.Famille ? Famille.player() : store.get('tarsif-joueur', null); if(n) await setJoueur(n); else menu(); })();

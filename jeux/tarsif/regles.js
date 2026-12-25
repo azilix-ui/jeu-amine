@@ -1,4 +1,4 @@
-/* Dezz (دزّ, « pousse ! ») : les règles et le solveur, sans aucun dessin (importable en Node : docs/dezz/test-regles.mjs).
+/* Tarsif (ترصيف, « arrangement ») : les règles et le solveur, sans aucun dessin (importable en Node : docs/tarsif/test-regles.mjs).
    Un niveau est une liste de lignes : # mur, espace = sol, . = rond, $ = caisse, * = caisse déjà sur un rond, @ = le porteur, + = le porteur sur un rond, _ = dehors.
    On marche d'une case, on pousse UNE caisse à la fois, on ne tire jamais. Gagné quand chaque caisse est sur un rond. */
 export const DIRS = { h:[0, -1], b:[0, 1], g:[-1, 0], d:[1, 0] };
