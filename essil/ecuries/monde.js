@@ -430,8 +430,8 @@ export function createWorld(THREE, canvas, api){
     if(d <= 0 || lat > o.w / 2 + .5 || fx * nx + fz * nz < .5 || R.v < 2.2) return 0;
     const ideal = Math.max(1.2, R.v * Math.sqrt(2 * R.jumpH / 9.8));
     return Math.abs(d - ideal) <= 1.4 ? 2 : d < ideal + 7 ? 1 : 0; }
-  function setGait(g){ if(!R || R.done) return; g = Math.max(0, Math.min(3, g)); if(g === 3 && R.stam < 8){ msg('Ton cheval est fatigué : laisse-le souffler au trot', 'warn'); g = 2; } if(g !== R.gait){ R.gait = g; api.sfx('tap'); } }
-  function jump(){ if(!R || R.done || !R.go || R.y > 0) return; if(R.c.kind === 'dressage'){ msg('Pas de saut en dressage 🙂', 'warn'); return; } if(R.v < 2.2){ msg('Il faut de l\'élan : au trot ou au galop !', 'warn'); return; }
+  function setGait(g){ if(!R || R.done || R.cap) return; g = Math.max(0, Math.min(3, g)); if(g === 3 && R.stam < 8){ msg('Ton cheval est fatigué : laisse-le souffler au trot', 'warn'); g = 2; } if(g !== R.gait){ R.gait = g; api.sfx('tap'); } }
+  function jump(){ if(!R || R.done || !R.go || R.y > 0) return; if(R.cap){ tiens(); return; } if(R.c.kind === 'dressage'){ msg('Pas de saut en dressage 🙂', 'warn'); return; } if(R.v < 2.2){ msg('Il faut de l\'élan : au trot ou au galop !', 'warn'); return; }
     R.vy = Math.sqrt(2 * 9.8 * R.jumpH); R.y = .001; R.airT = 0; R.airLen = 2 * R.vy / 9.8; api.sfx('saut');
     if(R.c.kind === 'hunter'){ const o = R.c.obs[R.next]; if(o){ const [nx, nz] = fwd(o.a), d = -((R.x - o.x) * nx + (R.z - o.z) * nz); if(d > 0 && d < 9){ const e = Math.abs(d - 3); if(e > .9){ R.style -= Math.min(8, e * 3); msg(d > 3 ? 'Un peu loin : rapproche-toi avant de sauter' : 'Un peu près de la barre', 'warn'); } } } } }
   function refuse(o, why){ const [fx, fz] = fwd(o.a), side = ((R.x - o.x) * fx + (R.z - o.z) * fz) < 0 ? -1 : 1; R.x = o.x + fx * 3.6 * side; R.z = o.z + fz * 3.6 * side; R.v = 0; R.gait = 1; R.y = 0; R.vy = 0; api.sfx('refus');
@@ -440,7 +440,50 @@ export function createWorld(THREE, canvas, api){
     if(o.det){ msg('Refus à la détente : reprends de l\'élan, au galop, bien droit', 'warn'); return; }
     R.refus++; const k = R.c.kind; R.pen += k === 'cross' ? 20 : 4; if(k === 'hunter') R.style -= 15; msg(k === 'hunter' ? 'Refus : − 15 au style' : k === 'cross' ? 'Refus : 20 points' : 'Refus : 4 points', 'bad');
     if(R.refus >= 3) end(true); }
-  function end(elim){ if(R.done) return; R.done = true; R.gait = Math.min(R.gait, 1); const c = R.c; let res = { kind:c.kind, time:R.t, elim:!!elim };
+  /* 25/12 (Essil : « les poulains peuvent refuser, contourner l'obstacle ou un peu ruer, et nous faire un peu tomber ») :
+     o.caprice = betises(niveau) de progres.js ; sans elle (chevaux dressés, duels, Khayl), rien ne change.
+     R.cap = la bêtise en cours. refus : il pile devant la barre et recule ; derobe : il file à côté, on le retient avec la flèche opposée ;
+     ruade : on se tient en touchant ✊ ; chute : la cavalière glisse dans le sable, puis remonte en selle. */
+  const bilan = () => R.bet || (R.bet = { refus:0, contourne:0, ruades:0, tenus:0, chutes:0, pts:0, n:0 });
+  function commence(k, x){ R.cap = Object.assign({ k, t:0 }, x); bilan().n++; api.hud({ cap:R.cap }); }
+  function finCap(repos){ R.cap = null; R.capT = repos; api.hud({ cap:null }); }
+  function faute(txt){ const K = R.o.caprice, k = R.c.kind, pts = k === 'cross' ? 20 : 4, B = bilan(); if(!K.doux){ R.pen += pts; B.pts += pts; if(k === 'hunter') R.style -= 15; }   // en cours, ses bêtises ne coûtent rien : il est à l'école
+   
+    msg(K.doux ? txt : txt + ' : ' + (k === 'hunter' ? '− 15 au style' : pts + ' points'), 'bad'); api.sfx('refus'); if(!K.doux){ R.refus++; if(R.refus >= 3) end(true); } }
+  const ecart = (x, z) => { let d = Math.atan2(x - R.x, z - R.z) - R.a; while(d > Math.PI) d -= 6.2832; while(d < -Math.PI) d += 6.2832; return d; };
+  function capPas(dt){ const K = R.o.caprice, c = R.c, C = R.cap, B = bilan(); if(C){ C.t += dt; return C.k === 'refus' ? pasRefus(C, dt) : C.k === 'derobe' ? pasDerobe(C, dt) : C.k === 'ruade' ? pasRuade(C, dt) : pasChute(C, dt); }
+    R.capT = (R.capT == null ? 7 : R.capT) - dt; if(R.y > 0) return; const o = c.obs[R.next]; let pres = false, encore = B.n < K.max;
+    if(o && ['cso', 'cross', 'hunter'].includes(c.kind) && o.type !== 'gue' && o.type !== 'sol'){
+      const [nx, nz] = fwd(o.a), d = -((R.x - o.x) * nx + (R.z - o.z) * nz), lat = (R.x - o.x) * nz - (R.z - o.z) * nx, [fx, fz] = fwd(R.a), droit = fx * nx + fz * nz;
+      if(d > 16 || d < 0) o.dec = null; pres = d > -3 && d < 18 && Math.abs(lat) < 7;
+      if(d > 0 && droit > .6 && Math.abs(lat) < o.w / 2 + .6 && R.v > 2.2){
+        // bien abordé (de l'élan, droit, au milieu), il a moins peur ; après une bêtise au même obstacle aussi
+        if(o.dec == null && d < Math.max(8, R.v * 1.9)){ const bien = R.v > 3 && Math.abs(lat) < 1 && droit > .93, p = encore ? K.refus * (bien ? .65 : 1) * Math.pow(.4, o.deja || 0) : 0; o.dec = Math.random() < p ? (Math.random() < .5 ? 'derobe' : 'refus') : 'ok'; }
+        if(o.dec === 'derobe'){ o.dec = 'fait'; o.deja = (o.deja || 0) + 1; const cote = Math.abs(lat) > .4 ? Math.sign(lat) : Math.random() < .5 ? 1 : -1, L = cote * (o.w / 2 + 2.4), ax = o.x + L * nz, az = o.z - L * nx, sens = Math.sign(ecart(ax, az)) || 1;
+          commence('derobe', { o, ax, az, sens, tenu:0 }); msg('Il veut passer à côté ! Tiens ' + (sens > 0 ? '▶' : '◀'), 'warn'); api.sfx('hennit'); return; }
+        if(o.dec === 'refus' && d < R.v * R.v / 34 + 1.9){ o.dec = 'fait'; o.deja = (o.deja || 0) + 1; commence('refus', { o }); B.refus++; faute('Refus ! Il a eu peur de la barre'); return; } } }
+    if(!pres && encore && R.capT <= 0 && R.v > 1.2 && R.gait >= (K.pas ? 1 : 2) && Math.random() < K.ruade * dt * (R.gait === 1 ? .7 : 1)){ commence('ruade', { touches:0, faut:K.touches }); B.ruades++; msg('Il rue ! Tiens bon !', 'warn'); api.sfx('hennit'); } }
+  function pasRefus(C, dt){ const o = C.o, [nx, nz] = fwd(o.a), d = -((R.x - o.x) * nx + (R.z - o.z) * nz); R.gait = 0;
+    if(d < 1.2){ R.x -= nx * (1.2 - d); R.z -= nz * (1.2 - d); R.v = 0; }
+    if(R.v < .1 && C.t > .7){ const [fx, fz] = fwd(R.a); R.v = 0; C.recule = true; R.x -= fx * 1.7 * dt; R.z -= fz * 1.7 * dt; if(d > 5 || C.t > 3.6){ o.dec = null; finCap(6); msg('Rassure-le, puis reprends de l\'élan, bien droit', 'warn'); } } }
+  function pasDerobe(C, dt){ const o = C.o, [nx, nz] = fwd(o.a), d = -((R.x - o.x) * nx + (R.z - o.z) * nz); if(Math.sign(R.steer) === -C.sens) C.tenu += dt;
+    if(C.tenu > .4){ bilan().tenus++; const e = ecart(o.x - nx * 2, o.z - nz * 2); R.remet = { t:.7, e }; o.dec = 'ok'; finCap(8); msg('Bien tenu ! Il y va, saute !', 'good'); api.sfx('ok'); return; }
+    R.a += Math.max(-2.6 * dt, Math.min(2.6 * dt, ecart(C.ax, C.az)));
+    if(d < .1 || C.t > 3.4){ bilan().contourne++; o.dec = null; finCap(6); faute('Il a contourné l\'obstacle ! Refais un tour'); } }
+  function pasRuade(C, dt){ R.a += Math.sin(C.t * 7) * .5 * dt; if(C.t < 1.9) return; const K = R.o.caprice, B = bilan();
+    if(C.touches >= C.faut){ B.tenus++; finCap(9); msg('Bien tenu ! Il se calme', 'good'); api.sfx('ok'); return; }
+    if(B.chutes < K.chutesMax && Math.random() < K.chute){ B.chutes++; tombe(); return; } finCap(9); msg('Ouf, tu as failli glisser !', 'warn'); }
+  function tombe(){ const f = R.h.rider.clone(true), cote = Math.random() < .5 ? 1 : -1; f.position.set(R.x, 0, R.z); f.rotation.set(0, R.a, 0); f.scale.setScalar(R.h.def.t || 1); f.visible = true; group.add(f); R.h.rider.visible = false;
+    R.cap = { k:'chute', t:0, f, cote, x:R.x, z:R.z, a:R.a, pous:[] }; api.sfx('pose'); msg('Oups ! Tu as glissé ' + (['cso', 'dressage', 'plage', 'hunter'].includes(R.c.kind) ? 'dans le sable' : 'par terre') + '. Rien de cassé !', 'warn'); api.hud({ cap:{ k:'chute' } }); }
+  function pasChute(C, dt){ const tk = R.h.def.t || 1, f = Math.min(1, C.t / .8), [fx, fz] = fwd(C.a), s = C.cote * 1.45 * f; R.gait = 0;
+    C.f.position.set(C.x + fz * s + fx * .9 * f, (-1.5 * f * f + .32 * Math.sin(Math.PI * f)) * tk, C.z - fx * s + fz * .9 * f); C.f.rotation.set(0, C.a + C.cote * -.9 * f, C.cote * -.55 * Math.sin(Math.PI * f));
+    if(f > .55 && !C.assise){ C.assise = true; C.f.traverse(m => { if(m.name === 'cuisse'){ m.rotation.x = -1.5; m.position.y = 1.63; m.position.z = .2; } else if(m.name === 'botte'){ m.rotation.x = -1.45; m.position.y = 1.61; m.position.z = .58; } else if(m.name === 'pied'){ m.rotation.x = -1.4; m.position.y = 1.68; m.position.z = .82; } }); }
+    if(f >= 1 && !C.sol){ C.sol = true; api.sfx('pose'); for(let i = 0; i < 9; i++){ const p = new THREE.Mesh(new THREE.SphereGeometry(.12, 6, 5), new THREE.MeshBasicMaterial({ color:'#ead9b4', transparent:true, opacity:.8 })); p.position.copy(C.f.position); p.position.y = .1; p.userData.v = [(Math.random() - .5) * 2.4, .6 + Math.random(), (Math.random() - .5) * 2.4]; group.add(p); C.pous.push(p); } }
+    C.pous.forEach(p => { const v = p.userData.v; p.position.x += v[0] * dt; p.position.y += v[1] * dt; p.position.z += v[2] * dt; p.scale.multiplyScalar(1 + dt * 1.4); p.material.opacity = Math.max(0, p.material.opacity - dt * .9); });
+    if(C.t > 1.5 && !C.pret){ C.pret = true; api.hud({ cap:{ k:'chute', pret:true } }); } }
+  function remonte(){ const C = R && R.cap; if(!C || C.k !== 'chute' || !C.pret) return; group.remove(C.f); C.pous.forEach(p => { group.remove(p); p.geometry.dispose(); p.material.dispose(); }); R.h.rider.visible = true; finCap(14); api.sfx('ok'); msg('En selle ! On y retourne doucement', 'good'); }
+  function tiens(){ const C = R && R.cap; if(!C) return; if(C.k === 'chute') return remonte(); if(C.k !== 'ruade') return; C.touches++; api.sfx('tap'); api.hud({ cap:C }); }
+  function end(elim){ if(R.done) return; R.done = true; R.gait = Math.min(R.gait, 1); const c = R.c; let res = { kind:c.kind, time:R.t, elim:!!elim, bet:R.bet || null }; if(R.o.caprice) api.hud({ cap:null });
     if(c.kind === 'course'){ res.place = elim ? c.rivals.length + 1 : 1 + c.rivals.filter(v => v.fini).length; res.nb = c.rivals.length + 1; res.rank = Math.min(3, res.place - 1); }
     else if(c.kind === 'hunter'){ const over = Math.max(0, R.t - c.opt); res.pct = elim ? 0 : Math.max(0, Math.min(100, R.style - over / 2)); res.bars = R.bars; res.refus = R.refus; res.regul = R.sec < 4 ? 'oui 👍' : 'à travailler'; res.rank = elim ? 3 : res.pct >= 70 ? 0 : res.pct >= 60 ? 1 : res.pct >= 50 ? 2 : 3; }
     else if(c.kind === 'western'){ res.touches = R.touches; res.total = R.t + R.touches * 5; const m = c.tmax; res.rank = elim ? 3 : res.total <= m[0] ? 0 : res.total <= m[1] ? 1 : res.total <= m[2] ? 2 : 3; }
@@ -452,13 +495,14 @@ export function createWorld(THREE, canvas, api){
     const c = R.c, h = R.h;
     if(!R.go){ R.count -= dt; if(R.count <= .4){ R.go = true; api.sfx('cloche'); if(c.kind !== 'dressage' && c.kind !== 'libre') R.gait = 2; } h.update(dt, { gait:0 }); if(R.comp) bougeCompagnons(dt); rideCam(1); hud(); return; }
     if(!R.done) R.t += dt;
+    if(R.o.caprice && !R.done) capPas(dt); if(R.remet){ const k = Math.min(dt, R.remet.t); R.a += R.remet.e * k / .7; R.remet.t -= dt; if(R.remet.t <= 0) R.remet = null; } const cp = R.cap && R.cap.k;
     // l'allure et la vitesse
-    const target = R.cabre > 0 ? 0 : R.gait === 2 && R.mode ? (R.mode === 'ras' ? 2.5 : 4.9) : R.vmax[R.gait], acc = R.v < target ? 3.6 : 6; R.v += Math.max(-acc * dt, Math.min(acc * dt, target - R.v));
+    const target = cp ? (cp === 'derobe' ? Math.min(5, R.vmax[R.gait]) : cp === 'ruade' ? 2.3 : 0) : R.cabre > 0 ? 0 : R.gait === 2 && R.mode ? (R.mode === 'ras' ? 2.5 : 4.9) : R.vmax[R.gait], acc = R.v < target ? 3.6 : cp === 'refus' ? 18 : 6; R.v += Math.max(-acc * dt, Math.min(acc * dt, target - R.v));
     if(R.gait === 3 && !R.done){ R.stam -= dt * (7.5 - R.endu) * (c.kind === 'cross' ? 1 : c.kind === 'course' ? .35 : .55); if(R.stam <= 0){ R.stam = 0; R.gait = 2; msg('Ton cheval est fatigué : il repasse au trot', 'warn'); } } else R.stam = Math.min(100, R.stam + dt * (R.gait === 2 ? 5 : 11));
     const mv = c.kind === 'dressage' && !R.done ? c.moves[R.mi] : null, lat = mv && mv.lat && R.v > .2;
     const turn = (R.v < .3 ? 1.3 : 1.9 - R.v * .07) * (R.y > 0 ? .25 : 1);
     if(lat){ let d = mv.cap - R.a; while(d > Math.PI) d -= 6.2832; while(d < -Math.PI) d += 6.2832; R.a += d * Math.min(1, dt * 2.5); }   // en cession, le cheval reste presque droit…
-    else if(R.cabre <= 0) R.a += R.steer * turn * dt;
+    else if(R.cabre <= 0 && !cp && !R.remet) R.a += R.steer * turn * dt;
     const [fx, fz] = fwd(R.a), px = R.x, pz = R.z; R.x += fx * R.v * dt; R.z += fz * R.v * dt;
     if(lat){ R.x += Math.cos(R.a) * R.steer * 1.35 * dt; R.z -= Math.sin(R.a) * R.steer * 1.35 * dt; }   // … et glisse de côté avec la jambe
     if(c.kind === 'course'){ const t = Math.atan2(R.z / OV.b, R.x / OV.a), [cx, cz] = ovP(t), dx = R.x - cx, dz = R.z - cz, d = Math.hypot(dx, dz), lim = OV.lw / 2 - .6; if(d > lim){ R.x = cx + dx / d * lim; R.z = cz + dz / d * lim; R.v = Math.min(R.v, 3); } }
@@ -468,7 +512,7 @@ export function createWorld(THREE, canvas, api){
     // les obstacles
     for(let i = 0; i < c.obs.length && !R.done; i++){ const o = c.obs[i], [nx, nz] = fwd(o.a), d0 = (px - o.x) * nx + (pz - o.z) * nz, d1 = (R.x - o.x) * nx + (R.z - o.z) * nz; if((d0 < 0) === (d1 < 0)) continue;
       const lat = (R.x - o.x) * nz - (R.z - o.z) * nx; if(Math.abs(lat) > o.w / 2 + .55) continue; const forward = d0 < 0, isNext = i === R.next;
-      if(o.type === 'tonneau') continue;
+      if(o.type === 'tonneau' || cp === 'derobe') continue;
       if(o.type === 'balise' || o.type === 'fin'){ if(isNext && forward && Math.abs(lat) < o.w / 2){ R.next++; if(R.next >= c.obs.length) end(false); else if(c.kind === 'course' && R.next % OV.nb === 0){ msg(R.next / OV.nb === c.tours - 1 ? 'Dernier tour !' : 'Tour ' + (R.next / OV.nb + 1), 'good'); api.sfx('cloche'); } } continue; }
       if(o.type === 'gue'){ if(isNext && forward && Math.abs(lat) < o.w / 2){ R.next++; api.sfx('plouf'); msg('Splash ! Le gué est passé', 'good'); } continue; }
       if(o.type === 'sol'){ if(isNext && forward && Math.abs(lat) < o.w / 2 + .3){ R.next++; api.sfx('ok'); msg('Les barres au sol : bien rythmé ! Maintenant le croisillon', 'good'); if(o.num) o.num.material.opacity = .35; } continue; }
@@ -503,7 +547,7 @@ export function createWorld(THREE, canvas, api){
       const [x, z] = ovP(v.t, v.lane), [x2, z2] = ovP(v.t + .01, v.lane); v.h.root.position.set(x, 0, z); v.h.root.rotation.y = Math.atan2(x2 - x, z2 - z); v.h.update(dt, { gait:v.v < .2 ? 0 : v.v < 2.6 ? 1 : v.v < 5 ? 2 : 3, speedK:v.v / 7 }); });
     R.falls.forEach(f => { if(f.m.position.y > .06){ f.vy -= 9.8 * dt; f.m.position.y = Math.max(.06, f.m.position.y + f.vy * dt); f.m.position.z += dt * 1.2; } });
     // le dressage : on suit la figure dessinée au sol, à la bonne allure
-    if(c.kind === 'dressage' && !R.done){ const m = c.moves[R.mi];
+    if(c.kind === 'dressage' && !R.done && !cp){ const m = c.moves[R.mi];
       if(m && m.halt && m.act){ const dist = Math.hypot(R.x - m.halt[0], R.z - m.halt[1]); R.haltD = Math.min(R.haltD == null ? 99 : R.haltD, dist);
         const ici = R.v < .15 && dist < 3.5, fait = m.act === 'cabre' ? R.cabreOK && R.cabre <= 0 : R.etr === m.act;
         if(ici){ R.haltT += dt; if(R.haltT >= 1 && fait) note(Math.max(5, 10 - Math.max(0, dist - .5) * 2), dist < 1.5 ? 'pile au bon endroit' : 'à ' + dist.toFixed(1).replace('.', ',') + ' m de la lettre'); } else { if(R.haltD < 3 && dist > 8) note(3, 'pas arrêtée : on est repartie trop tôt'); }
@@ -518,7 +562,8 @@ export function createWorld(THREE, canvas, api){
     }
     let ck = 0; if(R.cabre > 0){ R.cabre -= dt; ck = Math.sin(Math.PI * Math.min(1, Math.max(0, 1 - R.cabre / 2.4))); if(R.cabre <= 0) api.sfx('ok'); }
     const tk = h.def.t || 1; h.root.position.set(R.x - fx * .55 * ck * tk, R.y + .62 * ck * tk, R.z - fz * .55 * ck * tk); h.root.rotation.y = R.a; h.root.rotation.x = -.78 * ck;
-    h.update(dt, { gait:R.v < .2 ? 0 : R.v < 2.6 ? 1 : R.v < 5 ? 2 : 3, air:ck > .12 ? .5 * ck : air, speedK:R.v < 2.6 ? R.v / 1.7 : R.v < 5 ? R.v / 3.7 : R.v / 7, assis:R.assis });
+    const rk = cp === 'ruade' ? Math.abs(Math.sin(R.cap.t * 4.9)) * Math.min(1, (2.05 - R.cap.t) * 3) : 0; if(rk){ h.root.rotation.x += .36 * rk; h.root.position.y += .75 * tk * Math.sin(.36 * rk); }   // la croupe se lève, les pieds de devant restent au sol
+    h.update(dt, { rue:rk, gait:cp === 'refus' && R.cap.recule ? 1 : R.v < .2 ? 0 : R.v < 2.6 ? 1 : R.v < 5 ? 2 : 3, air:ck > .12 ? .5 * ck : air, speedK:cp === 'refus' && R.cap.recule ? .7 : R.v < 2.6 ? R.v / 1.7 : R.v < 5 ? R.v / 3.7 : R.v / 7, assis:R.assis });
     const st = R.v < .2 ? 0 : R.v < 2.6 ? 1 : R.v < 5 ? 2 : 3; R.beat = (R.beat || 0) + dt * [0, 3, 5.2, 6.8][st]; if(st && R.y <= 0 && R.beat >= 1){ R.beat = 0; api.sfx('sabot' + st); }
     rideCam(Math.min(1, dt * 4.5)); hud();
   }
@@ -538,6 +583,6 @@ export function createWorld(THREE, canvas, api){
     R.mi++; R.idx = 0; R.dev = R.devN = R.gOK = R.gN = 0; R.haltT = 0; R.haltD = null; R.cabreOK = false; const m = R.c.moves[R.mi]; showPath(m); if(!m) end(false); }
 
   function termine(){ if(R && !R.done) end(false); }
-  return { __cam:cam, termine, openStable, select, harness, refreshEquip, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stable:() => ST, openRide, setGait, gaitBy:d => R && setGait(R.gait + d), jump, steer:s => { if(R) R.steer = s; }, ride:() => R, stop, resize, mode:() => mode,
+  return { __cam:cam, termine, tiens, remonte, openStable, select, harness, refreshEquip, feed, spotsLeft, setTool:t => { if(ST) ST.tool = t; }, stable:() => ST, openRide, setGait, gaitBy:d => R && setGait(R.gait + d), jump, steer:s => { if(R) R.steer = s; }, ride:() => R, stop, resize, mode:() => mode,
     setEtr, setAssis:b => { if(R){ R.assis = !!b; api.sfx('tap'); } }, setMode:m => { if(R){ R.mode = m || null; api.sfx('tap'); } }, cabrer };
 }

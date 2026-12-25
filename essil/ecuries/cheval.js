@@ -145,8 +145,8 @@ export function makeHorse(THREE, def, coat){
       const helm = add(torso, new THREE.SphereGeometry(.128, 12, 8, 0, 6.3, 0, 1.75), boot, 0, .62, 0); add(torso, new THREE.BoxGeometry(.16, .02, .08), boot, 0, .63, .14);
       add(torso, new THREE.CylinderGeometry(.035, .02, .3, 6), hair, 0, .42, -.13).rotation.x = -.25;                       // la queue-de-cheval
       [1, -1].forEach(s => { const arm = add(torso, new THREE.BoxGeometry(.075, .3, .08), jacket, s * .185, .3, .09); arm.rotation.x = -.75; const fore = add(torso, new THREE.BoxGeometry(.065, .26, .07), jacket, s * .17, .16, .28); fore.rotation.x = -1.35; add(torso, new THREE.SphereGeometry(.04, 6, 6), skin, s * .13, .12, .41);
-        const th = add(rider, new THREE.BoxGeometry(.13, .44, .15), white, s * .26, 1.6, .14); th.rotation.x = -.95; th.rotation.z = s * .22;
-        add(rider, new THREE.BoxGeometry(.1, .44, .11), boot, s * .37, 1.24, .22).rotation.x = .12; add(rider, new THREE.BoxGeometry(.09, .07, .2), boot, s * .38, 1.03, .28); });
+        const th = add(rider, new THREE.BoxGeometry(.13, .44, .15), white, s * .26, 1.6, .14); th.rotation.x = -.95; th.rotation.z = s * .22; th.name = 'cuisse';
+        const bo = add(rider, new THREE.BoxGeometry(.1, .44, .11), boot, s * .37, 1.24, .22); bo.rotation.x = .12; bo.name = 'botte'; add(rider, new THREE.BoxGeometry(.09, .07, .2), boot, s * .38, 1.03, .28).name = 'pied'; });
       hands = new THREE.Object3D(); hands.position.set(0, .12, .41); torso.add(hands);
       rider.position.y = o.cru ? -.07 : 0;   // à cru : assise plus bas, sur le dos du cheval
       if(o.etriers === 'sans' || o.etriers === 'etriv') rider.children.forEach(c => { if(c.position.y < 1.3) c.position.y -= .06; });   // la jambe plus longue
@@ -156,7 +156,7 @@ export function makeHorse(THREE, def, coat){
   const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3();
   const GAIT = [null, { f:1.45, amp:.36, off:[0, .5, .75, .25], bob:.012 }, { f:2.5, amp:.55, off:[0, .5, .5, 0], bob:.045 }, { f:2.25, amp:.82, off:[.42, .58, 0, .16], bob:.06 }];
   let ph = 0, idle = Math.random() * 9, eat = 0;
-  // state : { gait:0..3, air:null|0..1, eat:bool, speedK }
+  // state : { gait:0..3, air:null|0..1, eat:bool, speedK, rue:0..1 }
   function update(dt, st = {}){
     idle += dt; const g = GAIT[st.gait || 0], air = st.air;
     if(g) ph += dt * g.f * (st.speedK || 1);
@@ -164,6 +164,7 @@ export function makeHorse(THREE, def, coat){
       let hipA = 0, kneeA = 0;
       if(air != null){ const k = Math.sin(Math.PI * Math.min(1, Math.max(0, air))); if(l.front){ hipA = -1.0 * k - .1; kneeA = 1.9 * k; } else { hipA = .15 + .75 * (air > .5 ? k : k * .3); kneeA = .7 * k; } }
       else if(g){ const a = (ph + g.off[i]) * Math.PI * 2; hipA = g.amp * Math.sin(a) * (l.front ? 1 : .85); kneeA = Math.max(0, Math.sin(a + 1.25)) * g.amp * (l.front ? 1.7 : 1.2); }
+      if(st.rue){ hipA = l.front ? hipA * (1 - st.rue) + .12 * st.rue : 1.05 * st.rue; kneeA = l.front ? 0 : .12 * st.rue; }   // 25/12 : la ruade, les deux jambes de derrière partent en arrière
       l.hip.rotation.x += (hipA - l.hip.rotation.x) * Math.min(1, dt * 18); l.knee.rotation.x += (kneeA - l.knee.rotation.x) * Math.min(1, dt * 18);
     });
     let by = 0, pitch = 0, nod = 0;
@@ -175,7 +176,7 @@ export function makeHorse(THREE, def, coat){
     neck.rotation.x = .62 + nod + eat * 1.25 + (st.gait === 3 ? .12 : 0) + (st.eat ? Math.sin(idle * 9) * .03 : 0); head.rotation.x = .3 - nod * .5 - eat * .1;
     tail.rotation.x = (g ? .25 + (st.gait - 1) * .22 : .05) + Math.sin(idle * 2.1) * .05; tail.rotation.z = Math.sin(idle * (g ? 5 : 1.3)) * (g ? .12 : .18);
     ears[0].rotation.z = -.2 + Math.sin(idle * 1.9) * .08; ears[1].rotation.z = .2 + Math.sin(idle * 2.3 + 1) * .08;
-    const torso = rider.userData.torso; if(torso && rider.visible){ torso.rotation.x = air != null ? .55 * Math.sin(Math.PI * air) + .15 : (st.gait === 3 ? .16 + pitch * -.5 : st.gait === 2 ? .06 : 0); torso.position.y = 1.74 + (st.gait === 2 && !st.assis ? Math.max(0, Math.sin(ph * Math.PI * 4)) * .05 : 0); }
+    const torso = rider.userData.torso; if(torso && rider.visible){ torso.rotation.x = air != null ? .55 * Math.sin(Math.PI * air) + .15 : (st.gait === 3 ? .16 + pitch * -.5 : st.gait === 2 ? .06 : 0) - (st.rue || 0) * .5; torso.position.y = 1.74 + (st.gait === 2 && !st.assis ? Math.max(0, Math.sin(ph * Math.PI * 4)) * .05 : 0); }
     if(reins && bitL){
       body.updateWorldMatrix(true, true); const p = reins.geometry.attributes.position, inv = body.matrixWorld.clone().invert();
       bitL.getWorldPosition(v1).applyMatrix4(inv); bitR.getWorldPosition(v2).applyMatrix4(inv);
@@ -185,6 +186,6 @@ export function makeHorse(THREE, def, coat){
     }
   }
   root.scale.setScalar(def.t || 1);
-  return { root, body, anchors:A, setEquip, update, def };
+  return { root, body, rider, anchors:A, setEquip, update, def };
 }
 function shade(THREE, hex, k){ const c = new THREE.Color(hex); c.offsetHSL(0, 0, k * .5); return '#' + c.getHexString(); }
