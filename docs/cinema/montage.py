@@ -9,10 +9,10 @@ N, PL, SO, TI, OUT = int(sys.argv[1]), *sys.argv[2:6]; QUOI = sys.argv[6] if len
 V = {k: v for k, v in zip(' '.join(f'e{e}s{s}{c}' for e, S in ((3, range(2, 8)), (4, range(1, 8)), (5, range(1, 8))) for s in S for c in 'ab').split(),
  [4.5, 5.48, 3.62, 3.12, 3.42, 4.0, 3.52, 4.43, 3.2, 5.17, 4.57, 4.03, 4.66, 3.83, 3.06, 3.48, 3.61, 5.64, 4.15, 4.39, 3.77, 3.4, 4.5, 5.09, 3.74, 4.0, 4.18, 6.44, 4.68, 4.39, 3.45, 6.95, 3.45, 5.48, 3.55, 4.52, 3.9, 5.62, 4.95, 4.34])}
 # l'ordre des plans ; un nombre = durée d'un plan sans parole
-O = {3: ['2 p1 3.4 a p2 2.6 b', '3 p1 3.4 a b p2 2.8', '4 p1 2.7 a b p2 2.9', '5 p1 3.6 a b', '6 a p1 3.8 p2 2.9 b', '7 p1 3.2 p2 2.9 a b p3 4.6'],
+O = {3: ['2 p1 3.4 a p2 2.6 b', '3 p1 3.4 a b p2 2.4', '4 p1 2.7 a b p2 2.9', '5 p1 3.6 a b', '6 a p1 3.8 p2 2.9 b', '7 p1 3.2 p2 2.9 a b p3 4.6'],
      4: ['1 p1 2.9 a b', '2 p1 4.2 a b', '3 p1 3.8 a b', '4 a p1 2.6 b p2 2.7', '5 p1 2.8 a p2 2.8 b', '6 a p1 2.9 p2 2.9 b', '7 p1 2.9 a b p2 3.8 p3 4.8'],
      5: ['1 p1 4.4 a b', '2 p1 4.6 a p2 3.6 b', '3 a p1 2.8 b p2 4.6', '4 p1 4.4 a b p2 2.8', '5 a p1 4.6 b p2 2.9', '6 a b p1 4.8', '7 p1 2.9 a b p2 4.4 p3 5.0']}[N]
-PRISE = json.load(open(f'{OUT}/prises.json')) if os.path.exists(f'{OUT}/prises.json') else {}   # {plan: [nom du fichier, début]} quand ce n'est pas la première prise
+PRISE = json.load(open(f'{OUT}/prises.json')) if os.path.exists(f'{OUT}/prises.json') else {'e3s6_p1': ['e3s6_p1', .0, 1]}   # {plan: [nom du fichier, début, 1 = à l'envers]} quand ce n'est pas la première prise
 T0 = 6.0; t = T0; C = []; M = {}; fin = 0   # C : (nom, début, durée) ; M : moments des répliques
 if N == 3: C.append(('ep3s1', t, 17.2)); M['e3s1a'], M['e3s1b'] = [t + 3.9, t + 7.4], [t + 10.3, t + 13.7]; t += 17.2
 for l in O:
@@ -28,12 +28,12 @@ json.dump(M, open(f'{OUT}/moments{N}.json', 'w')); print(f'épisode {N} : {TOT:.
 def ff(*a): subprocess.run(['ffmpeg', '-v', 'error', '-y', *a], check=True)
 X = ['-r', '25', '-an', '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '13', '-pix_fmt', 'yuv420p', '-threads', '1']
 def clip(c):
-    k, _, d = c; o = f'{W}/{k}.mp4'; f, de = PRISE.get(k, [k, .05])
+    k, _, d = c; o = f'{W}/{k}.mp4'; f, de, *rev = PRISE.get(k, [k, .05])
     if os.path.exists(o) and os.path.getmtime(o) > os.path.getmtime(f'{PL}/v_{f}_00001_.mp4' if k != 'ep3s1' else f'{PL}/ep3s1.mp4'): return
     if k == 'ep3s1': return ff('-i', f'{PL}/ep3s1.mp4', '-t', str(d), *X, o)
     n = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', f'{PL}/v_{f}_00001_.mp4'], capture_output=True, text=True).stdout); de = max(0, min(de, n - .07 - d))
     # 16 → 25 images par seconde d'abord en petit (mouvement), puis agrandi ; ici les deux fichiers sont mélangés à moitié pour garder la douceur
-    ff('-i', f'{PL}/hd_{f}_00001_.mp4', '-i', f'{PL}/v_{f}_00001_.mp4', '-filter_complex', f'[1:v]scale=1920:1108:flags=lanczos[b];[0:v][b]blend=all_mode=average,crop=1920:1080,trim={de}:{de + d + .2},setpts=PTS-STARTPTS,minterpolate=fps=25:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=0:scd=none,tpad=stop_mode=clone:stop_duration=1,trim=0:{d},setpts=PTS-STARTPTS[x]', '-map', '[x]', *X, o)
+    ff('-i', f'{PL}/hd_{f}_00001_.mp4', '-i', f'{PL}/v_{f}_00001_.mp4', '-filter_complex', f'[1:v]scale=1920:1108:flags=lanczos[b];[0:v][b]blend=all_mode=average,crop=1920:1080,trim={de}:{de + d + .2},{'reverse,' if rev else ''}setpts=PTS-STARTPTS,minterpolate=fps=25:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=0:scd=none,tpad=stop_mode=clone:stop_duration=1,trim=0:{d},setpts=PTS-STARTPTS[x]', '-map', '[x]', *X, o)
 def image():
     with ThreadPoolExecutor(2) as p: list(p.map(clip, C))
     ff('-loop', '1', '-t', '4.3', '-i', f'{TI}/titre{N}.png', '-loop', '1', '-t', '2.4', '-i', f'{TI}/famille.png', '-filter_complex', "[0:v]fps=25,format=yuv420p,fade=in:d=0.35[a];[1:v]scale=3840:-2,zoompan=z='1+on*0.0006':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s=1920x1080:fps=25,format=yuv420p[b];[a][b]xfade=duration=0.6:offset=3.65,trim=0:6[x]", '-map', '[x]', *X, f'{W}/titre.mp4')
