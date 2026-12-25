@@ -6,6 +6,18 @@ const CORE = ['/', '/index.html', '/famille.css?v=6', '/famille.js', '/site.js',
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 const keep = (req, res) => { if(res && res.ok && res.type === 'basic'){ const cp = res.clone(); caches.open(V).then(c => c.put(req, cp)).catch(() => {}); } return res; };
+// 25/12 : un jeu jouable hors connexion (Tarsif : jeux/tarsif/horsligne.js) envoie { garde:[adresses] } ; on garde tout, puis on répond true ou false.
+// Une image déjà gardée n'est pas retéléchargée. Une redirection (la porte du site) n'est jamais gardée.
+self.addEventListener('message', e => {
+  const l = e.data && e.data.garde; if(!Array.isArray(l)) return;
+  const un = async (c, a) => {
+    const u = new URL(a, location.origin); if(u.origin !== location.origin) return false;
+    const la = await c.match(u.href); if(la && /\.(webp|png|woff2)$/i.test(u.pathname)) return true;
+    try{ const r = await fetch(u.href, { cache:'no-cache', credentials:'same-origin' }); if(r.ok && !r.redirected){ await c.put(u.href, r); return true; } }catch(x){}
+    return !!la;
+  };
+  e.waitUntil(caches.open(V).then(c => Promise.all(l.map(a => un(c, a)))).then(t => t.every(Boolean), () => false).then(ok => { if(e.ports[0]) e.ports[0].postMessage(ok); }));
+});
 self.addEventListener('fetch', e => {
   const r = e.request; if(r.method !== 'GET') return;
   const u = new URL(r.url); if(u.origin !== location.origin) return;

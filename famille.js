@@ -225,6 +225,7 @@
       var data = snapshot();
       if(data === '{}' || data === lastSent) return;
       var f = {action:'progress', player:player, course:course, data:data, rst:String(ack())};
+      if(beacon && navigator.onLine === false) return;   // 25/12 : sans réseau, l'envoi « en partant » dit oui mais n'arrive jamais ; on renverra à la prochaine visite
       if(beacon && navigator.sendBeacon){
         var fd = new FormData(); Object.keys(f).forEach(function(k){ fd.append(k, f[k]); });
         if(navigator.sendBeacon(API, fd)){ lastSent = data; set('famille-sync:' + course + ':' + player, data); return; }

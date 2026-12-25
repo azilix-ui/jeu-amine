@@ -10,7 +10,7 @@
     // 28/11 : si le site ne répond pas (coupure, souci de certificat, CDN), la page vient de la copie gardée sur l'appareil.
     // On le dit au lieu de montrer en silence une ancienne version : un bandeau « version gardée » avec « Réessayer ».
     addEventListener('load', function(){
-      if(!navigator.serviceWorker.controller) return;
+      if(!navigator.serviceWorker.controller || window.FAMILLE_HORS_LIGNE) return;   // 25/12 : un jeu prévu pour jouer sans réseau (Tarsif) ne montre pas le bandeau
       setTimeout(function(){
         fetch('/version.js?ping=' + Date.now(), { cache: 'no-store' }).then(function(r){ if(!r.ok) throw 0; }).catch(function(){
           if(document.getElementById('famille-hors-ligne')) return;
