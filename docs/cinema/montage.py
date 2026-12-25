@@ -10,9 +10,9 @@ V = {k: v for k, v in zip(' '.join(f'e{e}s{s}{c}' for e, S in ((3, range(2, 8)),
  [4.5, 5.48, 3.62, 3.12, 3.42, 4.0, 3.52, 4.43, 3.2, 5.17, 4.57, 4.03, 4.66, 3.83, 3.06, 3.48, 3.61, 5.64, 4.15, 4.39, 3.77, 3.4, 4.5, 5.09, 3.74, 4.0, 4.18, 6.44, 4.68, 4.39, 3.45, 6.95, 3.45, 5.48, 3.55, 4.52, 3.9, 5.62, 4.95, 4.34])}
 # l'ordre des plans ; un nombre = durée d'un plan sans parole
 O = {3: ['2 p1 3.4 a p2 2.6 b', '3 p1 3.4 a b p2 2.4', '4 p1 2.7 a b p2 2.9', '5 p1 3.6 a b', '6 a p1 3.8 p2 2.9 b', '7 p1 3.2 p2 2.9 a b p3 4.6'],
-     4: ['1 p1 2.9 a b', '2 p1 4.2 a b', '3 p1 3.8 a b', '4 a p1 2.6 b p2 2.7', '5 p1 2.8 a p2 2.8 b', '6 a p1 2.9 p2 2.9 b', '7 p1 2.9 a b p2 3.8 p3 4.8'],
+     4: ['1 p1 2.8 a b', '2 p1 4.2 a b', '3 p1 3.8 a b', '4 a p1 2.6 b p2 2.7', '5 p1 2.8 a p2 2.8 b', '6 a p1 2.9 p2 2.9 b', '7 p1 2.4 a b p2 4.8 p3 4.8'],
      5: ['1 p1 4.4 a b', '2 p1 4.6 a p2 3.6 b', '3 a p1 2.8 b p2 4.6', '4 p1 4.4 a b p2 2.8', '5 a p1 4.6 b p2 2.9', '6 a b p1 4.8', '7 p1 2.9 a b p2 4.4 p3 5.0']}[N]
-PRISE = json.load(open(f'{OUT}/prises.json')) if os.path.exists(f'{OUT}/prises.json') else {'e3s6_p1': ['e3s6_p1', .0, 1]}   # {plan: [nom du fichier, début, 1 = à l'envers]} quand ce n'est pas la première prise
+PRISE = json.load(open(f'{OUT}/prises.json')) if os.path.exists(f'{OUT}/prises.json') else {'e3s6_p1': ['e3s6_p1', .0, 1], 'e4s1_p1': ['e4s1_p1c', .05], 'e4s2_p1': ['e4s2_p1c', .05], 'e4s4_p1': ['e4s4_p1c', .05], 'e4s6_p1': ['e4s6_p1c', .05]}   # {plan: [nom du fichier, début, 1 = à l'envers]} quand ce n'est pas la première prise
 T0 = 6.0; t = T0; C = []; M = {}; fin = 0   # C : (nom, début, durée) ; M : moments des répliques
 if N == 3: C.append(('ep3s1', t, 17.2)); M['e3s1a'], M['e3s1b'] = [t + 3.9, t + 7.4], [t + 10.3, t + 13.7]; t += 17.2
 for l in O:
@@ -67,7 +67,7 @@ def son():
         P('6_p1', bruit(.12, 420), 2.6, .5); P('6_p2', B('filet', .1), 0); P('6_b', B('filet', .05), 0); P('7_p1', B('filet', .05), 0); P('7_p2', trois, .5); P('7_p3', magie, .6); P('7_p3', B('fennec', .03), 2.2)
     if N == 4:
         P('1_p1', magie, .2, .7); P('2_p1', bruit(.7, 600), .6, .14); P('2_p1', magie, .9, .5); P('3_p1', B('clap', .12), .7); P('3_b', B('oisillon', .04), .1); P('4_a', B('klaxon', .1), .12); P('4_p1', B('oisillon', .08), .4); P('4_p2', B('oisillon', .05), 1.1)
-        P('5_p1', B('hirondelles', .06), 0); P('5_p2', B('oisillon', .06), .8); P('6_a', magie, .2, .7); P('6_p1', magie, .1, .8); P('6_p2', B('envol', .1), .5); P('7_p1', B('hirondelles', .09), 0); P('7_p2', B('rires', .09), .2); P('7_p2', B('klaxon', .06), 1.7); P('7_p3', B('hirondelles', .05), .4); P('7_p3', magie, 1.2, .8)
+        P('5_p1', B('hirondelles', .06), 0); P('5_p2', B('oisillon', .06), .8); P('6_a', magie, .2, .7); P('6_p1', magie, .1, .8); P('6_p2', B('envol', .1), .5); P('7_p1', B('hirondelles', .09), 0); P('7_p2', B('rires', .09), .2); P('7_p2', B('klaxon', .06), 2.6); P('7_p3', B('hirondelles', .05), .4); P('7_p3', magie, 1.2, .8)
     if N == 5:
         P('1_p1', suite([(i * .22, f, .16, 4) for i, f in enumerate([1568, 1319, 1175, 988, 784])], 3), 2.0); P('2_p1', B('chamelon', .09), 1.0); P('2_p1', cl[:int(1.1 * R)], 2.9, .5); P('2_p2', cl[:int(1.1 * R)], 1.6, .7); P('3_p1', etoiles, .1, .6)
         [P('3_p2', bruit(.16, 330), .3 + .55 * i, .1) for i in range(8)]; P('4_p1', B('mache', .07), .6); P('4_p2', B('mache', .08), .2); P('5_p1', cl, .3, 1.1); P('5_p2', cl[:int(2.2 * R)], .2, .35); P('6_p1', B('chamelon', .07), 1.0); P('6_p1', cl[:int(1.1 * R)], .3, .4)
