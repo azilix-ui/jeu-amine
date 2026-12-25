@@ -1,0 +1,167 @@
+{
+ "m3": {
+  "t": "m",
+  "d": 132,
+  "p": "Warm playful Tunisian orchestral film score: gentle oud melody, light ney flute, soft darbuka, pizzicato strings and marimba. Sunny palm oasis, curious and tender, small moments of mystery, then a joyful luminous finale with strings. Instrumental only, no vocals. For a premium family animated film."
+ },
+ "m4": {
+  "t": "m",
+  "d": 132,
+  "p": "Curious playful Tunisian orchestral film score: qanun and pizzicato strings, soft marimba, a light mystery in an ancient stone arena, tender middle part with ney flute, then a soaring joyful finale with strings when a little bird takes flight. Instrumental only, no vocals. For a premium family animated film."
+ },
+ "m5": {
+  "t": "m",
+  "d": 136,
+  "p": "Tender starry night Tunisian orchestral film score: slow oud and ney flute, celesta, soft warm strings, quiet desert lullaby, a small funny pizzicato part in the middle, then an emotional and luminous finale under the stars. Instrumental only, no vocals. For a premium family animated film."
+ },
+ "oasis": {
+  "t": "s",
+  "d": 22,
+  "p": "Peaceful palm oasis ambience, small irrigation canal water trickling, soft birds, light breeze in palm leaves",
+  "b": 1
+ },
+ "arene": {
+  "t": "s",
+  "d": 22,
+  "p": "Open air ancient stone arena ambience, light wind, a few distant swallows, very calm",
+  "b": 1
+ },
+ "galerie": {
+  "t": "s",
+  "d": 22,
+  "p": "Quiet stone vaulted gallery ambience, soft airy reverb, faint wind, calm",
+  "b": 1
+ },
+ "nuit": {
+  "t": "s",
+  "d": 22,
+  "p": "Quiet desert night ambience, soft gentle wind over sand dunes, very few distant crickets, calm",
+  "b": 1
+ },
+ "libellule": {
+  "t": "s",
+  "d": 2,
+  "p": "Delicate dragonfly wings buzzing past softly"
+ },
+ "dattes": {
+  "t": "s",
+  "d": 2,
+  "p": "Small dry dates rolling and tumbling softly on sand and stone"
+ },
+ "fennec": {
+  "t": "s",
+  "d": 2,
+  "p": "Cute tiny fox squeak, curious little animal sound"
+ },
+ "dodo": {
+  "t": "s",
+  "d": 3,
+  "p": "Tiny baby animals sleeping, soft cute breathing and small snores"
+ },
+ "vanne": {
+  "t": "s",
+  "d": 2,
+  "p": "Old small wooden sluice gate creaking then stopping"
+ },
+ "filet": {
+  "t": "s",
+  "d": 5,
+  "p": "Clear water arriving and flowing gently along stones in a small canal"
+ },
+ "pierre": {
+  "t": "s",
+  "d": 1.5,
+  "p": "A smooth stone gently placed on sand against another stone"
+ },
+ "troiscoups": {
+  "t": "s",
+  "d": 4,
+  "p": "One soft clay knock followed by three magical musical echo taps, one after the other, with warm reverb"
+ },
+ "magie": {
+  "t": "s",
+  "d": 3,
+  "p": "Soft magical sparkle shimmer, warm small chimes, gentle"
+ },
+ "plume": {
+  "t": "s",
+  "d": 2,
+  "p": "Small puff of air through a grille and a light feather flutter"
+ },
+ "clap": {
+  "t": "s",
+  "d": 3,
+  "p": "A single hand clap in a big stone gallery with three clear echoes"
+ },
+ "oisillon": {
+  "t": "s",
+  "d": 2,
+  "p": "Cute baby swallow chirping, two small chirps"
+ },
+ "klaxon": {
+  "t": "s",
+  "d": 2,
+  "p": "Funny squeaky whistle that turns into a tiny toy car horn honk, comedic"
+ },
+ "hirondelles": {
+  "t": "s",
+  "d": 5,
+  "p": "Happy barn swallows twittering while flying around"
+ },
+ "envol": {
+  "t": "s",
+  "d": 2.5,
+  "p": "Small bird wings flutter quickly and take off into the air"
+ },
+ "rires": {
+  "t": "s",
+  "d": 3,
+  "p": "A small family laughing together warmly, children and parents, outdoors"
+ },
+ "eteint": {
+  "t": "s",
+  "d": 2,
+  "p": "Soft magical light fading out, gentle descending chime"
+ },
+ "chamelon": {
+  "t": "s",
+  "d": 2.5,
+  "p": "Cute baby camel small sad grunt, gentle"
+ },
+ "clochette": {
+  "t": "s",
+  "d": 2,
+  "p": "Small brass animal bell jingle, two soft jingles"
+ },
+ "mache": {
+  "t": "s",
+  "d": 2.5,
+  "p": "Cute animal chewing happily, soft crunch"
+ },
+ "troiscloches": {
+  "t": "s",
+  "d": 4,
+  "p": "A small brass bell rung three times, clear, outdoors in the desert night, soft echo"
+ },
+ "reponse": {
+  "t": "s",
+  "d": 4,
+  "p": "A distant small brass camel bell answering far away in the desert night, soft"
+ },
+ "pas": {
+  "t": "s",
+  "d": 5,
+  "p": "Several people walking softly on sand, slow steps, light bell jingle"
+ },
+ "etoiles": {
+  "t": "s",
+  "d": 4,
+  "p": "Magical stars lighting up one after another, ascending celesta glissando, wonder"
+ },
+ "feu": {
+  "t": "s",
+  "d": 8,
+  "p": "Small camp fire crackling softly at night",
+  "b": 1
+ }
+}
