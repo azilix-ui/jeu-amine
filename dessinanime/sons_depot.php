@@ -1,7 +1,7 @@
 <?php
 /* Cinéma Jasmin (25/12) : musiques et bruitages ElevenLabs des épisodes 3 à 5 (faits avec le connecteur : la clé du site ne sait faire que des voix).
    POST {id, url} (famille) : le serveur va chercher le mp3 chez ElevenLabs → famille-data/cinema-sons/<id>.mp3 ; seuls les noms de sons.json.
-   GET ?son=<id> → le son (musique et bruits seulement, jamais une voix) : lu aussi par l'onglet ComfyUI du papa, où se fait le montage. */
+   GET ?son=<id> → le son (musique et bruits ; « reel » : la voix off d'une vidéo faite pour être publiée) : lu aussi par l'onglet ComfyUI du papa, où se fait le montage. */
 declare(strict_types=1);
 header('Cache-Control: no-store');
 function fin(int $c, array $r): void { http_response_code($c); header('Content-Type: application/json; charset=utf-8'); echo json_encode($r, JSON_UNESCAPED_UNICODE); exit; }
