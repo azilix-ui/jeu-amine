@@ -37,13 +37,16 @@ if ($coins !== null) {
     if ($ext !== 'html') { http_response_code(403); exit; }   // les photos de famille : non
     $accueil = $chemin === '/index.html';
     $entrer = false; try { $entrer = $accueil && ga_qui_actif() && !ga_qui(); } catch (Throwable $e) {}   // les sessions : il choisit d'abord son prénom sur l'accueil
-    if (!$entrer && !ga_coin_page($coins, $chemin)) { require __DIR__ . '/coins.php'; ga_page_coins($coins, !$accueil); exit; }
+    if (!$entrer && !ga_coin_page($coins, $chemin === '/tarsif/index.html' ? '/jeux/tarsif.html' : $chemin)) { require __DIR__ . '/coins.php'; ga_page_coins($coins, !$accueil); exit; }
 }
 header('Content-Type: ' . $TYPES[$ext]);
 header('X-Content-Type-Options: nosniff');
 header($ext === 'html' ? 'Cache-Control: private, no-cache, must-revalidate' : 'Cache-Control: private, max-age=86400');   // private : le CDN de Hostinger ne garde jamais une page pour tout le monde
 if (ga_active()) header('X-Robots-Tag: noindex, nofollow');
-if ($ext === 'html') {
+// 25/12 : Tarsif en application (/tarsif/) s'ouvre sans session (« Qui es-tu ? »), à la demande du papa : pas de FAMILLE_QUI, pas d'explorateur.js.
+// La porte reste la même : appareils de confiance seulement. La page n'appelle aucune API de la famille.
+$sansSession = $chemin === '/tarsif/index.html';
+if ($ext === 'html' && !$sansSession) {
     // le mode explorateur (14/11) : explorateur.js passe avant tous les autres scripts de la page
     $html = (string)file_get_contents($fichier);
     // 20/11 : la session de la personne (acces/session.php) est donnée à la page AVANT explorateur.js, sans requête en plus

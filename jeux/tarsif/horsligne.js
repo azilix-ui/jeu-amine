@@ -12,9 +12,10 @@ const IMAGES = [
 const TEXTURES = ["m_brique", "m_chaux", "m_pierre", "s_marbre", "s_sable", "s_terrasse"].map((n) => `../maison/tex/${n}.webp`);
 const AVATARS = HEROS.slice(0, 5).map((h) => `../avatars/${h}.webp`);   // pour la bulle du site (explorateur.js)
 const POLICES = ["baloo-2-latin-600", "baloo-2-latin-800", "lalezar-arabic-400", "lalezar-latin-400", "nunito-latin-700", "nunito-latin-800"].map((n) => `polices/${n}-normal.woff2`);
-const CODE = ["../tarsif.html", "style.css", "regles.js", "niveaux.js", "sauvegarde.js", "horsligne.js", "solveur.worker.js", "sons/audio.js", "manifest.webmanifest",
-  "../../famille.js", "../../site.js", "../../explorateur.js", "../aide.js?v=2"];
-export const liste = (jeu) => [jeu, ...[...CODE, ...IMAGES, ...TEXTURES, ...AVATARS, ...POLICES].map((f) => new URL(f, import.meta.url).href)];
+const CODE = ["../../tarsif/", "style.css", "regles.js", "niveaux.js", "sauvegarde.js", "horsligne.js", "solveur.worker.js", "appli.js", "sons/audio.js", "manifest.webmanifest", "icones/180.png", "icones/192.png", "icones/512.png"];
+// la page de la famille (avec session) a besoin en plus des scripts du site ; l'application /tarsif/ s'en passe
+const FAMILLE = ["../tarsif.html", "../../famille.js", "../../site.js", "../../explorateur.js", "../aide.js?v=2"];
+export const liste = (jeu, appli) => [jeu, ...[...CODE, ...IMAGES, ...TEXTURES, ...POLICES, ...(appli ? [] : [...FAMILLE, ...AVATARS])].map((f) => new URL(f, import.meta.url).href)];
 
 /* dit(true) quand tout est gardé sur l'appareil, dit(false) si ce n'est pas possible */
 export function prepare(jeu, dit) {
@@ -24,7 +25,7 @@ export function prepare(jeu, dit) {
       .then((r) => {
         const c = new MessageChannel();
         c.port1.onmessage = (e) => dit(!!e.data);
-        r.active.postMessage({ garde: liste(jeu) }, [c.port2]);
+        r.active.postMessage({ garde: liste(jeu, location.pathname.startsWith("/tarsif/")) }, [c.port2]);
       })
       .catch(() => dit(false));
   demande();

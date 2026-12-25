@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<base href="/jeux/">
+<!-- fabriquée par docs/tarsif/page-appli.py à partir de jeux/tarsif.html : ne pas modifier ici -->
+<link rel="manifest" href="tarsif/manifest.webmanifest">
+<link rel="apple-touch-icon" href="tarsif/icones/180.png">
+<link rel="icon" href="tarsif/icones/192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tarsif">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#8a2b1c">
+<title>Tarsif · ترصيف · range tout !</title>
+<!-- Tarsif (ترصيف, « arrangement »), 25/12 : le casse-tête des caisses, d'après une vidéo filmée par le papa (un petit bonhomme pousse des boîtes sur des ronds).
+   Rien du jeu filmé : les porteurs du souk sont la famille, en jebba et chéchia ; 5 lieux (Nabeul, Douz, Testour, Mahdia, Sfax), 75 niveaux fabriqués et vérifiés.
+   Code : tarsif/regles.js (règles et solveur, testés : docs/tarsif/test-regles.mjs), tarsif/niveaux.js (docs/tarsif/genere.mjs), tarsif/jeu.js, tarsif/horsligne.js (jouable sans réseau). Version mobile et hors ligne du papa (« Tarsif-Mobile », 25/12). Images : docs/tarsif/build_images.py. -->
+<link rel="stylesheet" href="tarsif/style.css">
+</head>
+<body>
+  <section class="ecran on" id="menu">
+    <div class="boite">
+      <div class="haut">
+        <button class="pill" id="who">Qui joue ?</button
+        ><span class="esp"></span
+        ><button class="pill" id="bReg" aria-label="Réglages">⚙️</button>
+      </div>
+      <div class="titre">
+        <img id="heroT" src="tarsif/img/amine_pousse.webp" alt="" />
+        <h1>
+          <span lang="ar" dir="rtl">ترصيف</span
+          ><small>Tarsif · range tout !</small>
+        </h1>
+      </div>
+      <button class="pill go" id="continuer">▶ Jouer</button>
+      <div id="offline" role="status"></div>
+      <button type="button" class="pill" id="installer" hidden>📲 Installer Tarsif sur cet appareil</button>
+      <div class="carte">
+        <h2>Les marchés</h2>
+        <div class="mondes" id="mondes"></div>
+      </div>
+      <div class="carte">
+        <h2 id="nivTitre">Les niveaux</h2>
+        <div class="niveaux" id="niveaux"></div>
+      </div>
+      <div class="carte">
+        <h2>Comment on joue</h2>
+        <ul class="regles">
+          <li>Pousse chaque <b>caisse</b> sur un <b>rond rouge</b>.</li>
+          <li>
+            Glisse le doigt pour avancer, ou touche la case où tu veux aller.
+            Touche une caisse à côté de toi pour la pousser.
+          </li>
+          <li>
+            On pousse <b>une seule caisse à la fois</b>, et on ne peut pas la
+            tirer. Attention aux coins !
+          </li>
+          <li>
+            ↶ revient en arrière autant que tu veux. 💡 aide un peu, puis un
+            peu plus, puis montre le chemin.
+          </li>
+          <li>
+            Moins tu pousses, plus tu gagnes d'étoiles ⭐⭐⭐. Sur ordinateur
+            : les flèches, Z pour annuler, P pour la pause.
+          </li>
+          <li>
+            Écarte deux doigts pour agrandir le plateau. Déplace la vue avec
+            deux doigts. Touche 1× pour tout revoir.
+          </li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="ecran" id="jeu">
+    <canvas id="cv" aria-label="La cour et les caisses"></canvas>
+    <div class="barre">
+      <button class="pill" id="jRetour" aria-label="Retour au menu">←</button
+      ><span class="titreN" id="jTitre"></span>
+      <div class="tag"><b id="jPousses">0</b><small id="jPar"></small></div>
+    </div>
+    <div id="croix">
+      <button data-d="h" aria-label="Haut">▲</button
+      ><button data-d="g" aria-label="Gauche">◀</button
+      ><button data-d="d" aria-label="Droite">▶</button
+      ><button data-d="b" aria-label="Bas">▼</button>
+    </div>
+    <div class="bas">
+      <button class="pill" id="zoom" aria-label="Agrandir le plateau">
+        ＋</button
+      ><button class="pill" id="bAnnule" aria-label="Annuler">↶</button
+      ><button class="pill" id="bRecom" aria-label="Recommencer">⟲</button
+      ><button class="pill" id="bIndice" aria-label="Aide">💡</button
+      ><button class="pill" id="bPause" aria-label="Pause">⏸</button>
+    </div>
+    <div id="bulle" role="status"></div>
+  </section>
+  <dialog id="installerAide" aria-labelledby="installerTitre"><h2 id="installerTitre">📲 Installer Tarsif</h2><ol id="installerEtapes"></ol><button type="button" class="pill go" id="installerOk">J'ai compris</button></dialog>
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="carte" id="modalC"></div>
+  </div>
+<script>
+/* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Tarsif : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'tarsif : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }).catch(function(){}); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__tarsif) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script type="module" src="tarsif/appli.js"></script>
+<script type="module" src="tarsif/jeu.js?v=2"></script>
+</body>
+</html>

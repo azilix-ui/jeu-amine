@@ -1,10 +1,10 @@
 {
-  "id": "/jeux/tarsif.html",
+  "id": "/tarsif/",
   "name": "Tarsif · Range tout !",
   "short_name": "Tarsif",
   "lang": "fr",
-  "start_url": "/jeux/tarsif.html",
-  "scope": "/",
+  "start_url": "/tarsif/",
+  "scope": "/tarsif/",
   "display": "standalone",
   "background_color": "#5d2416",
   "theme_color": "#8a2b1c",

@@ -1,6 +1,6 @@
-/* Tarsif sans réseau : node docs/tarsif/test-horsligne.mjs [dossier de captures] [un seul écran]
+/* Tarsif sans réseau : node docs/tarsif/test-horsligne.mjs [dossier de captures] [un seul écran, ou « appli »]
    Un petit serveur fait comme la porte du site (session + explorateur.js), on ouvre le jeu une fois, on COUPE le serveur, puis on rouvre, on joue, on demande l'aide. */
-import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path'; import { spawnSync } from 'node:child_process'; import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const R = path.resolve(import.meta.dirname, '../..'), SEUL = process.argv[3], PORT = 8791 + (SEUL ? SEUL.length + (SEUL.charCodeAt(0) & 7) * 20 : 0), U = `http://127.0.0.1:${PORT}`, CAP = process.argv[2];
 const T = { html:'text/html; charset=utf-8', js:'text/javascript', css:'text/css', webp:'image/webp', png:'image/png', woff2:'font/woff2', webmanifest:'application/manifest+json' };
@@ -10,7 +10,7 @@ const serveur = () => { const s = http.createServer((q, a) => {
   if(p.startsWith('/api/') || p.startsWith('/reseau/')){ let b = ''; q.on('data', x => b += x).on('end', () => { envois.push(q.url + ' ' + b); a.writeHead(200, { 'content-type':'application/json' }); a.end('{}'); }); return; }
   const f = path.join(R, p); if(!f.startsWith(R) || !fs.existsSync(f)){ a.writeHead(404); return a.end(); }
   let c = fs.readFileSync(f); const x = p.split('.').pop();
-  if(x === 'html') c = c.toString().replace('<head>', `<head><script>window.FAMILLE_QUI=${JSON.stringify({ actif:true, nom:joueur, role:'enfant', v:1 })}</script><script src="/explorateur.js"></script>`);
+  if(x === 'html' && p !== '/tarsif/index.html') c = c.toString().replace('<head>', `<head><script>window.FAMILLE_QUI=${JSON.stringify({ actif:true, nom:joueur, role:'enfant', v:1 })}</script><script src="/explorateur.js"></script>`);
   a.writeHead(200, { 'content-type':T[x] || 'application/octet-stream', 'cache-control':'no-cache' }); a.end(c); });
   return new Promise(ok => s.listen(PORT, '127.0.0.1', () => ok(s))); };
 const coupe = s => new Promise(ok => { s.close(ok); s.closeAllConnections(); });
@@ -20,8 +20,10 @@ let rate = 0; const verif = (ok, t) => { console.log(ok ? 'ok  ' : 'RATÉ', t); 
 const { liste } = await import('../../jeux/tarsif/horsligne.js');
 const gardes = new Set(liste('file://' + R + '/jeux/tarsif/jeu.js').map(u => decodeURIComponent(new URL(u).pathname)));
 const tous = d => fs.readdirSync(d, { withFileTypes:true }).flatMap(e => e.isDirectory() ? tous(path.join(d, e.name)) : [path.join(d, e.name)]);
-const oublies = tous(R + '/jeux/tarsif').filter(f => !/LICENSE|icones/.test(f) && !gardes.has(f)), absents = [...gardes].filter(f => !fs.existsSync(f));
+const oublies = tous(R + '/jeux/tarsif').filter(f => !/LICENSE/.test(f) && !gardes.has(f)), absents = [...gardes].filter(f => !fs.existsSync(f));
 verif(!oublies.length && !absents.length, 'liste hors ligne complète ' + [...oublies, ...absents].join(' '));
+
+verif(spawnSync('python3', [R + '/docs/tarsif/page-appli.py', '--verifie']).status === 0, 'tarsif/index.html est à jour (docs/tarsif/page-appli.py)');
 
 const nav = await chromium.launch(); let s = await serveur();
 for(const [nom, w, h] of [['telephone', 390, 844], ['telephone-paysage', 844, 390], ['petit-paysage', 667, 375], ['petit', 320, 568], ['tablette', 820, 1180], ['tablette-paysage', 1180, 820]].filter(e => !SEUL || e[0] === SEUL)){
@@ -60,5 +62,27 @@ for(const [nom, w, h] of [['telephone', 390, 844], ['telephone-paysage', 844, 39
   const recu = () => envois.some(e => /progress/.test(e) && /tarsif:Salma/.test(e) && /nabeul-1/.test(e)); for(let n = 0; n < 40 && !recu(); n++) await p3.waitForTimeout(500);
   verif(recu(), nom + ' : étoiles envoyées au retour du réseau');
   await ctx.close();
+}
+
+// l'application /tarsif/ : sans session, on choisit son joueur, on installe, puis mode avion
+if(!SEUL || SEUL === 'appli') for(const [nom, opt] of [['android', { viewport:{ width:412, height:915 }, hasTouch:true, userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36' }], ['iphone', { viewport:{ width:390, height:844 }, hasTouch:true, userAgent:'Mozilla/5.0 (iPhone; CPU iPhone OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1' }]]){
+  const ctx = await nav.newContext(opt), page = await ctx.newPage(), err = []; page.on('pageerror', e => err.push(e.message)); envois.length = 0;
+  await page.goto(U + '/tarsif/'); await page.waitForFunction(() => /hors connexion/.test(document.getElementById('offline').textContent), null, { timeout:20000 });
+  verif(new URL(page.url()).pathname === '/tarsif/', nom + ' : ouvert sans « Qui es-tu ? »');
+  const cdp = await ctx.newCDPSession(page), { installabilityErrors:ie } = await cdp.send('Page.getInstallabilityErrors'), genants = ie.filter(e => e.errorId !== 'in-incognito');
+  verif(!genants.length, nom + ' : Chrome accepte de l\'installer ' + JSON.stringify(genants));
+  if(CAP) await page.screenshot({ path:`${CAP}/appli-${nom}-menu.png` });
+  await page.locator('#installer').click(); verif(await page.locator('#installerAide').isVisible(), nom + ' : le bouton montre les étapes'); await page.waitForTimeout(300); if(CAP) await page.screenshot({ path:`${CAP}/appli-${nom}-etapes.png` });
+  await page.locator('#installerOk').click();
+  await page.evaluate(() => { const e = new Event('beforeinstallprompt', { cancelable:true }); e.prompt = () => { window.__demande = true; }; e.userChoice = Promise.resolve({ outcome:'accepted' }); dispatchEvent(e); });
+  await page.locator('#installer').click(); verif(await page.evaluate(() => window.__demande === true), nom + ' : la vraie fenêtre d\'installation est demandée'); await page.evaluate(() => dispatchEvent(new Event('appinstalled'))); verif(!(await page.locator('#installer').isVisible()), nom + ' : le bouton disparaît une fois installé');
+  await page.locator('#who').click(); await page.locator('[data-h="Salma"]').click(); await page.waitForFunction(() => __tarsif.sv);
+  verif(!envois.length, nom + ' : aucune API de la famille appelée ' + envois.join(' '));
+  await page.close(); await coupe(s); await ctx.setOffline(true);
+  const p2 = await ctx.newPage(), echecs = []; p2.on('pageerror', e => err.push(e.message)); p2.on('requestfailed', r => { if(!/sw\.js/.test(r.url())) echecs.push(r.url()); });
+  await p2.goto(U + '/tarsif/'); await p2.waitForFunction(() => window.__tarsif && __tarsif.sv); await p2.evaluate(() => __tarsif.lance('nabeul', 0));
+  await p2.locator('#bIndice').click(); await p2.waitForFunction(() => __tarsif.P.ind, null, { timeout:15000 }); if(CAP) await p2.screenshot({ path:`${CAP}/appli-${nom}-avion.png` });
+  verif(!err.length && !echecs.length && !(await p2.getByText('⚠️ Tarsif').count()), nom + ' : mode avion, le jeu et l\'aide marchent ' + [...err, ...echecs].join(' | '));
+  s = await serveur(); await ctx.close();
 }
 await coupe(s); await nav.close(); console.log(rate ? rate + ' raté(s)' : 'tout est bon'); process.exit(rate ? 1 : 0);

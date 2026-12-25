@@ -25,6 +25,13 @@ self.addEventListener('fetch', e => {
   if(u.searchParams.has('ping')) return;   // 28/11 : la vérification « le site répond-il ? » de site.js, jamais gardée
   if(u.pathname.startsWith('/api/') || u.pathname.includes('/voix/') || u.pathname.endsWith('.php')) return;
   if(r.headers.has('range') || /\.(mp4|webm|mp3|m4a|wav)$/i.test(u.pathname)) return;
+  // 25/12 : Tarsif installé sur le téléphone (/tarsif/) s'ouvre tout de suite depuis la copie gardée, réseau ou pas ; la nouvelle version arrive derrière, pour la prochaine fois
+  if(u.pathname === '/tarsif/' && r.mode === 'navigate'){
+    const neuve = fetch('/tarsif/', { cache:'no-cache', credentials:'same-origin', redirect:'manual' }).then(res => { if(!res.ok) return null; const cp = res.clone(); return caches.open(V).then(c => c.put('/tarsif/', cp)).then(() => res); }).catch(() => null);
+    e.waitUntil(neuve);
+    e.respondWith(caches.match('/tarsif/').then(hit => hit || neuve.then(res => res || fetch(r))));
+    return;
+  }
   if(/\.(webp|png|jpe?g|gif|svg|ico|woff2?)$/i.test(u.pathname) || u.pathname.startsWith('/lib/')){
     e.respondWith(caches.match(r).then(hit => hit || fetch(r).then(res => keep(r, res))));
     return;

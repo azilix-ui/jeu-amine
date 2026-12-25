@@ -625,3 +625,32 @@ h1 small {
     bottom: calc(24px + clamp(48px, 12vw, 60px) + env(safe-area-inset-bottom)) !important;
   }
 }
+/* installer Tarsif sur le téléphone (tarsif/appli.js) */
+#installer {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 56px;
+}
+#installer[hidden] {
+  display: none;
+}
+#installerAide {
+  max-width: 440px;
+  border: 0;
+  border-radius: 22px;
+  padding: 20px;
+  background: var(--creme);
+  color: var(--encre);
+  font-size: 18px;
+  line-height: 1.5;
+}
+#installerAide::backdrop {
+  background: rgba(40, 12, 5, 0.6);
+}
+#installerAide h2 {
+  margin: 0;
+  font-family: "Baloo 2", sans-serif;
+}
+#installerOk {
+  width: 100%;
+}
