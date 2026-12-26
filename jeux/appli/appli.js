@@ -35,7 +35,7 @@ async function garde() {
   } catch (e) { dit("⚠️ Mode avion impossible sur ce navigateur."); }
 }
 if ("serviceWorker" in navigator) {
-  navigator.serviceWorker.register("/sw.js").catch(() => {});
+  navigator.serviceWorker.register("/sw.js").catch(() => { if (!navigator.serviceWorker.controller) etat.textContent = "⚠️ Le mode avion n'a pas pu se préparer : rouvre le jeu avec du réseau, dans Safari ou Chrome."; });
   garde();
   navigator.serviceWorker.addEventListener("controllerchange", garde);   // le service worker vient d'être installé ou mis à jour : on redemande au nouveau
 } else etat.textContent = "⚠️ Mode avion impossible sur ce navigateur.";
