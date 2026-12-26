@@ -1,6 +1,7 @@
 /* le bouton « Installer », l'état hors connexion et « Qui joue ? » des applis (appli.js, famille-locale.js) */
 #installer{ display:flex; justify-content:center; align-items:center; width:100%; min-height:56px; margin:12px 0; font-size:18px; text-align:center; background:#fff8ec; color:#2b1a12; }
 #installer[hidden]{ display:none; }
+.box > #installer{ border-radius:20px; flex:none; margin:0; }   /* Jasmin 2 */
 #offline{ margin:10px 0; min-height:24px; text-align:center; font-weight:800; color:#fff; text-shadow:0 1px 4px #000; }
 .apDialogue{ box-sizing:border-box; width:min(480px, calc(100vw - 24px)); max-height:calc(100dvh - 24px); overflow:auto; border:0; border-radius:22px; padding:20px; background:#fff8ec; color:#2b1a12; font:700 18px/1.5 Nunito, Saira, system-ui, sans-serif; touch-action:pan-y; }
 .apDialogue::backdrop{ background:rgba(20,10,5,.65); }

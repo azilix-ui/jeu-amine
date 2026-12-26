@@ -2,7 +2,7 @@
    Pages, styles et scripts : d'abord le réseau (toujours la dernière version), la copie gardée sert hors connexion.
    Images et Three.js : d'abord la copie gardée (rapide). Les API, voix et vidéos passent toujours par le réseau. */
 const V = 'missaoui-v6';   // à augmenter quand une image change de contenu sans changer de nom (ex. avatar de Salma, 10/11)
-const APPLIS = ['/tarsif/', '/zarbia/', '/karhba-2/'];
+const APPLIS = ['/tarsif/', '/zarbia/', '/karhba-2/', '/jasmin-2/'];
 const CORE = ['/', '/index.html', '/famille.css?v=6', '/famille.js', '/site.js', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/icon-512.png'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(CORE)).catch(() => {})); self.skipWaiting(); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== V).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
@@ -13,7 +13,7 @@ self.addEventListener('message', e => {
   const l = e.data && e.data.garde; if(!Array.isArray(l)) return;
   const un = async (c, a) => {
     const u = new URL(a, location.origin); if(u.origin !== location.origin) return false;
-    const la = await c.match(u.href); if(la && (/\.(webp|png|woff2|glb)$/i.test(u.pathname) || (u.pathname.endsWith('/son.php') && u.searchParams.has('n')))) return true;
+    const la = await c.match(u.href); if(la && (/\.(webp|png|woff2|glb|mp3)$/i.test(u.pathname) || (u.pathname.endsWith('/son.php') && u.searchParams.has('n')))) return true;
     try{ const r = await fetch(u.href, { cache:'no-cache', credentials:'same-origin' }); if(r.ok && !r.redirected){ await c.put(u.href, r); return true; } }catch(x){}
     return !!la;
   };
@@ -29,9 +29,11 @@ self.addEventListener('fetch', e => {
     e.respondWith(u.searchParams.has('n') ? caches.match(r).then(hit => hit || fetch(r)) : fetch(r).catch(() => caches.match(r).then(hit => hit || Response.error())));
     return;
   }
+  // 26/12 : les bruitages du Jasmin, gardés par l'appli /jasmin-2/ : la copie d'abord ; sinon le réseau, comme avant
+  if(/^\/jeux\/sons\/jasmin-[\w-]+\.mp3$/.test(u.pathname) && !r.headers.has('range')){ e.respondWith(caches.match(r).then(hit => hit || fetch(r))); return; }
   if(u.pathname.startsWith('/api/') || u.pathname.includes('/voix/') || u.pathname.endsWith('.php')) return;
   if(r.headers.has('range') || /\.(mp4|webm|mp3|m4a|wav)$/i.test(u.pathname)) return;
-  // 25/12 : une appli installée sur le téléphone (/tarsif/, et depuis le 26/12 /zarbia/ et /karhba-2/) s'ouvre tout de suite depuis la copie gardée, réseau ou pas ; la nouvelle version arrive derrière, pour la prochaine fois
+  // 25/12 : une appli installée sur le téléphone (/tarsif/, et depuis le 26/12 /zarbia/, /karhba-2/ et /jasmin-2/) s'ouvre tout de suite depuis la copie gardée, réseau ou pas ; la nouvelle version arrive derrière, pour la prochaine fois
   if(APPLIS.includes(u.pathname) && r.mode === 'navigate'){
     const neuve = fetch(u.pathname, { cache:'no-cache', credentials:'same-origin', redirect:'manual' }).then(res => { if(!res.ok) return null; const cp = res.clone(); return caches.open(V).then(c => c.put(u.pathname, cp)).then(() => res); }).catch(() => null);
     e.waitUntil(neuve);

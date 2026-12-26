@@ -17,8 +17,8 @@ if (!$fichier || strpos($fichier, $racine . DIRECTORY_SEPARATOR) !== 0 || !is_fi
     http_response_code(404); header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><meta charset="utf-8"><title>Page introuvable</title><p style="font-family:sans-serif;padding:40px">Cette page n\'existe pas. <a href="/">Retour à l\'accueil</a></p>'; exit;
 }
-// les applis à installer (Tarsif le 25/12, Zarbia et Karhba 2 le 26/12) et la page du jeu dont elles suivent les droits
-$APPLIS = ['/tarsif/index.html' => '/jeux/tarsif.html', '/zarbia/index.html' => '/jeux/zarbia.html', '/karhba-2/index.html' => '/jeux/karhba-2.html'];
+// les applis à installer (Tarsif le 25/12, Zarbia, Karhba 2 et le Jasmin 2 le 26/12) et la page du jeu dont elles suivent les droits
+$APPLIS = ['/tarsif/index.html' => '/jeux/tarsif.html', '/zarbia/index.html' => '/jeux/zarbia.html', '/karhba-2/index.html' => '/jeux/karhba-2.html', '/jasmin-2/index.html' => '/jeux/legende-du-jasmin-2.html'];
 $passe = null;
 if (!ga_peut_entrer()) {
     // 21/11 : un ami invité à UN jeu (laissez-passer de partie) : sa page de jeu, et pour toute autre page, retour à son jeu
