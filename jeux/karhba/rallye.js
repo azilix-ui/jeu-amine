@@ -13,9 +13,10 @@ function clientId(){ let c = null; try{ c = localStorage.getItem('karhba-client'
 export class Rallye {
   /** o : { joueur(), tete(nom), ecran(id), menu(), lance(options), dit(fr, ar), choisit(), demo } */
   constructor(o){ this.o = o; this.client = clientId(); this.code = null; this.room = null; this.host = null; this.online = []; this.status = 'menu'; this.duree = 180; this.manche = 0;
+    if(window.APPLI) return;   // 26/12 : l'appli installée joue sans serveur (pas de salon, le rallye se fait contre la machine)
     this.hello(); setInterval(() => this.hello(), 4000);
     addEventListener('pagehide', () => { if(this.code && this.status === 'salon') try{ const f = new FormData(); f.append('action', 'quitte'); f.append('code', this.code); f.append('client', this.client); navigator.sendBeacon(API, f); }catch(e){} }); }
-  async hello(){ const nom = this.o.joueur(); if(!nom || document.hidden) return;
+  async hello(){ if(window.APPLI) return; const nom = this.o.joueur(); if(!nom || document.hidden) return;
     try{ const r = await post({ action:'hello', client:this.client, name:nom, tete:this.o.tete(nom), status:this.status, code:this.code || '' }); this.online = r.online || []; (r.invites || []).forEach(i => this.invitation(i)); if(this.status === 'salon') this.rend(); }catch(e){} }
   invitation(i){ if(this.status === 'joue' || this.code === i.code) return; const d = $('invit'); d.innerHTML = `${i.tete ? `<img src="${esc(i.tete)}" alt="">` : '🏎️'}<b>${esc(i.name)} t'invite au Grand Rallye !</b><button class="pill go" id="invOk">Rejoindre</button><button class="pill" id="invNo" aria-label="Non merci">✕</button>`; d.hidden = false;
     this.o.dit(`${i.name} t'invite au grand rallye !`, 'دَعْوَةٌ إِلَى الرَّالِي الكَبِير!'); $('invOk').onclick = () => { d.hidden = true; this.rejoindre(i.code); }; $('invNo').onclick = () => { d.hidden = true; }; clearTimeout(this.invT); this.invT = setTimeout(() => { d.hidden = true; }, 30000); }
@@ -30,7 +31,8 @@ export class Rallye {
   gens(L, f){ return `<div class="gens">${L.map(f).join('')}</div>`; }
   rend(){ const s = this.room, tete = t => t ? `<img src="${esc(t)}" alt="">` : '🙂'; let h;
     const durees = d => `<div class="opts">${[180, 300].map(n => `<button class="opt ${d === n ? 'on' : ''}" data-duree="${n}">⏱️ ${n / 60} minutes</button>`).join('')}</div>`;
-    if(!s){ const L = this.online.filter(g => g.status !== 'joue'); h = `<h2>1. Combien de temps ?</h2>${durees(this.duree)}
+    if(window.APPLI) h = `<h2>Combien de temps ?</h2>${durees(this.duree)}<div class="opts"><button class="pill go gros px" data-act="seul">GO !</button></div>`;
+    else if(!s){ const L = this.online.filter(g => g.status !== 'joue'); h = `<h2>1. Combien de temps ?</h2>${durees(this.duree)}
       <h2>2. Avec qui ?</h2><div class="opts"><button class="pill go" data-act="cree">🌍 Créer un rallye en ligne</button><button class="pill or" data-act="seul">🤖 Seul contre la machine</button></div>
       <h2>Rejoindre avec un code</h2><div class="opts"><input id="sCode" maxlength="4" placeholder="ABCD" autocomplete="off" autocapitalize="characters" aria-label="Le code du rallye"><button class="pill" data-act="code">Rejoindre</button></div>
       <h2>Sur Karhba en ce moment</h2>${L.length ? this.gens(L, g => `<span class="g">${tete(g.tete)}<b>${esc(g.name)}<small>${g.code ? 'dans le rallye ' + esc(g.code) : 'au menu'}</small></b></span>`) : '<p>Personne d\'autre pour l\'instant. Demande à ton frère ou à ta sœur d\'ouvrir Karhba sur sa tablette !</p>'}`; }

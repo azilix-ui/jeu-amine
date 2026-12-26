@@ -1,0 +1,23 @@
+{
+  "id": "/zarbia/",
+  "name": "Zarbia · tisse ta zarbia !",
+  "short_name": "Zarbia",
+  "lang": "fr",
+  "start_url": "/zarbia/",
+  "scope": "/zarbia/",
+  "display": "standalone",
+  "background_color": "#3a2418",
+  "theme_color": "#b0462a",
+  "icons": [
+    {
+      "src": "icones/192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icones/512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

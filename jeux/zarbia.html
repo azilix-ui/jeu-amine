@@ -53,6 +53,7 @@ h1{ font-family:'Baloo 2', sans-serif; font-size:clamp(54px, 13vw, 96px); line-h
 .mode span{ font-size:15px; color:#6b5444; }
 .mode.on{ box-shadow:inset 0 0 0 4px var(--terre); background:#fff3e6; }
 .grand{ display:block; width:100%; margin-top:12px; background:var(--terre); color:#fff; font-family:'Baloo 2', sans-serif; font-size:30px; border-radius:20px; padding:12px; box-shadow:0 6px 0 #7a2c18; }
+.grand.vert{ background:#23805a; box-shadow:0 6px 0 #175a3e; font-size:24px; }
 .grand.bleu{ background:var(--bleu); box-shadow:0 6px 0 #164f9c; font-size:24px; }
 .couleurs{ display:flex; flex-wrap:wrap; gap:8px; }
 .couleurs button{ width:48px; height:48px; border-radius:50%; box-shadow:inset 0 0 0 3px rgba(0,0,0,.15); }
@@ -88,10 +89,18 @@ body.jeu #hud{ display:block; }
 #joy{ position:absolute; width:120px; height:120px; margin:-60px 0 0 -60px; border-radius:50%; border:4px solid rgba(255,255,255,.55); background:rgba(255,255,255,.12); display:none; }
 #joy i{ position:absolute; left:50%; top:50%; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; background:rgba(255,255,255,.75); }
 #aide{ position:absolute; left:50%; bottom:calc(16px + env(safe-area-inset-bottom)); transform:translateX(-50%); background:rgba(43,26,18,.7); color:#fff; padding:8px 16px; border-radius:16px; font-size:16px; transition:opacity .6s; text-align:center; max-width:80vw; }
+/* 26/12 : à deux sur le même écran (jeu.js, partieDuo) : chacun sa moitié, la pause et le temps au milieu */
+body.duo #top, body.duo #carte, body.duo #aide, body.duo .coin.hg .tag:nth-of-type(1), body.duo .coin.hg .tag:nth-of-type(3){ display:none; }
+body.duo .coin.hg{ left:50%; top:50%; transform:translate(-50%, -50%); }
+.choix{ display:flex; flex-wrap:wrap; gap:8px; justify-content:center; margin:0 0 12px; }
+.choix button{ min-height:52px; padding:8px 12px; border-radius:14px; background:#fff; box-shadow:inset 0 0 0 3px #e9d6b4; font-weight:800; }
+.choix button.on{ box-shadow:inset 0 0 0 4px var(--terre); background:#fff3e6; }
+.choix.tetes button{ width:88px; } .choix img{ display:block; width:52px; height:52px; margin:0 auto 2px; border-radius:50%; object-fit:cover; }
+#modal h3{ margin:6px 0; font-size:18px; }
 /* fenêtres */
 #modal{ position:fixed; inset:0; background:rgba(30,15,8,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:5; }
 #modal.on{ display:flex; }
-#modal .carte{ max-width:460px; width:100%; text-align:center; }
+#modal .carte{ max-width:460px; width:100%; max-height:100%; overflow:auto; touch-action:pan-y; text-align:center; }
 #modal h2{ font-size:32px; }
 .res{ display:grid; grid-template-columns:auto auto; gap:6px 18px; justify-content:center; font-size:18px; margin:8px 0; text-align:left; }
 .res b{ text-align:right; }
@@ -117,6 +126,7 @@ body.jeu #hud{ display:block; }
   <div class="haut"><a class="pill" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button></div>
   <h1>Zarbia</h1>
   <p class="sous">Tisse la plus grande zarbia de Tunisie !</p>
+  <a class="pill" id="installer" href="/zarbia/" style="margin-bottom:14px">📲 Installer Zarbia sur ton téléphone</a>
   <div class="carte">
     <div class="modes">
       <button class="mode" data-m="tranquille"><b>🐢 Tranquille</b><span>On ne perd jamais : si ton fil est coupé, tu recommences. Gagne à 25 %.</span></button>
@@ -124,6 +134,7 @@ body.jeu #hud{ display:block; }
       <button class="mode rig" data-m="rigolo"><b>🎪 Stage rigolo</b><span>3 minutes de folie : pastèques géantes, harissa qui fait foncer, escargots, ballons et chapeaux ! On ne perd jamais.</span></button>
     </div>
     <button class="grand" id="jouer">▶ Jouer</button>
+    <button class="grand vert" id="duo">👫 À deux sur cet écran</button>
     <button class="grand bleu" id="ensemble">🧶 Jouer ensemble (en ligne)</button>
   </div>
   <div class="carte"><h2>Ta zarbia</h2><div class="couleurs" id="couleurs"></div><div class="motifs" id="motifs"></div><h3 class="vrai">🧶 Tapis en vrai</h3><div class="motifs" id="motifsVrais"></div></div>
@@ -132,6 +143,7 @@ body.jeu #hud{ display:block; }
     <li>Reviens sur ta zarbia : <b>tout ce que ton fil entoure</b> devient à toi.</li>
     <li>Si quelqu'un touche <b>ton fil</b> pendant que tu es dehors, ta zarbia est défaite ! Si toi tu touches le fil d'un autre, c'est lui qui perd.</li>
     <li>Sur ta zarbia, personne ne peut te faire de mal.</li>
+    <li>👫 <b>À deux sur cet écran</b> : chacun pose son doigt dans sa moitié et glisse. Posez la tablette à plat, entre vous !</li>
     <li>Tablette : pose le doigt n'importe où et glisse dans la direction voulue. Ordinateur : la souris, ou les flèches (ZQSD, WASD). Échap pour la pause.</li>
   </ul></div>
   <div class="carte"><h2>🏆 Records de la famille</h2><div class="records"><div><h3>🐆 Champion</h3><ol id="recC"><p class="none">…</p></ol></div><div><h3>🐢 Tranquille</h3><ol id="recT"><p class="none">…</p></ol></div><div><h3>🎪 Rigolo</h3><ol id="recR"><p class="none">…</p></ol></div></div></div>
@@ -154,6 +166,6 @@ body.jeu #hud{ display:block; }
 <div id="invit"></div>
 
 <script src="../famille.js"></script>
-<script type="module" src="zarbia/jeu.js?v=4"></script>
+<script type="module" src="zarbia/jeu.js?v=5"></script>
 </body>
 </html>

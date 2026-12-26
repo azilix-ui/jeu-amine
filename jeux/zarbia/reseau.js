@@ -13,9 +13,12 @@ const BOTS = [['amsalah', 'Am Salah'], ['fatma', 'Khalti Fatma'], ['hedi', 'Héd
 const COUL_BOTS = ['#e0a21b', '#e8742a', '#8e2441', '#8a5a2b', '#6a8f2a', '#5f7d95', '#c2185b', '#1fa3a8'];
 // 28/11 : une demande sans réponse est abandonnée au bout de 5 s (avant, elle pouvait rester bloquée et la tablette n'envoyait plus rien)
 function delai(){ try{ return AbortSignal.timeout(5000); }catch(e){ const c = new AbortController(); setTimeout(() => c.abort(), 5000); return c.signal; } }
-async function post(data){ const f = new FormData(); for(const k in data) f.append(k, typeof data[k] === 'object' ? JSON.stringify(data[k]) : data[k]);
+// 26/12 : dans l'appli installée, pas de serveur : les mêmes demandes passent par le lien direct entre deux appareils (local.js, wifi.js)
+let lien = null; export const branche = l => { lien = l; };
+const sansServeur = () => window.APPLI && !lien;
+async function post(data){ if(lien) return lien.demande(data); const f = new FormData(); for(const k in data) f.append(k, typeof data[k] === 'object' ? JSON.stringify(data[k]) : data[k]);
   const r = await fetch(API, { method:'POST', body:f, credentials:'same-origin', signal:delai() }); const j = await r.json().catch(() => ({ error:'Le serveur ne répond pas.' })); if(!r.ok) throw new Error(j.error || 'Erreur'); return j; }
-async function get(q){ const r = await fetch(API + '?' + new URLSearchParams(q), { credentials:'same-origin', cache:'no-store', signal:delai() }); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Erreur'); return j; }
+async function get(q){ if(lien) return lien.demande(q); const r = await fetch(API + '?' + new URLSearchParams(q), { credentials:'same-origin', cache:'no-store', signal:delai() }); const j = await r.json().catch(() => ({})); if(!r.ok) throw new Error(j.error || 'Erreur'); return j; }
 function clientId(){ let c = null; try{ c = localStorage.getItem('zarbia-client'); }catch(e){} if(!c || !/^[a-z0-9]{8,20}$/.test(c)){ c = Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4); try{ localStorage.setItem('zarbia-client', c); }catch(e){} } return c; }
 
 export class Reseau {
@@ -24,7 +27,7 @@ export class Reseau {
 
   /* ---------- le salon ---------- */
   async hello(){
-    const nom = this.o.joueur(); if(!nom || document.hidden) return;
+    const nom = this.o.joueur(); if(!nom || document.hidden || sansServeur()) return;
     try{ const r = await post({ action:'hello', client:this.client, name:nom, tete:this.o.tete(nom) || '', status:this.status, code:this.code || '' });
       this.online = r.online || []; (r.invites || []).forEach(i => this.invitation(i)); if(this.status === 'salon' && !this.room) this.rendSalon(); else if(this.room && this.status === 'salon') this.rendSalle(); }catch(e){}
   }
@@ -32,7 +35,9 @@ export class Reseau {
     d.innerHTML = `<div class="carte" style="display:flex;gap:10px;align-items:center;margin:0">${i.tete ? `<img src="${esc(i.tete)}" style="width:48px;height:48px;border-radius:50%">` : '🧶'}<b>${esc(i.name)} t'invite à jouer à Zarbia !</b><button class="pill" style="background:#b0462a;color:#fff" id="invOk">Rejoindre</button><button class="pill" id="invNo">✕</button></div>`;
     d.classList.add('on'); this.o.SON.invite(); $('invOk').onclick = () => { d.classList.remove('on'); this.rejoindre(i.code); }; $('invNo').onclick = () => d.classList.remove('on'); setTimeout(() => d.classList.remove('on'), 30000); }
   ouvreSalon(){ this.status = 'salon'; this.o.montre('salon'); $('salonRetour').onclick = () => this.quitteSalon(); if(this.room) this.rendSalle(); else this.rendSalon(); this.hello(); }
-  quitteSalon(){ this.status = 'menu'; this.code = null; this.room = null; clearInterval(this.poll); this.o.menu(); }
+  // le lien direct avec l'autre appareil est coupé
+  coupe(){ branche(null); if(this.enJeu) return; clearInterval(this.poll); this.code = null; this.room = null; this.status = 'menu'; }
+  quitteSalon(){ if(lien) this.o.finLien(); this.status = 'menu'; this.code = null; this.room = null; clearInterval(this.poll); this.o.menu(); }
   rendSalon(){
     const gens = this.online.filter(g => g.status !== 'joue');
     $('salonCorps').innerHTML = `<h2>Créer une partie</h2><p style="margin:0 0 10px">Tu crées la partie, puis tu invites tes frère et sœurs (ou tu leur donnes le code).</p>
@@ -54,8 +59,8 @@ export class Reseau {
   rendSalle(){
     const s = this.room, hote = this.host === this.client; if(!s || this.enJeu) return;
     const libres = this.online.filter(g => g.status !== 'joue' && !s.joueurs.some(j => j.client === g.client));
-    $('salonCorps').innerHTML = `<p style="margin:0">Code de la partie :</p><div class="code">${this.code}</div>
-      <h2>Les joueurs (${s.joueurs.length} / 6)</h2><div class="gens">${s.joueurs.map(j => `<button disabled style="box-shadow:inset 0 0 0 4px ${j.couleur}">${j.tete ? `<img src="${esc(j.tete)}">` : '🙂'}<span>${esc(j.nom)}<small>${j.client === this.host ? 'a créé la partie' : 'prêt'}</small></span></button>`).join('')}</div>
+    $('salonCorps').innerHTML = `${lien ? '<h2>📡 Les deux appareils sont reliés !</h2>' : `<p style="margin:0">Code de la partie :</p><div class="code">${this.code}</div>`}
+      <h2>Les joueurs (${s.joueurs.length} / ${lien ? 2 : 6})</h2><div class="gens">${s.joueurs.map(j => `<button disabled style="box-shadow:inset 0 0 0 4px ${j.couleur}">${j.tete ? `<img src="${esc(j.tete)}">` : '🙂'}<span>${esc(j.nom)}<small>${j.client === this.host ? 'a créé la partie' : 'prêt'}</small></span></button>`).join('')}</div>
       ${libres.length ? `<h2 style="margin-top:16px">Inviter</h2><div class="gens">${libres.map(g => `<button data-inv="${g.client}">${g.tete ? `<img src="${esc(g.tete)}">` : '🙂'}<span>${esc(g.name)}<small>✉️ inviter</small></span></button>`).join('')}</div>` : ''}
       ${hote ? `<h2 style="margin-top:16px">Réglages</h2>
         <div class="modes"><button class="mode ${s.mode === 'tranquille' ? 'on' : ''}" data-sm="tranquille"><b>🐢 Tranquille</b><span>On recommence quand le fil est coupé.</span></button><button class="mode ${s.mode === 'rigolo' ? 'on' : ''}" data-sm="rigolo"><b>🎪 Rigolo</b><span>Des surprises partout, on ne perd jamais.</span></button><button class="mode ${s.mode === 'champion' ? 'on' : ''}" data-sm="champion"><b>🐆 Champion</b><span>Fil coupé = tu regardes la fin.</span></button></div>
@@ -134,7 +139,7 @@ export class Reseau {
   // le bouton ⏸ en ligne : pas de pause (les autres jouent), mais on peut quitter ; la machine prend la place
   demandeQuitter(){ this.o.modal(`<h2>🚪 Quitter la partie ?</h2><p>Les autres continuent : ${this.G.moi.vivant ? 'la machine prendra ta place' : 'ta place reste vide'}.</p><div class="rang"><button class="pill go" id="mReste">▶ Je reste</button><button class="pill" id="mPart">🚪 Quitter</button></div>`);
     $('mReste').onclick = () => $('modal').classList.remove('on'); $('mPart').onclick = () => this.partir(); }
-  async partir(){ const code = this.code; this.quitte(); post({ action:'sync', code, client:this.client, since:this.since || 1, msgs:{ p:[], e:[{ k:'part', client:this.client }] } }).catch(() => {}); this.code = null; this.room = null; this.o.quitter(); }
+  async partir(){ const code = this.code; this.quitte(); post({ action:'sync', code, client:this.client, since:this.since || 1, msgs:{ p:[], e:[{ k:'part', client:this.client }] } }).catch(() => {}); this.code = null; this.room = null; if(lien) setTimeout(() => this.o.finLien(), 400); this.o.quitter(); }
   // un joueur est parti : s'il avait créé la partie, la tablette suivante la reprend (avec les machines) ; sa place est jouée par la machine
   depart(c, silence){
     if(!this.enJeu || this.partis.has(c) || c === this.client) return; this.partis.add(c);
@@ -155,7 +160,7 @@ export class Reseau {
       <p style="margin:0">Ta plus grande zarbia : <b>${fmt(moi.meilleur)}</b> · fils coupés : <b>${moi.kills}</b></p>
       <div class="rang"><button class="pill go" id="mSalon">🧶 Revenir au salon</button><button class="pill" id="mMenu2">🏠 Menu</button></div>`);
     $('mSalon').onclick = () => { this.quitte(); this.o.quitter(); this.room.etat = 'attente'; this.ouvreSalon(); if(this.host === this.client) post({ action:'update', code:this.code, client:this.client, state:this.room }).catch(() => {}); this.attend(); };
-    $('mMenu2').onclick = () => { this.quitte(); this.code = null; this.room = null; this.o.quitter(); };
+    $('mMenu2').onclick = () => { if(lien) this.o.finLien(); this.quitte(); this.code = null; this.room = null; this.o.quitter(); };
   }
   quitte(){ this.enJeu = false; this.status = this.code ? 'salon' : 'menu'; }
 }

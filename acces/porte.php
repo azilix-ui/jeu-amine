@@ -17,6 +17,8 @@ if (!$fichier || strpos($fichier, $racine . DIRECTORY_SEPARATOR) !== 0 || !is_fi
     http_response_code(404); header('Content-Type: text/html; charset=utf-8');
     echo '<!doctype html><meta charset="utf-8"><title>Page introuvable</title><p style="font-family:sans-serif;padding:40px">Cette page n\'existe pas. <a href="/">Retour à l\'accueil</a></p>'; exit;
 }
+// les applis à installer (Tarsif le 25/12, Zarbia et Karhba 2 le 26/12) et la page du jeu dont elles suivent les droits
+$APPLIS = ['/tarsif/index.html' => '/jeux/tarsif.html', '/zarbia/index.html' => '/jeux/zarbia.html', '/karhba-2/index.html' => '/jeux/karhba-2.html'];
 $passe = null;
 if (!ga_peut_entrer()) {
     // 21/11 : un ami invité à UN jeu (laissez-passer de partie) : sa page de jeu, et pour toute autre page, retour à son jeu
@@ -37,15 +39,15 @@ if ($coins !== null) {
     if ($ext !== 'html') { http_response_code(403); exit; }   // les photos de famille : non
     $accueil = $chemin === '/index.html';
     $entrer = false; try { $entrer = $accueil && ga_qui_actif() && !ga_qui(); } catch (Throwable $e) {}   // les sessions : il choisit d'abord son prénom sur l'accueil
-    if (!$entrer && !ga_coin_page($coins, $chemin === '/tarsif/index.html' ? '/jeux/tarsif.html' : $chemin)) { require __DIR__ . '/coins.php'; ga_page_coins($coins, !$accueil); exit; }
+    if (!$entrer && !ga_coin_page($coins, $APPLIS[$chemin] ?? $chemin)) { require __DIR__ . '/coins.php'; ga_page_coins($coins, !$accueil); exit; }
 }
 header('Content-Type: ' . $TYPES[$ext]);
 header('X-Content-Type-Options: nosniff');
 header($ext === 'html' ? 'Cache-Control: private, no-cache, must-revalidate' : 'Cache-Control: private, max-age=86400');   // private : le CDN de Hostinger ne garde jamais une page pour tout le monde
 if (ga_active()) header('X-Robots-Tag: noindex, nofollow');
-// 25/12 : Tarsif en application (/tarsif/) s'ouvre sans session (« Qui es-tu ? »), à la demande du papa : pas de FAMILLE_QUI, pas d'explorateur.js.
+// 25/12 : une application ($APPLIS) s'ouvre sans session (« Qui es-tu ? »), à la demande du papa : pas de FAMILLE_QUI, pas d'explorateur.js.
 // La porte reste la même : appareils de confiance seulement. La page n'appelle aucune API de la famille.
-$sansSession = $chemin === '/tarsif/index.html';
+$sansSession = isset($APPLIS[$chemin]);
 if ($ext === 'html' && !$sansSession) {
     // le mode explorateur (14/11) : explorateur.js passe avant tous les autres scripts de la page
     $html = (string)file_get_contents($fichier);

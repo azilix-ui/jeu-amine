@@ -91,7 +91,7 @@ function ecran(id){ document.querySelectorAll('.ecran').forEach(e => e.classList
 
 /* ---------- le garage : choisir sa voiture et sa couleur ---------- */
 let gm = 0, gc = 'rouge';
-function carteVoiture(){ if(!sv) return; const m = modele(sv.voit); $('maV').innerHTML = `<img src="${IMG}g_${m.id}_${m.fixe || sv.coul}.webp" alt="" onerror="this.style.visibility='hidden'"><span><b>${m.n} <i lang="ar">${m.ar}</i></b><small>${m.fixe ? m.t : peinture(sv.coul).n}</small></span><em>🔧 Le garage</em>`; }
+function carteVoiture(){ if(!sv){ $('maV').innerHTML = '<span style="padding-left:10px"><b>Qui conduit ?</b><small>Choisis ton pilote pour retrouver sa voiture</small></span><em>👋 Choisir</em>'; return; } const m = modele(sv.voit); $('maV').innerHTML = `<img src="${IMG}g_${m.id}_${m.fixe || sv.coul}.webp" alt="" onerror="this.style.visibility='hidden'"><span><b>${m.n} <i lang="ar">${m.ar}</i></b><small>${m.fixe ? m.t : peinture(sv.coul).n}</small></span><em>🔧 Le garage</em>`; }
 function tailleG(){ const z = $('plateau'); if(!REN) return; if(REN.cv.parentElement !== z) z.prepend(REN.cv); REN.taille(z.clientWidth, z.clientHeight); }
 async function garage(){ if(!joueur){ await choisit(); if(!joueur) return; } gm = Math.max(0, MODELES.findIndex(m => m.id === sv.voit)); gc = sv.coul; ecran('garage'); SO.joue('garage', .4); tailleG(); rendG(true); }
 function rendG(neuve){ const m = MODELES[gm], ok = libre(m); if(neuve){ $('gCharge').hidden = false; REN && REN.montre(m.id, gc).then(b => { if(b) $('gCharge').hidden = true; }).catch(() => { $('gCharge').textContent = 'Cette voiture ne s\'affiche pas'; }); } else REN && REN.montre(m.id, gc);

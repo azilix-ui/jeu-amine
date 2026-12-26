@@ -2,8 +2,8 @@
    La logique est dans moteur.js (testée en Node), les joueurs de la machine dans bots.js, le jeu en ligne dans reseau.js. */
 import { createMonde, ajoute, nait, pas, placeLibre, classement, elimine, prendDisque, N, CH, NCH, DT } from './moteur.js';
 import { pense } from './bots.js';
-import { Reseau } from './reseau.js';
-
+import { Reseau, branche } from './reseau.js';
+function decode(a, b, ok, ko){ const r = a.decodeAudioData(b, ok, ko); if(r && r.catch) r.catch(() => {}); }   // Chrome et Safari récents rendent AUSSI une promesse : un son illisible ne doit pas faire d'erreur
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
 const IMG = new URL('./img/', import.meta.url).href, AV = new URL('../avatars/', import.meta.url).href;
@@ -43,7 +43,7 @@ const BRUIT = {}, BRUIT_URL = new URL('./son.php', import.meta.url).href;
 fetch(BRUIT_URL + '?liste=1').then(r => r.json()).then(async l => { const a = ac(); if(!a) return; const par = {};
   l.forEach(n => { const k = n.slice(0, -1); (par[k] = par[k] || []).push(n); });
   for(const k in par){ const n = par[k][Math.floor(Math.random() * par[k].length)];
-    try{ const b = await fetch(BRUIT_URL + '?n=' + n).then(r => r.arrayBuffer()); BRUIT[k] = await new Promise((ok, ko) => a.decodeAudioData(b, ok, ko)); }catch(e){} } }).catch(() => {});
+    try{ const b = await fetch(BRUIT_URL + '?n=' + n).then(r => r.arrayBuffer()); BRUIT[k] = await new Promise((ok, ko) => decode(a, b, ok, ko)); }catch(e){} } }).catch(() => {});
 const MAXD = { capture:1.8, nait:1.1, perdu:2.4, invite:2.2, coupe:1, tap:.4 };   // on coupe en douceur les sons trop longs (une capture arrive souvent)
 function bruit(k, v = .8){ const a = ac(), b = BRUIT[k]; if(!a || !b) return false; const s = a.createBufferSource(), g = a.createGain(), t = a.currentTime, m = Math.min(b.duration, MAXD[k] || 9);
   g.gain.setValueAtTime(v, t); g.gain.setValueAtTime(v, t + Math.max(0, m - .3)); g.gain.linearRampToValueAtTime(0, t + m); s.buffer = b; s.connect(g); g.connect(a.destination); s.start(t); s.stop(t + m + .05); return true; }
@@ -52,7 +52,7 @@ export const NOEL = (() => { const q = new URLSearchParams(location.search).get(
 const CALME = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // les bruitages ElevenLabs du 04/12 (Noël et nouvelles surprises) sont rangés avec ceux de Ma Houma (houma/son.php)
 const HOUMA_SON = new URL('../houma/son.php', import.meta.url).href;
-['noelzar', 'grelot', 'hoho', 'feux', 'gel', 'aimant'].forEach(k => fetch(HOUMA_SON + '?n=' + k + '1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { const a = ac(); return a && new Promise((ok, ko) => a.decodeAudioData(b, ok, ko)); }).then(d => { if(d) BRUIT[k] = d; }).catch(() => {}));
+['noelzar', 'grelot', 'hoho', 'feux', 'gel', 'aimant'].forEach(k => fetch(HOUMA_SON + '?n=' + k + '1').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => { const a = ac(); return a && new Promise((ok, ko) => decode(a, b, ok, ko)); }).then(d => { if(d) BRUIT[k] = d; }).catch(() => {}));
 let ambN = null;
 function ambNoel(on){ if(on && !ambN && NOEL && BRUIT.noelzar){ const a = ac(); if(!a) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = BRUIT.noelzar; s.loop = true; g.gain.value = .22; s.connect(g); g.connect(a.destination); s.start(); ambN = s; }
   else if(!on && ambN){ try{ ambN.stop(); }catch(e){} ambN = null; } }
@@ -182,6 +182,61 @@ export function demarre(){
   if(!raf) raf = requestAnimationFrame(boucle);
 }
 
+/* ---------- à deux sur le même écran (26/12, demande du papa : jouer à deux en avion) ----------
+   Un seul monde, deux moitiés d'écran, chacune avec sa caméra et son doigt. G.duo = [{ p, cam, S, doigt, msg }] ; G.moi reste le premier joueur.
+   Côte à côte : la tablette couchée est coupée en gauche et droite, debout en haut et bas. Face à face : la moitié du haut est tournée vers l'autre joueur. */
+const HEROS = ['Essil', 'Salma', 'Amine', 'Anis', 'Imen', 'Nour', 'Yasmine', 'Farès'];
+const aMoi = p => p === G.moi || !!(G.duo && p === G.duo[1].p), autre = p => G.duo[G.duo[0].p === p ? 1 : 0].p;
+function messageA(p, t, d = 2400){ if(!G.duo) return message(t, d); const v = G.duo.find(v => v.p === p); if(v) v.msg = { t, fin:performance.now() + d }; }
+function vues(){ const w = innerWidth, h = innerHeight; return !G.face && w > h ? [[0, 0, w / 2, h], [w / 2, 0, w / 2, h]] : [[0, h / 2, w, h / 2], [0, 0, w, h / 2]]; }
+/* une place assez près de l'autre joueur pour se retrouver, mais pas sur sa zarbia */
+function placePres(M, q){ let best = null; for(let k = 0; k < 40; k++){ const a = M.rnd() * 6.28, d = 34 + M.rnd() * 30, x = Math.round(Math.max(14, Math.min(N - 14, q.x + Math.cos(a) * d))), y = Math.round(Math.max(14, Math.min(N - 14, q.y + Math.sin(a) * d)));
+    let pris = Math.max(0, 26 - Math.hypot(q.x - x, q.y - y)); for(let j = -8; j <= 8; j += 2) for(let i = -8; i <= 8; i += 2) if(M.owner[(y + j) * N + x + i] || M.fil[(y + j) * N + x + i]) pris++; if(!best || pris < best.pris) best = { x, y, pris }; if(!pris) break; } return best; }
+let duoR = null;
+function reglagesDuo(){
+  duoR = Object.assign({ nom:null, mode:'tranquille', face:true, duree:180 }, store.get('zarbia-duo', {})); if(!duoR.nom || duoR.nom === joueur) duoR.nom = HEROS.find(n => n !== joueur);
+  const b = (k, v, t) => `<button data-k="${k}" data-v="${v}" class="${String(duoR[k]) === String(v) ? 'on' : ''}">${t}</button>`;
+  const rend = () => { modal(`<h2>👫 À deux</h2><h3>Qui joue avec ${esc(joueur)} ?</h3><div class="choix tetes">${HEROS.filter(n => n !== joueur).map(n => b('nom', n, `<img src="${teteDe(n)}" alt="">${n}`)).join('')}</div>
+    <h3>Le jeu</h3><div class="choix">${b('mode', 'tranquille', '🐢 Tranquille')}${b('mode', 'rigolo', '🎪 Rigolo')}${b('mode', 'champion', '🐆 Champion')}</div>
+    <h3>La tablette</h3><div class="choix">${b('face', true, '↕️ Face à face')}${b('face', false, '👫 Côte à côte')}</div>
+    <h3>Combien de temps ?</h3><div class="choix">${[120, 180, 300].map(n => b('duree', n, n / 60 + ' min')).join('')}</div>
+    <div class="rang"><button class="pill go" id="dGo">▶ Jouer</button><button class="pill" id="dNon">Annuler</button></div>`);
+    $('modal').querySelectorAll('[data-k]').forEach(e => e.onclick = () => { const { k, v } = e.dataset, y = $('modal').firstChild.scrollTop; duoR[k] = k === 'face' ? v === 'true' : k === 'duree' ? +v : v; SON.tap(); rend(); $('modal').firstChild.scrollTop = y; });
+    $('dGo').onclick = () => { store.set('zarbia-duo', duoR); partieDuo(duoR); }; $('dNon').onclick = () => $('modal').classList.remove('on'); };
+  rend();
+}
+function partieDuo(o){
+  ac(); const g = nouvellePartie({ mode:o.mode }), M = g.M, c1 = sv.couleur, l = placeLibre(M, 60);
+  g.moi = joueurDe(M, { nom:joueur, couleur:c1, motif:sv.motif, tete:teteDe(joueur), humain:true }, l.x, l.y);
+  const pref = FAMILLE[o.nom.toLowerCase()], c2 = pref && pref !== c1 ? pref : COULEURS.find((c, i) => i > 2 && c !== c1), l2 = placePres(M, g.moi);
+  const p2 = joueurDe(M, { nom:o.nom, couleur:c2, motif:sv.motif === 6 ? 8 : 6, tete:teteDe(o.nom), humain:true }, l2.x, l2.y);
+  g.duo = [g.moi, p2].map(p => ({ p, cam:{ x:p.x, y:p.y, z:1 }, S:8, doigt:null, msg:null })); g.face = o.face; g.finT = o.duree; g.perdant = null;
+  const pris = new Set([c1, c2]), ordre = [...BOTS].sort(() => Math.random() - .5);
+  for(let i = 0; i < 5; i++){ const b = ordre[i], c = COULEURS.find(c => !pris.has(c)); pris.add(c); const q = placeLibre(M); joueurDe(M, { nom:b.n, couleur:c, motif:4 + Math.floor(Math.random() * 8), tete:teteDe(null, b.id), bot:b.id, niveau:'facile' }, q.x, q.y); }
+  if(o.mode === 'rigolo'){ g.bonus = []; g.bonusT = 1; g.bulleT = 4; M.joueurs.forEach((q, i) => { if(q) q.chapeau = CHAPEAUX[i % CHAPEAUX.length]; }); }
+  document.body.classList.add('duo'); demarre(); p2.vise = p2.a = Math.random() * 6.28;
+  g.duo.forEach(v => messageA(v.p, 'Pose ton doigt ici et glisse !', 4500));
+}
+function commandesDuo(){
+  const fl = (g, d, h, b) => { const x = d.some(k => keys.has(k)) - g.some(k => keys.has(k)), y = b.some(k => keys.has(k)) - h.some(k => keys.has(k)); return x || y ? Math.atan2(y, x) : null; };
+  const T = [fl(['q', 'a'], ['d'], ['z', 'w'], ['s']), fl(['arrowleft'], ['arrowright'], ['arrowup'], ['arrowdown'])];   // sur ordinateur : ZQSD (ou WASD) et les flèches
+  G.duo.forEach((v, i) => { if(!v.p.vivant) return; const f = v.doigt; if(T[i] !== null) v.p.vise = T[i]; else if(f && Math.hypot(f.x - f.x0, f.y - f.y0) > 8) v.p.vise = Math.atan2(f.y - f.y0, f.x - f.x0) + (G.face && i ? Math.PI : 0); });
+}
+/* dans chaque moitié : le score du joueur, et ses messages à lui */
+function scoreVue(v){
+  const t = `${v.p.nom} · ${fmt(v.p.score)}`; ctx.font = "800 20px 'Baloo 2', sans-serif"; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; const w = ctx.measureText(t).width;
+  ctx.fillStyle = v.p.couleur; ctx.beginPath(); ctx.rect(12, H - 46, w + 24, 34); ctx.fill(); ctx.lineWidth = 2; ctx.strokeStyle = '#fff'; ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillText(t, 24, H - 28);
+  if(!v.msg || v.msg.fin < performance.now()) return; let k = Math.min(24, W / 16); ctx.font = `800 ${k}px 'Baloo 2', sans-serif`; let m = ctx.measureText(v.msg.t).width; if(m > W - 50){ k *= (W - 50) / m; m = W - 50; ctx.font = `800 ${k}px 'Baloo 2', sans-serif`; }
+  ctx.fillStyle = 'rgba(43,26,18,.85)'; ctx.fillRect(W / 2 - m / 2 - 14, H * .24 - k, m + 28, k * 2); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.fillText(v.msg.t, W / 2, H * .24);
+}
+function finDuo(){
+  G.fini = true; SON.gagne(); const [a, b] = G.duo.map(v => v.p), g = G.perdant ? autre(G.perdant) : Math.abs(a.score - b.score) < .05 ? null : a.score > b.score ? a : b;
+  modal(`<div style="font-size:60px">${g ? '🏆' : '🤝'}</div><h2>${g ? esc(g.nom) + ' gagne !' : 'Égalité !'}</h2><p style="margin:0">${G.perdant ? `Le fil de ${esc(G.perdant.nom)} a été coupé.` : 'Le temps est fini : bravo à vous deux !'}</p>
+    <div class="res">${[a, b].map(p => `<span>${esc(p.nom)}</span><b>${fmt(p.score)} · ✂️ ${p.kills}</b>`).join('')}</div>
+    <div class="rang"><button class="pill go" id="mRe">🔁 Rejouer</button><button class="pill" id="mMenu">🏠 Menu</button></div>`);
+  $('mRe').onclick = () => { quitter(); partieDuo(duoR); }; $('mMenu').onclick = () => quitter();
+}
+
 /* ---------- la boucle : simulation à pas fixe, dessin à chaque image ---------- */
 let raf = 0, last = 0, botT = 0, carteT = 0;
 function boucle(t){
@@ -210,7 +265,7 @@ function boucle(t){
 function renaissances(){
   const M = G.M;
   for(const p of M.joueurs){ if(!p || p.vivant || p.local === false || p.libre) continue;
-    if(p === G.moi){ if(G.mode !== 'champion' && M.t - p.mort > 2.2 && !G.fini){ const l = placeLibre(M); nait(M, p, l.x, l.y); p.vise = p.a; SON.nait(); message('C\'est reparti ! 🧶'); if(G.net) G.net.nait(p); } continue; }
+    if(aMoi(p)){ if(G.mode !== 'champion' && M.t - p.mort > 2.2 && !G.fini){ const l = G.duo ? placePres(M, autre(p)) : placeLibre(M); nait(M, p, l.x, l.y); p.vise = p.a; SON.nait(); messageA(p, 'C\'est reparti ! 🧶'); if(G.net) G.net.nait(p); } continue; }
     if(p.bot && M.t - p.mort > 3){ const l = placeLibre(M); nait(M, p, l.x, l.y); p.ia = null; if(G.net) G.net.nait(p); }
   }
 }
@@ -234,7 +289,7 @@ function tireBonus(){ const tot = BONUS.reduce((a, b) => a + b.p, 0); let r = Ma
 // 12/12 : en ligne, ce qui touche les autres joueurs (escargot, gel) et le bouclier partent aux autres tablettes (G.net.effet)
 const effet = o => { if(G && G.net && G.net.effet) G.net.effet(o); };
 function prend(p, b){
-  const M = G.M, moi = p === G.moi;
+  const M = G.M, moi = aMoi(p);
   if(b.k === 'surprise'){ const L = BONUS.filter(x => x.k !== 'surprise'); b = L[Math.floor(Math.random() * L.length)]; }
   if(b.k === 'escargot') effet({ t:'lent', par:p.id, d:6 });
   else if(b.k === 'gel') effet({ t:'gel', par:p.id, x:p.x, y:p.y, d:4 });
@@ -251,7 +306,7 @@ function prend(p, b){
   else if(b.k === 'hotte'){ bruit('hoho', .9); const L = BONUS.filter(x => !['hotte', 'renne', 'surprise'].includes(x.k)); for(let k = 0; k < 6; k++){ const a = k * 1.047 + Math.random() * .4, d = 5 + Math.random() * 6; poseBonus({ ...L[Math.floor(Math.random() * L.length)], x:Math.max(6, Math.min(N - 6, p.x + Math.cos(a) * d)), y:Math.max(6, Math.min(N - 6, p.y + Math.sin(a) * d)), t:0 }); } }
   else if(b.k === 'renne'){ prendDisque(M, p, 20); bruit('grelot', .9); }
   if(moi && NOEL) bruit('grelot', .5);
-  if(moi){ boing(); message(b.txt, 2600); G.fx.push({ k:'txt', x:p.x, y:p.y - 3, t:0, txt:b.e, c:'#fff' }); }
+  if(moi){ boing(); messageA(p, b.txt, 2600); G.fx.push({ k:'txt', x:p.x, y:p.y - 3, t:0, txt:b.e, c:'#fff' }); }
   else if(M.joueurs.indexOf(p) >= 0 && Math.random() < .6) bulle(p, b.k === 'harissa' ? 'Ça pique !! 🔥' : b.k === 'pasteque' ? 'Miam, la pastèque !' : b.k === 'escargot' ? 'Tout le monde au ralenti !' : 'Youpi, un ballon !');
 }
 let bonusN = 0;
@@ -270,11 +325,11 @@ function rigolo(dt){
   const M = G.M;
   // les vitesses : harissa, escargot
   for(const p of M.joueurs){ if(!p || p.local === false) continue; p.vitesse = 16 * (p.vite > M.t ? 1.55 : 1) * (p.lent > M.t ? .45 : 1) * (p.gel > M.t ? 0 : 1); }
-  const mo = G.moi; if(mo && mo.vivant && mo.aimant > M.t) for(const b of G.bonus){ const dx = mo.x - b.x, dy = mo.y - b.y, d = Math.hypot(dx, dy); if(d < 70 && d > .1){ b.x += dx / d * Math.min(d, 26 * dt); b.y += dy / d * Math.min(d, 26 * dt); } }
+  for(const mo of G.duo ? G.duo.map(v => v.p) : [G.moi]) if(mo && mo.vivant && mo.aimant > M.t) for(const b of G.bonus){ const dx = mo.x - b.x, dy = mo.y - b.y, d = Math.hypot(dx, dy); if(d < 70 && d > .1){ b.x += dx / d * Math.min(d, 26 * dt); b.y += dy / d * Math.min(d, 26 * dt); } }
   // les surprises posées sur le terrain (8 au plus), plutôt près du joueur pour qu'il les voie
   G.bonusT -= dt;
   if(G.bonusT <= 0 && G.bonus.length < 8){ G.bonusT = 2.5 + Math.random() * 2;
-    const m = G.moi, a = Math.random() * 6.28, d = 12 + Math.random() * 30;
+    const m = G.duo ? G.duo[Math.random() < .5 ? 0 : 1].p : G.moi, a = Math.random() * 6.28, d = 12 + Math.random() * 30;
     const x = Math.max(6, Math.min(N - 6, (m.vivant ? m.x : N / 2) + Math.cos(a) * d)), y = Math.max(6, Math.min(N - 6, (m.vivant ? m.y : N / 2) + Math.sin(a) * d));
     poseBonus({ ...tireBonus(), x, y, t:0 }); }
   for(let i = G.bonus.length - 1; i >= 0; i--){ const b = G.bonus[i]; b.t += dt;
@@ -285,26 +340,28 @@ function rigolo(dt){
   G.bulleT -= dt;
   if(G.bulleT <= 0){ G.bulleT = 5 + Math.random() * 5; const vus = M.joueurs.filter(p => p && p.bot && p.vivant && Math.hypot(p.x - G.moi.x, p.y - G.moi.y) < 45); if(vus.length) bulle(vus[Math.floor(Math.random() * vus.length)], BLAGUES[Math.floor(Math.random() * BLAGUES.length)]); }
   // la fin du temps
-  if(!G.net && M.t >= G.finT && !G.fini){ SON.gagne(); fin('Les 3 minutes sont finies ! Bravo !', true); }
+  if(!G.net && !G.duo && M.t >= G.finT && !G.fini){ SON.gagne(); fin('Les 3 minutes sont finies ! Bravo !', true); }
 }
 function evenements(){
   const M = G.M;
   for(const e of M.events){
     if(e.k === 'capture'){ const p = M.joueurs[e.id]; if(G.net && p.local !== false) G.net.capture(p, e.cells);
-      if(p === G.moi && e.gain > 0){ SON.capture(e.gain); G.fx.push({ k:'txt', x:p.x, y:p.y - 2, t:0, txt:'+' + fmt(e.gain * 100 / (N * N)), c:'#fff' }); }
+      if(aMoi(p) && e.gain > 0){ SON.capture(e.gain); G.fx.push({ k:'txt', x:p.x, y:p.y - 2, t:0, txt:'+' + fmt(e.gain * 100 / (N * N)), c:'#fff' }); }
     }
     if(e.k === 'mort'){ const p = M.joueurs[e.id]; if(G.net) G.net.mort(p, e.par);
       G.fx.push({ k:'pouf', x:p.x, y:p.y, t:0, c:p.couleur });
-      if(e.par === G.moi.id && p !== G.moi){ SON.coupe(); message('✂️ Tu as coupé le fil de ' + p.nom + ' !'); if(G.mode === 'rigolo') bulle(p, OUPS[Math.floor(Math.random() * OUPS.length)], 2.4); }
-      if(p === G.moi){ SON.perdu(); const q = M.joueurs[e.par];
-        if(G.mode === 'rigolo') message(['Oups ! Ta pelote a roulé… on repart ! 🧶', 'Boing ! On recommence ! 🤸', 'Pas grave, la laine repousse ! 🐑'][Math.floor(Math.random() * 3)]);
-        else if(G.mode === 'tranquille') message(e.par === p.id ? 'Oups, ton propre fil !' : q ? q.nom + ' a coupé ton fil… on recommence !' : 'Ta zarbia est défaite… on recommence !');
+      const par = M.joueurs[e.par]; if(par && aMoi(par) && p !== par){ SON.coupe(); messageA(par, '✂️ Tu as coupé le fil de ' + p.nom + ' !'); if(G.mode === 'rigolo') bulle(p, OUPS[Math.floor(Math.random() * OUPS.length)], 2.4); }
+      if(aMoi(p)){ SON.perdu(); const q = M.joueurs[e.par];
+        if(G.mode === 'rigolo') messageA(p, ['Oups ! Ta pelote a roulé… on repart ! 🧶', 'Boing ! On recommence ! 🤸', 'Pas grave, la laine repousse ! 🐑'][Math.floor(Math.random() * 3)]);
+        else if(G.mode === 'tranquille') messageA(p, e.par === p.id ? 'Oups, ton propre fil !' : q ? q.nom + ' a coupé ton fil… on recommence !' : 'Ta zarbia est défaite… on recommence !');
+        else if(G.duo){ if(!G.perdant) G.perdant = p; }
         else if(G.net) G.net.moiMort(e.par === p.id ? 'Tu as croisé ton propre fil' : q ? q.nom + ' a coupé ton fil' : 'Ta zarbia a été prise');
         else fin(e.par === p.id ? 'Tu as croisé ton propre fil.' : q ? q.nom + ' a coupé ton fil.' : 'Ta zarbia a été prise.'); }
     }
   }
   M.events.length = 0;
   // le but du mode
+  if(G.duo){ if(!G.fini && (G.perdant || M.t >= G.finT)) finDuo(); return; }
   const moi = G.moi; if(!G.net && !G.victoire && MODES[G.mode].but && moi.vivant && moi.score >= MODES[G.mode].but){ G.victoire = true; SON.gagne(); if(G.mode === 'tranquille'){ message('🎉 25 % ! Tu as gagné ! Continue si tu veux !', 4000); enregistre(); } else fin('Tu as conquis 75 % du terrain !', true); }
 }
 
@@ -314,15 +371,15 @@ addEventListener('keydown', e => { if(!G || G.fini) return; const k = e.key.toLo
   if(k === 'escape' || k === 'p'){ togglePause(); return; }
   if(['arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'q', 'a', 'd', 'z', 'w', 's'].includes(k)){ keys.add(k); dernier = 'clavier'; e.preventDefault(); } });
 addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
-cv.addEventListener('pointerdown', e => { ac(); if(!G || G.fini) return; if(e.pointerType === 'mouse'){ souris = [e.clientX, e.clientY]; dernier = 'souris'; return; }
+cv.addEventListener('pointerdown', e => { ac(); if(!G || G.fini) return; if(G.duo){ const i = vues().findIndex(([x, y, w, h]) => e.clientX >= x && e.clientX < x + w && e.clientY >= y && e.clientY < y + h), v = G.duo[i]; if(v && !v.doigt) v.doigt = { id:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY }; return; } if(e.pointerType === 'mouse'){ souris = [e.clientX, e.clientY]; dernier = 'souris'; return; }
   doigt = { id:e.pointerId, x0:e.clientX, y0:e.clientY, x:e.clientX, y:e.clientY }; dernier = 'doigt'; const j = $('joy'); j.style.display = 'block'; j.style.left = e.clientX + 'px'; j.style.top = e.clientY + 'px'; j.firstChild.style.transform = ''; });
-addEventListener('pointermove', e => { if(e.pointerType === 'mouse'){ souris = [e.clientX, e.clientY]; if(dernier !== 'clavier' || !keys.size) dernier = 'souris'; return; }
+addEventListener('pointermove', e => { if(G && G.duo){ const v = G.duo.find(v => v.doigt && v.doigt.id === e.pointerId); if(v){ const f = v.doigt; f.x = e.clientX; f.y = e.clientY; const dx = f.x - f.x0, dy = f.y - f.y0, d = Math.hypot(dx, dy); if(d > 60){ f.x0 = f.x - dx / d * 60; f.y0 = f.y - dy / d * 60; } } return; } if(e.pointerType === 'mouse'){ souris = [e.clientX, e.clientY]; if(dernier !== 'clavier' || !keys.size) dernier = 'souris'; return; }
   if(doigt && e.pointerId === doigt.id){ doigt.x = e.clientX; doigt.y = e.clientY; const dx = doigt.x - doigt.x0, dy = doigt.y - doigt.y0, d = Math.hypot(dx, dy), k = Math.min(1, 40 / (d || 1)); $('joy').firstChild.style.transform = `translate(${dx * k}px, ${dy * k}px)`;
     if(d > 60){ doigt.x0 = doigt.x - dx / d * 60; doigt.y0 = doigt.y - dy / d * 60; const j = $('joy'); j.style.left = doigt.x0 + 'px'; j.style.top = doigt.y0 + 'px'; } } });
-const lache = e => { if(doigt && e.pointerId === doigt.id){ doigt = null; $('joy').style.display = 'none'; } };
+const lache = e => { if(G && G.duo) G.duo.forEach(v => { if(v.doigt && v.doigt.id === e.pointerId) v.doigt = null; }); if(doigt && e.pointerId === doigt.id){ doigt = null; $('joy').style.display = 'none'; } };
 addEventListener('pointerup', lache); addEventListener('pointercancel', lache);
 function commandes(){
-  if(window.__pilote) return;
+  if(window.__pilote) return; if(G.duo) return commandesDuo();
   const p = G.moi; if(!p || !p.vivant) return;
   if(dernier === 'clavier' && keys.size){ let x = 0, y = 0; if(keys.has('arrowleft') || keys.has('q') || keys.has('a')) x--; if(keys.has('arrowright') || keys.has('d')) x++; if(keys.has('arrowup') || keys.has('z') || keys.has('w')) y--; if(keys.has('arrowdown') || keys.has('s')) y++; if(x || y) p.vise = Math.atan2(y, x); }
   else if(dernier === 'doigt' && doigt){ const dx = doigt.x - doigt.x0, dy = doigt.y - doigt.y0; if(Math.hypot(dx, dy) > 8) p.vise = Math.atan2(dy, dx); }
@@ -331,9 +388,9 @@ function commandes(){
 document.addEventListener('visibilitychange', () => { if(document.hidden && G && !G.fini && !G.net) { G.pause = true; pauseFenetre(); } });
 $('pause').onclick = () => togglePause();
 function togglePause(){ if(!G || G.fini) return; if(G.net){ G.net.demandeQuitter(); return; } G.pause = !G.pause; if(G.pause) pauseFenetre(); else $('modal').classList.remove('on'); }
-function pauseFenetre(){ modal(`<h2>⏸ Pause</h2><p>Ta zarbia : <b>${fmt(G.moi.score)}</b></p><div class="rang"><button class="pill go" id="mRep">▶ Continuer</button><button class="pill" id="mQuit">🏠 Menu</button></div>`);
+function pauseFenetre(){ modal(`<h2>⏸ Pause</h2><p>${G.duo ? G.duo.map(v => `${esc(v.p.nom)} : <b>${fmt(v.p.score)}</b>`).join(' · ') : `Ta zarbia : <b>${fmt(G.moi.score)}</b>`}</p><div class="rang"><button class="pill go" id="mRep">▶ Continuer</button><button class="pill" id="mQuit">🏠 Menu</button></div>`);
   $('mRep').onclick = () => { G.pause = false; $('modal').classList.remove('on'); last = performance.now(); }; $('mQuit').onclick = () => { quitter(); }; }
-function quitter(){ ambNoel(false); if(G && !G.fini && !G.net) enregistre(); if(G && G.net) G.net.quitte(); G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu'); ctx.clearRect(0, 0, cv.width, cv.height); menu(); }
+function quitter(){ ambNoel(false); if(G && !G.fini && !G.net && !G.duo) enregistre(); if(G && G.net) G.net.quitte(); G = null; $('modal').classList.remove('on'); document.body.classList.remove('jeu', 'duo'); ctx.clearRect(0, 0, cv.width, cv.height); menu(); }
 function modal(h){ const m = $('modal'); m.innerHTML = `<div class="carte">${h}</div>`; m.classList.add('on'); }
 let msgT = null; function message(t, d = 2400){ const m = $('msg'); m.textContent = t; m.classList.add('on'); clearTimeout(msgT); msgT = setTimeout(() => m.classList.remove('on'), d); }
 
@@ -362,6 +419,7 @@ async function fin(pourquoi, victoire){
 /* ---------- le dessin ---------- */
 const CP = 8;   // pixels par case dans les morceaux
 let S = 10;     // pixels (CSS) par case à l'écran
+let VX = 0, VY = 0, VR = false;   // 26/12 : la moitié d'écran dessinée (à deux), VR = tournée vers le joueur d'en face
 function ecran(x, y){ return [(x - G.cam.x) * S + W / 2, (y - G.cam.y) * S + H / 2]; }
 const lay = document.createElement('canvas'); lay.width = lay.height = (CH + 2) * CP; const lctx = lay.getContext('2d');
 const LW = (CH + 2) * CP, layData = lctx.createImageData(LW, LW), V = new Float32Array((CH + 2) * (CH + 2));
@@ -392,13 +450,22 @@ function refaitMorceau(i){
 // 22/11 : la position dessinée est interpolée entre les deux derniers pas : plus d'à-coups sur les écrans à plus de 60 Hz
 function ip(p){ const al = Math.min(1, G.acc / DT); if(p.ox === undefined || Math.abs(p.x - p.ox) + Math.abs(p.y - p.oy) > 20) return [p.x, p.y]; return [p.ox + (p.x - p.ox) * al, p.oy + (p.y - p.oy) * al]; }
 function dessine(dt){
+  if(!G.duo) return dessineVue(dt, dt);
+  const moi = G.moi, cam = G.cam, s0 = S;
+  vues().forEach(([x, y, w, h], i) => { const v = G.duo[i]; VX = x; VY = y; W = w; H = h; VR = G.face && i === 1; G.moi = v.p; G.cam = v.cam; S = v.S;
+    ctx.save(); ctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.beginPath(); ctx.rect(x, y, w, h); ctx.clip(); dessineVue(dt, dt / 2); scoreVue(v); ctx.restore(); v.S = S; });
+  G.moi = moi; G.cam = cam; S = s0; VX = VY = 0; VR = false; W = innerWidth; H = innerHeight; ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  const [, b] = vues(); ctx.fillStyle = '#fff8ec'; if(b[0]) ctx.fillRect(b[0] - 3, 0, 6, H); else ctx.fillRect(0, b[3] - 3, W, 6);
+  for(const { doigt:f } of G.duo) if(f){ ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(255,255,255,.55)'; ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.arc(f.x0, f.y0, 56, 0, 6.29); ctx.stroke(); const dx = f.x - f.x0, dy = f.y - f.y0, k = Math.min(1, 40 / (Math.hypot(dx, dy) || 1)); ctx.beginPath(); ctx.arc(f.x0 + dx * k, f.y0 + dy * k, 22, 0, 6.29); ctx.fill(); }
+}
+function dessineVue(dt, dfx){
   const M = G.M, moi = G.moi;
   // la caméra suit le joueur, et recule un peu quand la zarbia grandit
   const chef = !moi.vivant && G.net ? classement(M)[0] : null;
   const cible = moi.vivant ? ip(moi) : chef ? ip(chef) : [G.cam.x, G.cam.y];
   G.cam.x += (cible[0] - G.cam.x) * Math.min(1, dt * 6); G.cam.y += (cible[1] - G.cam.y) * Math.min(1, dt * 6);
   const vue = (W < H ? 74 : 92) + Math.min(40, moi.score * 1.2); S += (Math.max(W, H) / vue - S) * Math.min(1, dt * 2);
-  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.setTransform(DPR, 0, 0, DPR, VX * DPR, VY * DPR); if(VR){ ctx.translate(W, H); ctx.rotate(Math.PI); }
   // le dehors (les murs de la cour) puis la terre
   ctx.fillStyle = NOEL ? '#dfe8f1' : '#8c6a44'; ctx.fillRect(0, 0, W, H);
   const [ox, oy] = ecran(0, 0), L = N * S;
@@ -455,12 +522,12 @@ function dessine(dt){
     ctx.restore();
   }
   // les effets
-  for(let i = G.fx.length - 1; i >= 0; i--){ const f = G.fx[i]; f.t += dt; const [sx, sy] = ecran(f.x, f.y);
+  for(let i = G.fx.length - 1; i >= 0; i--){ const f = G.fx[i]; f.t += dfx; const [sx, sy] = ecran(f.x, f.y);
     if(f.k === 'txt'){ ctx.globalAlpha = Math.max(0, 1 - f.t / 1.4); ctx.font = `800 ${Math.max(18, S * 2)}px 'Baloo 2', Nunito`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = 'rgba(40,20,10,.7)'; ctx.strokeText(f.txt, sx, sy - f.t * 40); ctx.fillStyle = f.c; ctx.fillText(f.txt, sx, sy - f.t * 40); ctx.globalAlpha = 1; if(f.t > 1.4) G.fx.splice(i, 1); }
     else if(f.k === 'feu'){ if(f.t < 0) continue; ctx.globalAlpha = Math.max(0, 1 - f.t / 1.3); for(let k = 0; k < 16; k++){ const a = k * .3927, d = Math.sqrt(f.t) * S * 7; ctx.fillStyle = k % 2 ? f.c : '#fff'; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * d, sy + Math.sin(a) * d + f.t * f.t * S * 3, S * .35, 0, 6.29); ctx.fill(); } ctx.globalAlpha = 1; if(f.t > 1.3) G.fx.splice(i, 1); }
     else if(f.k === 'pouf'){ ctx.globalAlpha = Math.max(0, 1 - f.t / .8); for(let k = 0; k < 10; k++){ const a = k * .628, d = f.t * S * 9; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(sx + Math.cos(a) * d, sy + Math.sin(a) * d, S * .5, 0, 6.29); ctx.fill(); } ctx.globalAlpha = 1; if(f.t > .8) G.fx.splice(i, 1); }
   }
-  neige(dt);
+  neige(dfx);
 }
 // 04/12 : le décor de Noël, autour de la cour : des sapins dehors, une guirlande qui clignote sur le mur, la neige qui tombe (sauf « réduire les animations »)
 function decorNoel(ox, oy, L){
@@ -499,8 +566,15 @@ $('couleurs').onclick = e => { const b = e.target.closest('[data-c]'); if(!b || 
 $('motifs').onclick = e => { const b = e.target.closest('[data-mo]'); if(!b || !sv) return; sv.motif = +b.dataset.mo; sauve(); SON.tap(); menu(); };
 $('motifsVrais').onclick = $('motifs').onclick;
 $('jouer').onclick = async () => { if(!joueur && !(await choisir())) return; partieSolo(); };
-$('ensemble').onclick = async () => { if(!joueur && !(await choisir())) return; reseau().ouvreSalon(); };
-let R = null; const reseau = () => R || (R = new Reseau({ joueur:() => joueur, sv:() => sv, tete:teteDe, montre, nouvellePartie, demarre, joueurDe, charge, menu, message, fin:(t, v) => fin(t, v), G:() => G, SON, modal, quitter, effetRecu, prepareRigolo }));
+$('duo').onclick = async () => { if(!joueur && !(await choisir())) return; reglagesDuo(); };
+if($('ensemble')) $('ensemble').onclick = async () => { if(!joueur && !(await choisir())) return; reseau().ouvreSalon(); };
+let R = null; const reseau = () => R || (R = new Reseau({ joueur:() => joueur, sv:() => sv, tete:teteDe, montre, nouvellePartie, demarre, joueurDe, charge, menu, message, fin:(t, v) => fin(t, v), G:() => G, SON, modal, quitter, effetRecu, prepareRigolo, finLien:() => { branche(null); if(W2) W2.arrete(); } }));
+// 26/12 : deux appareils sur le même Wi-Fi, sans internet (wifi.js) : seulement dans l'appli installée
+let W2 = null;
+if($('wifi')) $('wifi').onclick = async () => { if(!joueur && !(await choisir())) return; ac(); W2 = await import('./wifi.js');
+  W2.ouvre({ modal, ferme:() => $('modal').classList.remove('on'),
+    relie:async (l, hote) => { branche(l); const r = reseau(); $('modal').classList.remove('on'); r.status = 'salon'; if(hote){ await r.cree(); r.ouvreSalon(); } else { for(let k = 0; k < 10 && r.code !== 'WIFI'; k++){ try{ await l.demande({ action:'room', code:'WIFI' }); await r.rejoindre('WIFI'); }catch(e){} if(r.code !== 'WIFI') await new Promise(z => setTimeout(z, 300)); } } },
+    perdu:() => { const r = reseau(), joue = r.enJeu; r.coupe(); if(joue) message('📡 L\'autre appareil n\'est plus là', 3500); else if(!G) modal('<h2>📡 Liaison coupée</h2><p>L\'autre appareil n\'est plus là.</p><div class="rang"><button class="pill go" id="wFin">🏠 Menu</button></div>'), $('wFin').onclick = () => quitter(); } }); };
 
 // au démarrage : les tapis teints dès que les images sont là, puis le joueur de cet appareil
 Promise.all(Array.from({ length:NMOTIFS }, (_, i) => 'zarbia' + (i + 1)).map(k => new Promise(r => { const im = IM[IMG + k + '.webp']; if(pret(im)) r(); else { im.onload = r; im.onerror = r; } }))).then(() => { teints.clear(); menu(); });
@@ -509,6 +583,6 @@ if(NOEL){ document.body.classList.add('noel'); const so = document.querySelector
   if(!CALME){ const n = document.createElement('div'); n.className = 'neigeMenu'; n.innerHTML = Array.from({ length:40 }, (_, i) => `<i style="left:${(i * 97) % 100}%;animation-delay:${(i % 9) * -1.1}s;animation-duration:${6 + i % 5}s;width:${4 + i % 5}px;height:${4 + i % 5}px"></i>`).join(''); document.getElementById('menu').prepend(n); } }
 sv = neuf(); menu();
 const p0 = window.Famille ? Famille.player() : null; if(p0) setJoueur(p0);
-window.__zarbia = { get G(){ return G; }, partieSolo, quitter, fin, get joueur(){ return joueur; } };
+window.__zarbia = { get G(){ return G; }, get R(){ return R; }, partieSolo, partieDuo, quitter, fin, get joueur(){ return joueur; } };
 // 28/11 : une partie en ligne en cours se termine avant la pause du temps d'écran (5 minutes au plus, famille.js)
 try{ if(window.Famille && Famille.enPartie) Famille.enPartie(() => !!(R && R.enJeu && R.G && !R.G.fini)); }catch(e){}
