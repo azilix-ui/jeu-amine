@@ -4,6 +4,7 @@ Une ligne par réalisation, la plus ancienne en premier. Ajouter une ligne à ch
 
 ## Octobre 2026
 
+- **27/12 — Applis Zarbia, Karhba 2 et Jasmin 2 : « ça s'installe mais ça demande d'être en ligne »** (remarque du papa). Sur iPhone et iPad, l'icône a son propre stockage : ce que Safari a gardé ne compte pas, il faut l'ouvrir une fois avec du réseau. Safari ne dit plus « disponible hors connexion » mais ce qu'il reste à faire, et l'icône affiche « ✅ … est prêt ». Vérifié aussi avec WebKitGTK 2.52, le moteur de Safari.
 - **26/12 (nuit) — Le Jasmin 2 s'installe aussi** (demande du papa) : application `/jasmin-2/`, sans « Qui es-tu ? », les 27 mondes en mode avion (37 Mo). Voir docs/jeux-3d.md.
 - **26/12 (nuit) — Zarbia et Karhba 2 s'installent sur le téléphone** (demande du papa, comme Tarsif) : applications `/zarbia/` et `/karhba-2/`, sans « Qui es-tu ? », jouables en mode avion. Zarbia gagne « 👫 À deux sur cet écran » (site et appli) et, dans l'appli, un essai « 📡 Deux appareils, même Wi-Fi » par QR codes, à essayer sur de vrais iPad. Voir docs/jeux-3d.md.
 - **26/12 — Birkar بركار, la géométrie au compas pour Essil** (demande du papa, d'après un reel de maths) : un dessin animé (médiatrice, médiane, hauteur, bissectrice ; voix de Céline, 7 scènes ComfyUI animées), puis un jeu façon Euclide où le compas est le seul outil : 24 niveaux de Carthage à la médina de Tunis, le détective et un mémo à imprimer. Suivi dans Progression et au sommaire. Voir docs/contenus.md.

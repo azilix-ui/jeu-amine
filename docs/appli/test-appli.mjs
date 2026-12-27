@@ -12,7 +12,7 @@ const coupe = s => new Promise(ok => { s.close(ok); s.closeAllConnections(); }),
 let rate = 0; const verif = (ok, t) => { console.log(ok ? 'ok  ' : 'RATÉ', t); if(!ok) rate++; };
 const v = spawnSync('python3', [R + '/docs/appli/pages.py', '--verifie']); verif(v.status === 0, 'pages et listes à jour ' + v.stderr);
 const nav = await chromium.launch({ args:['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }); let s = await serveur();
-const photo = async (p, n) => { if(CAP) await p.screenshot({ path:`${CAP}/${n}.jpg`, type:'jpeg', quality:80, timeout:60000 }); }, attendPret = p => p.waitForFunction(() => /✓/.test(document.getElementById('offline').textContent), null, { timeout:60000 });
+const photo = async (p, n) => { if(CAP) await p.screenshot({ path:`${CAP}/${n}.jpg`, type:'jpeg', quality:80, timeout:60000 }); }, attendPret = p => p.waitForFunction(() => /✓|ouvre son icône/.test(document.getElementById('offline').textContent), null, { timeout:60000 });
 const ANDROID = { viewport:{ width:412, height:915 }, hasTouch:true, userAgent:'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 Chrome/143.0 Mobile Safari/537.36' }, IPAD = { viewport:{ width:1180, height:820 }, hasTouch:true, userAgent:'Mozilla/5.0 (iPad; CPU OS 18_6 like Mac OS X) AppleWebKit/605.1.15 Version/18.6 Mobile/15E148 Safari/604.1' };
 
 for(const [jeu, url] of [['zarbia', '/zarbia/'], ['karhba2', '/karhba-2/'], ['jasmin2', '/jasmin-2/']]) if(!SEUL || SEUL === jeu) for(const [nom, opt] of [['android', jeu === 'jasmin2' ? { ...ANDROID, viewport:{ width:915, height:412 } } : ANDROID], ['ipad', IPAD]]){
@@ -20,6 +20,10 @@ for(const [jeu, url] of [['zarbia', '/zarbia/'], ['karhba2', '/karhba-2/'], ['ja
   await page.goto(U + url); await attendPret(page); verif(true, N + ' : tout est gardé');
   const cdp = await ctx.newCDPSession(page), { installabilityErrors:ie } = await cdp.send('Page.getInstallabilityErrors'), g = ie.filter(e => e.errorId !== 'in-incognito'); verif(!g.length, N + ' : Chrome accepte de l\'installer ' + JSON.stringify(g));
   await photo(page, `${jeu}-${nom}-menu`); await page.locator('#installer').click(); verif(await page.locator('#installerAide').isVisible(), N + ' : le bouton montre les étapes'); await page.locator('#installerOk').click();
+  if(nom === 'ipad'){ verif(/ouvre son icône/.test(await page.textContent('#offline')), N + ' : Safari dit d\'ouvrir l\'icône');
+    // l'icône de l'écran d'accueil : un autre stockage (nouveau contexte), en plein écran ; la 1re ouverture prépare tout et le dit, la 2e se fait sans réseau et sans message
+    const ic = await nav.newContext(opt); await ic.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value:true })); let q = await ic.newPage(); await q.goto(U + url); await q.locator('#appliPrete').waitFor({ timeout:60000 }); verif(await q.locator('#installer').isHidden(), N + ' : icône, 1re ouverture : tout est prêt et c\'est dit'); await photo(q, `${jeu}-icone`); await q.locator('#appliPrete button').click(); await q.close(); await coupe(s); await ic.setOffline(true);
+    q = await ic.newPage(); await q.goto(U + url); await q.waitForFunction(() => /✓/.test(document.getElementById('offline').textContent), null, { timeout:30000 }); verif(await q.locator('#appliPrete').count() === 0, N + ' : icône, sans réseau : elle s\'ouvre'); await ic.close(); s = await serveur(); }
   await dors(4500); verif(!appels.length, N + ' : aucune API appelée ' + appels.join(' '));
   await page.close(); await coupe(s); await ctx.setOffline(true);
   const p = await ctx.newPage(), echecs = []; p.on('pageerror', e => err.push(e.message)); p.on('requestfailed', r => { if(!/sw\.js|son\.php/.test(r.url())) echecs.push(r.url()); });
