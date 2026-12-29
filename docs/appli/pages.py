@@ -18,7 +18,7 @@ def jasmin2():
     vm = re.search(r"DOS \+ s \+ '\.webp\?v=(\d+)'", m).group(1)
     L = ['jeux/' + x for x in re.findall(r'<script src="((?:stage2|jasmin2|jasmin3)/[^"]+)"', h)] + ['jeux/sons/sons.js'] + g('sons/jasmin-*.mp3', 'jasmin/*.webp')
     for p in g('jasmin2/*.webp'): n = p.split('/')[-1]; L.append(f'{p}?v={vc if n.startswith("corps-") else vo if n.startswith("obj-") else vb}')
-    for p in g('jasmin2/lion/*.webp', 'jasmin2/panthere/*.webp', 'jasmin2/cheval/**/*.webp'): L.append(f'{p}?v={vi if p.endswith(("-ic.webp", "/icone.webp")) else vm}')
+    for p in g('jasmin2/lion/*.webp', 'jasmin2/panthere/*.webp', 'jasmin2/guepard/*.webp', 'jasmin2/cheval/**/*.webp'): L.append(f'{p}?v={vi if p.endswith(("-ic.webp", "/icone.webp")) else vm}')
     G = json.loads(re.search(r'S2_GESTES = (\{.*\})', (R / 'jeux/stage2/heros/heros.js').read_text(encoding='utf-8'), re.S).group(1))
     L += [f'jeux/stage2/heros/{k}.webp?v={x.get("v") or 1}' for k, x in G.items() if len(x['n']) > 5 and x['n'][5]]
     return L + [f'jeux/avatars/{n}{t}.webp' for n in 'essil salma amine anis imen mascotte-nour mascotte-yasmine mascotte-fares'.split() for t in ('', '-soupir', '-profil')]
