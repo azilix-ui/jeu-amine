@@ -19,6 +19,7 @@ def jasmin2():
     L = ['jeux/' + x for x in re.findall(r'<script src="((?:stage2|jasmin2|jasmin3)/[^"]+)"', h)] + ['jeux/sons/sons.js'] + g('sons/jasmin-*.mp3', 'jasmin/*.webp')
     for p in g('jasmin2/*.webp'): n = p.split('/')[-1]; L.append(f'{p}?v={vc if n.startswith("corps-") else vo if n.startswith("obj-") else vb}')
     for p in g('jasmin2/lion/*.webp', 'jasmin2/panthere/*.webp', 'jasmin2/guepard/*.webp', 'jasmin2/cheval/**/*.webp'): L.append(f'{p}?v={vi if p.endswith(("-ic.webp", "/icone.webp")) else vm}')
+    vn = json.loads((R / 'jeux/jasmin2/nage/planches.js').read_text(encoding='utf-8').split('=', 1)[1].strip().rstrip(';'))['v']; L += [f'{p}?v={vn}' for p in g('jasmin2/nage/*.webp')]   # la nage (30/12)
     G = json.loads(re.search(r'S2_GESTES = (\{.*\})', (R / 'jeux/stage2/heros/heros.js').read_text(encoding='utf-8'), re.S).group(1))
     L += [f'jeux/stage2/heros/{k}.webp?v={x.get("v") or 1}' for k, x in G.items() if len(x['n']) > 5 and x['n'][5]]
     return L + [f'jeux/avatars/{n}{t}.webp' for n in 'essil salma amine anis imen mascotte-nour mascotte-yasmine mascotte-fares'.split() for t in ('', '-soupir', '-profil')]
@@ -54,10 +55,10 @@ def page(k):
     if j.get('haut'): b = '  ' + BOUTON.format(nom=j['nom']) + '\n'; r(b, ''); r(j['haut'], j['haut'] + b)   # le bouton et « ✓ hors connexion » tout en haut du menu
     for a, b in j['changes']: r(a, b)
     for a, b, combien in j.get('enleve', []): h, n = re.subn(a, lambda m: b, h, flags=re.S); assert n == combien, (k, n, a)
-    r('<script src="../famille.js"></script>\n', AIDE.format(nom=j['nom']) + f'<script>window.APPLI = {{ id:\'{k}\', nom:\'{j["nom"]}\', sons:{j["sons"]} }};</script>\n<script src="appli/famille-locale.js"></script>\n<script type="module" src="appli/appli.js"></script>\n')
+    r('<script src="../famille.js"></script>\n', AIDE.format(nom=j['nom']) + f'<script>window.APPLI = {{ id:\'{k}\', nom:\'{j["nom"]}\', sons:{j["sons"]} }};</script>\n<script src="appli/famille-locale.js"></script>\n' + ('' if 'jasmin2/fusion.js' in h else '<script src="jasmin2/fusion.js?v=1"></script>\n') + '<script src="appli/synchro.js?v=1"></script>\n<script type="module" src="appli/appli.js"></script>\n')
     return h
 def liste(k):
-    j = JEUX[k]; L = [f'{j["page"]}/', 'jeux/appli/appli.js', 'jeux/appli/appli.css', 'jeux/appli/famille-locale.js', 'jeux/appli/polices.css', f'jeux/appli/{k}.json'] + j['fichiers']
+    j = JEUX[k]; L = [f'{j["page"]}/', 'jeux/appli/appli.js', 'jeux/appli/appli.css', 'jeux/appli/famille-locale.js', 'jeux/appli/synchro.js?v=1', 'jeux/jasmin2/fusion.js?v=1', 'jeux/appli/polices.css', f'jeux/appli/{k}.json'] + j['fichiers']
     for d in j['dossiers']: L += [p.relative_to(R).as_posix() for p in sorted((R / d).rglob('*')) if p.is_file() and p.suffix != '.php' and p.name != 'couverture.webp']
     v = re.search(rf'src="{j["dossier"]}/(jeu\.js\?v=\d+)"', page(k)); v = v and v.group(1)
     L = [f'jeux/{j["dossier"]}/{v}' if x == f'jeux/{j["dossier"]}/jeu.js' else x for x in L]   # la page appelle jeu.js?v=… : c'est cette adresse qu'il faut garder

@@ -247,3 +247,13 @@ En créant un lien d'invitation (ou après, bouton « ✏️ Les coins » de l'i
 Dans l'administration, « Faire confiance… » demande aussi ce que l'appareil pourra ouvrir (même fenêtre que pour une invitation : tout le site, ou les espaces et jeux cochés). Les coins sont gardés dans `demandes.coins`, recopiés dans `appareils.coins` quand l'appareil entre (`ga_peut_entrer`). `ga_coins()` prend d'abord `appareils.coins`, sinon les coins de l'invitation, sinon tout le site. Bouton « 🔐 Les coins » sur chaque appareil invité ou accepté (action `appareil_coins`) : vaut dès sa prochaine page.
 
 - **19/12** : `api/houma.php` a la table `parties` et les actions `jeu_invite`, `jeu_repond`, `jeu_joue`, `jeu_etat`, `jeu_quitte` (Arba3a à deux tablettes dans Ma Houma, le serveur vérifie les coups) ; `salut` renvoie aussi `parties`. Voir docs/jeux-3d.md › Ma Houma · la cuisine en kit et Arba3a.
+
+## Synchroniser les applis à installer (30/12)
+
+Question du papa : l'enfant a joué hors ligne, puis il se connecte ; sa progression arrive-t-elle sur le site ? Oui, depuis le 30/12, pour `/jasmin-2/`, `/zarbia/` et `/karhba-2/` (Tarsif : pas encore).
+
+- **`jeux/appli/synchro.js`** (chargé après `famille-locale.js`) : l'appli marche toujours sans session ni réseau. Avec du réseau, elle demande `api/qui.php?action=moi` ; si l'enfant n'est pas entré, le menu montre « ☁️ …, envoie ta progression » et il met **son** code secret (chiffres ou cartes ; un parent : son mot de passe), une fois ; la session dure 30 jours et se prolonge. Ensuite tout part seul : à l'ouverture, au retour du réseau, et toutes les 20 s si quelque chose a changé. Les records locaux partent aussi. Mêmes droits que le site : un enfant n'écrit que pour lui, la remise à zéro d'un parent est respectée ; les invités ne synchronisent rien.
+- Sur iPhone et iPad, l'icône a son propre stockage : le code est à mettre **dans l'icône**. Un appareil inconnu doit d'abord ouvrir le jeu avec le Wi-Fi de la maison (la porte).
+- **`jeux/jasmin2/fusion.js`** réunit deux progressions : le meilleur de chaque monde, tous les jasmins ; dinars et tickets = ceux du site + ce qui a bougé ici depuis le dernier envoi (gardé dans `famille-sync:<cours>:<Prénom>`). Première fois : le plus grand des deux.
+- Sur le site aussi (`famille.js`, 4e paramètre de `track`) : le Jasmin réunit avant d'envoyer, au lieu d'écraser ce qu'une autre tablette a envoyé.
+- Tests : `node docs/appli/test-fusion.mjs`, `node docs/appli/test-synchro.mjs` (vrai serveur PHP, deux tablettes, sans réseau puis avec).

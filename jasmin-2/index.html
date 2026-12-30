@@ -31,6 +31,7 @@ button:focus-visible,a:focus-visible{outline:4px solid var(--gold);outline-offse
 /* commandes tactiles : croix à gauche, A (saut) et B (tir / course) à droite */
 #pad{position:fixed;inset:auto 0 0 0;display:none;justify-content:space-between;align-items:flex-end;padding:0 max(18px,env(safe-area-inset-right)) max(14px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));pointer-events:none;z-index:4}
 body.touch.playing #pad{display:flex}
+body.mer #bA,body.mer #bB{font-size:0}body.mer #bA::after{content:'▲';font-size:34px}body.mer #bB::after{content:'▼';font-size:30px}
 .cross,.ab{display:flex;gap:14px;pointer-events:auto;align-items:flex-end}
 .pbtn{width:calc(var(--bs,1) * 84px);height:calc(var(--bs,1) * 84px);border-radius:50%;background:rgba(255,255,255,.18);border:3px solid rgba(255,255,255,.55);font-size:calc(var(--bs,1) * 34px);font-weight:800;display:grid;place-items:center;color:#fff;touch-action:none;backdrop-filter:blur(2px);-webkit-backdrop-filter:blur(2px)}
 .pbtn.on{background:rgba(255,255,255,.42);transform:scale(.94)}
@@ -125,8 +126,8 @@ body.menu .back{display:inline-flex}
   <button type="button" class="pill" id="installer" hidden>📲 Installer Jasmin 2 sur cet appareil</button>
   <div id="offline" role="status"></div>
   <img class="title-img" style="cursor:default" src="jasmin/titre.webp" alt="La famille saute de toit en toit dans un village tunisien bleu et blanc">
-  <h1>La Légende <span>du Jasmin</span> <small style="font-size:.45em;display:block">2 · les 35 mondes dessinés</small></h1>
-  <p class="sub">Le Scorpion d'Or a volé les jasmins dorés de la Tunisie. Traverse trente-cinq mondes pour les rapporter !</p>
+  <h1>La Légende <span>du Jasmin</span> <small style="font-size:.45em;display:block">2 · les 36 mondes dessinés</small></h1>
+  <p class="sub">Le Scorpion d'Or a volé les jasmins dorés de la Tunisie. Traverse trente-six mondes pour les rapporter !</p>
   <button class="who" id="who"></button>
   <div class="tenues-w"><p class="tlab">Ton héros (ton score reste à toi)</p><div class="tenues" id="heros"></div></div>
   <div class="tenues-w"><p class="tlab" id="tLab">Ta tenue</p><div class="tenues" id="tenues"></div></div>
@@ -211,6 +212,7 @@ body.menu .back{display:inline-flex}
 <dialog id="installerAide" class="apDialogue" aria-labelledby="installerTitre"><h2 id="installerTitre">📲 Installer Jasmin 2</h2><ol id="installerEtapes"></ol><button type="button" class="oui" id="installerOk">J'ai compris</button></dialog>
 <script>window.APPLI = { id:'jasmin2', nom:'Jasmin 2', sons:[] };</script>
 <script src="appli/famille-locale.js"></script>
+<script src="appli/synchro.js?v=1"></script>
 <script type="module" src="appli/appli.js"></script>
 <script src="sons/sons.js"></script>
 <!-- 26/11 : le Jasmin 2 = le code du Jasmin 3 (mondes, héros au choix, réglages, Stages…) SANS le décor « en vrai » (jasmin3/reel.js) : on garde les décors dessinés du Jasmin 2 -->
@@ -221,7 +223,10 @@ body.menu .back{display:inline-flex}
 <script src="jasmin2/panthere/panthere.js?v=1"></script>
 <script src="jasmin2/guepard/guepard.js?v=1"></script>
 <script src="jasmin2/monture.js?v=6"></script>
-<script src="jasmin2/mondes5.js?v=2"></script>
+<script src="jasmin2/fusion.js?v=1"></script>
+<script src="jasmin2/nage/planches.js?v=1"></script>
+<script src="jasmin2/nage.js?v=1"></script>
+<script src="jasmin2/mondes5.js?v=3"></script>
 <script src="jasmin3/savoir.js"></script>
 <script>
 'use strict';
@@ -230,7 +235,7 @@ body.menu .back{display:inline-flex}
    ===================================================================== */
 const T = 32, ROWS = 15, GY = 12, VHL = ROWS * T, STEP = 1 / 120;
 const PH = { acc:1300, accAir:950, max:205, maxRun:285, fric:1700, fricIce:430, g:1550, gHold:1250, gFall:2100, gCut:3400, jump:560, jumpK:.22, maxFall:900, coyote:.1, buffer:.13, stomp:400 };
-const HW = 10, HH = 40;
+let HW = 10, HH = 40;   // la place que prend le héros ; dans le monde 36 (toujours à l'horizontale) elle est plus large et plus basse
 const PEOPLE = { essil:{ c:'#1f3c88', c2:'#d7263d', e:'🚆' }, salma:{ c:'#1f6b44', c2:'#5aaedc', e:'🦉' }, amine:{ c:'#ff8c1a', c2:'#2a1f4f', e:'🎃' }, anis:{ c:'#0f766e', c2:'#ff7aa8', e:'🧔' }, imen:{ c:'#b4235a', c2:'#ffb3c9', e:'👩' } };
 // Les mascottes des invités (Nour, Yasmine, Farès) : la tête est choisie dans « Qui joue ? » et gardée avec le pseudo (famille.js)
 const MASCOTS = { nour:{ id:'nour', c:'#1fa3a8', c2:'#c4122f', e:'🌼' }, yasmine:{ id:'yasmine', c:'#c4303a', c2:'#1fa3a8', e:'🌸' }, fares:{ id:'fares', c:'#2a3f9a', c2:'#c4122f', e:'🎩' } };
@@ -342,7 +347,8 @@ function buildLevel(n){
   const horloge = (k, y, dist) => { for(let i = x; i < x + k; i++){ set(i, 13, '~'); set(i, 14, '~'); } ent('mover', x + Math.floor(k / 2) - 2, y, { w:3, dist, axis:'c', kind:'aiguille' }); x += k; };   // Testour : une plateforme au bout de l'aiguille, qui tourne à l'envers
   const boat = (k, dist) => { for(let i = x; i < x + k; i++){ set(i, 13, '~'); set(i, 14, '~'); } ent('mover', x + 1, GY - 1, { w:3, dist, axis:'x', kind:'boat' }); x += k; };   // Kerkennah : une barque qui va et vient
   // ---- niveau par niveau ----   (hid = bloc invisible ❤️, warpIn / warpOut = la jarre magique vers la salle secrète et la jarre où l'on ressort)
-  if(n > 27) MONDES5.bati[n]({ M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, boat, deco, coral, coins, ground, set, ent, get x(){ return x; }, set x(v){ x = v; } });
+  const courants = [];
+  if(n > 27) MONDES5.bati[n]({ courants,  M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, boat, deco, coral, coins, ground, set, ent, get x(){ return x; }, set x(v){ x = v; } });
   else if(n === 1){
     sign(3, '→ cours, A saute'); M.flat(14, { coins:6 }); hid(-5);
     M.blocks(' c S c ', 10); e('scorp', -3);
@@ -591,6 +597,7 @@ function buildLevel(n){
     ent('bossgate', a0, GY - 1); ent('boss', a0 + 20, GY - 1, { ax0:(a0 + 1) * T, ax1:(a0 + 29) * T }); x += 30;
     M.door();
   }
+  const mer = n === NAGE.MER ? NAGE.SURF : 0; if(mer) sea.splice(0, 99, [0, x]);   // 30/12 : le monde 36, tout entier sous la surface
   for(let i = x; i < W; i++) for(let y = 0; y < ROWS; y++) set(i, y, i < x + 1 ? '#' : ' ');
   let LW = x + 1;
   if(wIn && wOut){   // la salle secrète, cachée après la fin du niveau, derrière un mur
@@ -604,7 +611,7 @@ function buildLevel(n){
     ent('warp', r0 + rw - 4, GY - 1, { to:{ x:wOut.x, y:wOut.y } });
     LW = r0 + rw + 1;
   }
-  return { G, E, W:LW, n, sea, mir };
+  return { G, E, W:LW, n, sea, mir, mer, courants };
 }
 
 /* =====================================================================
@@ -733,14 +740,18 @@ let player = null, save = fresh(), avatarImg = null, avatarProf = null, avatarSi
 const skey = () => 'jasmin:' + player;
 function persist(){ save.t = Date.now(); if(player) store.set(skey(), save); }
 const tracked = new Set();
+/* 30/12 : ce que garde le site et ce qui a été joué ici (peut-être sans réseau) sont réunis, sans rien perdre : le meilleur de chaque monde, tous les jasmins, les dinars gagnés des deux côtés (jasmin2/fusion.js).
+   « famille-sync:… » (famille.js) garde ce que cet appareil a envoyé ou reçu la dernière fois : on sait ainsi ce qui a bougé ici depuis. */
+function reunit(name, r){ const k = 'jasmin:' + name, d = r && r[k]; if(!d) return; const cs = 'famille-sync:jasmin:' + name; let b = store.get(cs, ''); try{ b = b ? JSON.parse(b)[k] : null; }catch(e){ b = null; }
+  const ici = player === name ? save : store.get(k, null), u = FUSION.jasmin(ici && (ici.t || !d) ? ici : null, d, b); store.set(cs, JSON.stringify({ [k]:d }));
+  if(player !== name){ store.set(k, u); return; } const avant = JSON.stringify(save); save = Object.assign(fresh(), u); store.set(k, save); if(JSON.stringify(save) !== avant && state === 'menu'){ renderMenu(); loadHero(); } }
 async function setPlayer(name){
   player = name; save = Object.assign(fresh(), store.get(skey(), {}) || {});
   loadHero();   // 23/11 : le héros choisi (save.heros), pas forcément soi
   renderMenu();
   if(window.Famille){
-    if(!tracked.has(name)){ tracked.add(name); Famille.track('jasmin', name, [skey()]); }
-    const r = await Famille.load('jasmin', name), d = r && r[skey()];
-    if(d && player === name && (d.t || 0) > (save.t || 0)){ save = Object.assign(fresh(), d); store.set(skey(), save); renderMenu(); loadHero(); }
+    if(!tracked.has(name)){ tracked.add(name); Famille.track('jasmin', name, [skey()], d => reunit(name, d)); }
+    const r = await Famille.load('jasmin', name); if(r) reunit(name, r);
     try{ const rm = await Famille.load('medina', name), dm = rm && rm[mkey()], lm = store.get(mkey(), null); if(dm && player === name && (!lm || (dm.t || 0) > (lm.t || 0))){ store.set(mkey(), dm); renderTenues(); loadBody(name); } }catch(e){}
   }
 }
@@ -853,7 +864,7 @@ document.addEventListener('gesturestart', e => e.preventDefault());
 let padPrev = {};
 function readPad(){ const gp = navigator.getGamepads ? [...navigator.getGamepads()].find(Boolean) : null; if(!gp) return {};
   const ax = gp.axes[0] || 0, b = i => gp.buttons[i] && gp.buttons[i].pressed;
-  const st = { l:ax < -.35 || b(14), r:ax > .35 || b(15), a:b(0), b:b(2) || b(1), p:b(9) };
+  const st = { l:ax < -.35 || b(14), r:ax > .35 || b(15), a:b(0), b:b(2) || b(1), d:b(13) || (gp.axes[1] || 0) > .5, p:b(9) };
   if(st.a && !padPrev.a) jumpPressed = true; if(st.b && !padPrev.b) firePressed = true;
   if(st.p && !padPrev.p){ if(state === 'play') pauseGame(); else if(state === 'pause') resume(); }
   padPrev = st; return st; }
@@ -902,13 +913,13 @@ let state = 'menu', G0 = null;
   v.addEventListener('pointerleave', e => { if(e.pointerType === 'mouse') stop(); });
   v.addEventListener('pointerdown', e => { if(e.pointerType !== 'mouse'){ if(v.paused){ v.loop = false; v.play().catch(() => {}); } else stop(); } });
   v.addEventListener('ended', stop); })();
-const SOLID = new Set(['#', 'b', 'S', 'c', 'p', 'U', 'f', 'B', 'X', 'w', 'm', 'R', 'v', 'u', 'a']);
+const SOLID = new Set(['#', 'b', 'S', 'c', 'p', 'U', 'f', 'B', 'X', 'w', 'm', 'R', 'v', 'u', 'a', 'n']);
 // Le sol sûr d'une colonne : la première case pleine (pas fragile) sous du vide, sans eau ni pics. -1 s'il n'y en a pas.
 function groundRow(G, cx){
   if(cx < 0 || cx >= G[0].length) return -1;
   for(let y = 1; y < ROWS; y++){ const c = G[y][cx], up = G[y - 1][cx];
     if(c === '~' || c === 'w') return -1;
-    if(SOLID.has(c) && c !== 'f' && c !== 'B' && c !== 'w' && c !== 'm' && c !== 'R' && c !== 'v' && c !== 'u' && c !== 'a' && (up === ' ' || up === '=' ) && G[y - 1][cx] !== '^'){ return (y >= 2 && SOLID.has(G[y - 2][cx])) ? -1 : y; } }
+    if(SOLID.has(c) && c !== 'f' && c !== 'B' && c !== 'w' && c !== 'm' && c !== 'R' && c !== 'v' && c !== 'u' && c !== 'a' && c !== 'n' && (up === ' ' || up === '=' ) && G[y - 1][cx] !== '^'){ return (y >= 2 && SOLID.has(G[y - 2][cx])) ? -1 : y; } }
   return -1;
 }
 // Cherche un sol sûr en partant d'une colonne et en reculant (puis en avançant si besoin).
@@ -920,7 +931,7 @@ function newLevel(n, fromCheck){
   const lv = buildLevel(n), W = WORLDS[n - 1];
   const g = { lv, W, t:0, camX:0, look:0, ents:[], parts:[], texts:[], shots:[], frag:new Map(), dinars:0, dinarTotal:0, gems:new Set(), kills:0, okQ:0, koQ:0, tickets:0,
     score:0, lives:5, check:null, done:false, bossOn:false, shake:0, hero:null, used:new Set() };
-  G0 = g;
+  G0 = g; HW = lv.mer ? 18 : 10; HH = lv.mer ? 32 : 40; document.body.classList.toggle('mer', !!lv.mer); if(lv.mer) NAGE.images(); if(lv.sea.length) NAGE.planche(heroId());
   lv.E.forEach(e => {
     const o = Object.assign({ vx:0, vy:0, alive:true, dir:-1, t:Math.random() * 6 }, e);
     if(e.t === 'coin' && !e.secret) g.dinarTotal++;
@@ -928,7 +939,7 @@ function newLevel(n, fromCheck){
     if(e.t === 'mover'){ o.x0 = o.x - T / 2; o.y0 = o.y - T; o.px = o.x0; o.py = o.y0; }
     if(e.t === 'scorp'){ o.w = 30; o.h = 20; o.sp = n === 19 ? 78 : n === 24 ? 70 : n > 27 ? 58 : 45; if(e.vit){ o.sp = e.vit; o.w = e.w || 30; o.h = e.h || 20; } }   // à Monastir ce sont des boulets qui roulent ; à Dougga ce sont des chèvres : elles chargent
     if(e.t === 'hog'){ o.w = 28; o.h = 24; o.sp = 35; o.ball = false; o.spikes = 7; }   // le hérisson (13/11 : cette ligne était tombée dans le commentaire au-dessus, le hérisson disparaissait)
-    if(e.t === 'bird'){ o.w = 30; o.h = 22; o.bx = o.x; o.by = o.y - 10; } if(e.t === 'cactus'){ o.w = 26; o.h = 44; o.cd = 2; if(e.kind === 'ivrogne'){ o.w = 30; o.h = 54; o.cd = 2.6; o.throwT = 0; } }
+    if(e.t === 'bird'){ o.w = 30; o.h = 22; o.bx = o.x; o.by = o.y - 10; if(e.nage){ o.w = e.w; o.h = e.h; o.by = o.y; } } if(e.t === 'cactus'){ o.w = 26; o.h = 44; o.cd = 2; if(e.kind === 'ivrogne'){ o.w = 30; o.h = 54; o.cd = 2.6; o.throwT = 0; } }
     if(e.t === 'boss'){ o.w = 120; o.h = 70; o.hp = o.hp0 = e.hp || 3; o.st = 'wait'; o.timer = 0; o.dir = -1; o.inv = 0; }
     g.ents.push(o);
   });
@@ -996,7 +1007,7 @@ function bumpTile(cx, cy){
   const g = G0, c = tileAt(cx, cy), key = cx + ',' + cy;
   if(c === 'b'){ g.lv.G[cy][cx] = ' '; sfx.brick(); for(let k = 0; k < 8; k++) g.parts.push({ x:cx * T + 16, y:cy * T + 16, vx:(Math.random() - .5) * 300, vy:-200 - Math.random() * 200, life:1, c:g.W.ground2, r:4, grav:true }); g.score += 20; killAbove(cx, cy); return; }
   if(c === 'c'){ g.lv.G[cy][cx] = 'U'; sfx.coin(); g.dinars++; g.score += 50; g.parts.push({ x:cx * T + 16, y:cy * T, vx:0, vy:-420, life:.5, coin:true, grav:true }); g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); killAbove(cx, cy); return; }
-  if(c === 'p'){ g.lv.G[cy][cx] = 'U'; sfx.power(); const kind = ['chechia', 'harissa', 'tea'][(g.lv.n + cx) % 3]; g.ents.push({ t:'power', kind, x:cx * T + 16, y:cy * T, vx:60, vy:-260, alive:true, w:24, h:24, rise:.4 }); g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); return; }
+  if(c === 'p'){ g.lv.G[cy][cx] = 'U'; sfx.power(); const kind = g.lv.mer ? (cx % 2 ? 'chechia' : 'tea') : ['chechia', 'harissa', 'tea'][(g.lv.n + cx) % 3]; g.ents.push({ t:'power', kind, x:cx * T + 16, y:cy * T, vx:60, vy:-260, alive:true, w:24, h:24, rise:.4 }); g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); return; }
   if(c === 'S'){ g.lv.G[cy][cx] = 'U'; g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); if(prefs.quiz && adulte() && prefs.savoir === 'info'){ infoVolante(); g.dinars += 3; g.score += 150; sfx.coin(); } else if(prefs.quiz) askQuestion(cx, cy); else { g.dinars += 3; g.score += 150; sfx.coin(); } return; }
   if(SOLID.has(c)) sfx.bump();
 }
@@ -1017,13 +1028,17 @@ function step(dt){
   h.runT = dir ? h.runT + dt : 0;
   const under = tileAt(Math.floor(h.x / T), Math.floor((h.y + 1) / T)), ice = g.W.ice && h.ground && !h.on && under !== '=' && under !== 'f', maxV = (B && !h.harissa) || h.runT > 1.1 || h.tea > 0 ? (h.tea > 0 ? 360 : PH.maxRun) : PH.max;
   // vitesse : on accélère jusqu'à la vitesse maxi, sans la dépasser (avant, en tenant la flèche, la vitesse grimpait sans fin)
-  if(dir){ const rev = Math.sign(h.vx) === -dir && Math.abs(h.vx) > 20;
+  if(h.swim && g.lv.mer) NAGE.vitesse(g, h, dir, dt);
+  else if(dir){ const rev = Math.sign(h.vx) === -dir && Math.abs(h.vx) > 20;
     if(Math.sign(h.vx) === dir && Math.abs(h.vx) >= maxV) h.vx = dir * Math.max(maxV, Math.abs(h.vx) - 900 * dt);   // trop vite (fin du thé, ressort…) : on ralentit doucement
     else { h.vx += dir * (h.ground ? PH.acc * (rev ? (ice ? .55 : 2.2) : (ice ? .7 : 1)) : PH.accAir * (rev ? 1.5 : 1)) * dt; if(Math.sign(h.vx) === dir && Math.abs(h.vx) > maxV) h.vx = dir * maxV; } }
   else if(h.ground){ const fr = ice ? PH.fricIce : PH.fric; h.vx -= Math.sign(h.vx) * Math.min(Math.abs(h.vx), fr * dt); }
   // Tabarka : dans la mer on nage (A = une brasse), et on sort de l'eau d'un bond
-  const wasSwim = h.swim; h.swim = !!(g.lv.sea && g.lv.sea.some(([a, b]) => h.x >= a * T && h.x < b * T) && h.y - 20 > SEA_Y);
-  if(h.swim){ h.vx = Math.max(-170, Math.min(170, h.vx)); if(jumpPressed){ jumpPressed = false; h.vy = -290; h.ground = false; sfx.swim(); for(let k = 0; k < 3; k++) g.parts.push({ x:h.x, y:h.y - 40, vx:(Math.random() - .5) * 40, vy:-60 - Math.random() * 40, life:.8, c:'#e8f8ff', r:3 }); } }
+  const wasSwim = h.swim; h.swim = !!(g.lv.sea && g.lv.sea.some(([a, b]) => h.x >= a * T && h.x < b * T) && h.y - 20 > NAGE.surface(g));
+  if(h.swim && !wasSwim && h.vy > 120) NAGE.plouf(g, h);
+  if(h.swim && g.lv.mer){ NAGE.brasse(g, h, A, B || keys.d || pad.d, jumpPressed, dt); jumpPressed = firePressed = false; }
+  else if(wasSwim && g.lv.mer && !h.swim) NAGE.bond(g, h, A);
+  else if(h.swim){ h.vx = Math.max(-170, Math.min(170, h.vx)); if(jumpPressed){ jumpPressed = false; h.vy = -290; h.ground = false; sfx.swim(); for(let k = 0; k < 3; k++) g.parts.push({ x:h.x, y:h.y - 40, vx:(Math.random() - .5) * 40, vy:-60 - Math.random() * 40, life:.8, c:'#e8f8ff', r:3 }); } }
   else if(wasSwim && h.vy < 0){ h.vy = Math.min(h.vy, -600); h.held = true; h.exitSwim = .35; }   // un bond hors de l'eau, comme un dauphin
   // saut (tolérance au bord + appui mémorisé)
   if(jumpPressed){ h.buffer = PH.buffer; jumpPressed = false; } else h.buffer = Math.max(0, h.buffer - dt);
@@ -1034,7 +1049,7 @@ function step(dt){
   if(firePressed){ firePressed = false; if(h.harissa && g.shots.length < 2){ g.shots.push({ x:h.x + h.face * 14, y:h.y - 24, vx:h.face * 330, vy:-60, life:2.2 }); sfx.fire(); } }
   // gravité : saut plus court si on lâche A
   const gr = h.vy < 0 ? (h.held ? PH.gHold : PH.gCut) : PH.gFall;
-  h.vy = h.swim ? Math.min(140, h.vy + 520 * dt) : Math.min(PH.maxFall, h.vy + gr * dt);
+  h.vy = h.swim ? g.lv.mer ? h.vy : Math.min(140, h.vy + 520 * dt) : Math.min(PH.maxFall, h.vy + gr * dt);
   if(h.on){ h.x += h.on.dx || 0; h.y += h.on.dy || 0; }
   // Zaghouan : le canal de l'aqueduc pousse ; Tamerza : le vent souffle contre le héros par moments
   let push = h.ground && under === 'v' ? 95 : h.ground && under === 'u' ? -95 : 0;
@@ -1059,10 +1074,11 @@ function step(dt){
       for(let cx = Math.floor((h.x - HW + 2) / T); cx <= Math.floor((h.x + HW - 2) / T); cx++){ const cy = Math.floor(h.y / T); if(tileAt(cx, cy) === '=' && py <= cy * T + .5 && h.y >= cy * T){ h.y = cy * T; h.vy = 0; h.ground = true; } }
       g.ents.forEach(e => { if(e.t !== 'mover' || h.ground) return; if(h.x > e.px - 4 && h.x < e.px + e.w * T + 4 && py <= e.py + 1 && h.y >= e.py){ h.y = e.py; h.vy = 0; h.ground = true; h.on = e; } });
     }
-    if(h.ground){ if(!wasGround){ h.squash = .3; sfx.land(); } // dalle fragile ?
+    if(h.ground){ if(!wasGround && !(h.swim && g.lv.mer)){ h.squash = .3; sfx.land(); } // dalle fragile ?
       for(let cx = Math.floor((h.x - HW + 2) / T); cx <= Math.floor((h.x + HW - 2) / T); cx++){ const cy = Math.floor(h.y / T); if(tileAt(cx, cy) === 'f'){ const k = cx + ',' + cy; if(!g.frag.has(k)) g.frag.set(k, { t:.5 }); } } }
   }
   h.phase += Math.abs(h.vx) * dt * .07;
+  if(g.lv.sea.length){ NAGE.corps(g, h, dt); NAGE.bulles(g, dt); }
   // dangers
   const footC = tileAt(Math.floor(h.x / T), Math.floor((h.y - 2) / T)), midC = tileAt(Math.floor(h.x / T), Math.floor((h.y - 20) / T));
   if(footC === '^' || midC === '^') hurt();
@@ -1102,7 +1118,8 @@ function step(dt){
       if(e.vx && solidAt(Math.floor((e.x + Math.sign(e.vx) * 14) / T), Math.floor((e.y - 8) / T))){ e.vx *= -1; sfx.bump(); }
       if(e.vx) g.ents.forEach(o => { if(o !== e && o.alive && ['scorp', 'hog', 'bird', 'cactus'].includes(o.t) && Math.abs(o.x - e.x) < 26 && Math.abs(o.y - e.y) < 26){ o.alive = false; o.dying = 1; o.vy = -350; g.kills++; g.score += 200; sfx.stomp(); addText('+200', o.x, o.y - 30); } });
       if(e.y > ROWS * T + 60) e.alive = false;
-    } else if(e.t === 'bird'){ e.x = e.bx + Math.sin(e.t2 * 1.2) * 70; e.y = e.by + Math.sin(e.t2 * 2.6) * 18; e.dir = Math.cos(e.t2 * 1.2) > 0 ? 1 : -1; }
+    } else if(e.nage) NAGE.bouge(e, g, h, dt);
+    else if(e.t === 'bird'){ e.x = e.bx + Math.sin(e.t2 * 1.2) * 70; e.y = e.by + Math.sin(e.t2 * 2.6) * 18; e.dir = Math.cos(e.t2 * 1.2) > 0 ? 1 : -1; }
     else if(e.t === 'cactus'){ e.cd -= dt; if(e.throwT > 0) e.throwT -= dt; const iv = e.kind === 'ivrogne'; if(iv) e.dir = h.x < e.x ? -1 : 1; if(e.cd <= 0 && Math.abs(h.x - e.x) < 420){ e.cd = iv ? 2.9 : 2.4; const dx = h.x - e.x; if(iv){ e.throwT = .5; sfx.jump(); }
       g.ents.push({ t:'figue', x:e.x + (iv ? Math.sign(dx) * 14 : 0), y:e.y - (iv ? 52 : 40), vx:Math.sign(dx) * Math.min(260, Math.abs(dx) * .9 + 60), vy:iv ? -460 : -420, alive:true, w:14, h:14, bottle:iv, rot:Math.sign(dx) || 1 }); } }
     else if(e.t === 'figue'){ e.vy += 1200 * dt; e.x += e.vx * dt; e.y += e.vy * dt; if(e.y > ROWS * T || solidAt(Math.floor(e.x / T), Math.floor(e.y / T))){ e.alive = false; burst(e.x, e.y, e.bottle ? '#b8773a' : '#c2185b', e.bottle ? 9 : 6, 120); if(e.bottle) sfx.brick(); } }
@@ -1112,6 +1129,7 @@ function step(dt){
     if(h.x + HW > ex0 && h.x - HW < ex1 && h.y > ey0 && h.y - HH < ey1){
       const fromAbove = h.vy > 0 && h.y - h.vy * dt <= ey0 + 10;
       if(e.t === 'figue'){ e.alive = false; hurt(); continue; }
+      if(e.nage && NAGE.touche(e, g, h)) continue;
       if(e.t === 'cactus' && !(e.kind === 'ivrogne' && fromAbove)){ hurt(); continue; }   // le cactus pique toujours ; l'ivrogne, lui, tombe quand on lui saute dessus, comme les autres ennemis
       if(fromAbove){ h.vy = -(A ? PH.jump : PH.stomp); h.held = A; h.y = ey0;
         if(e.t === 'hog'){ if(!e.ball){ e.ball = true; e.vx = 0; e.h = 22; } else e.vx = 0; sfx.stomp();
@@ -1216,6 +1234,7 @@ function drawTiles(g, t){
   for(let cy = 0; cy < ROWS; cy++) for(let cx = c0; cx < c1; cx++){
     const c = tileAt(cx, cy); if(c === ' ' || c === 'h' || c === 'i') continue;
     const x = cx * T, y = cy * T + bumpOf(cx, cy);
+    if(c === 'n'){ NAGE.filet(cx, cy, x, y, ctx); continue; }
     if(window.R3 && R3.caseDe(c, cx, cy, x, y, g, t)) continue;   // Jasmin 3 : la case en vrai
     if(c === '^' && g.lv.n > 27){ MONDES5.pics(cx, x, y, g.lv.n, ctx); continue; }
     if(c === '~'){ const top = tileAt(cx, cy - 1) !== '~'; ctx.fillStyle = W.haz; ctx.globalAlpha = .9; ctx.fillRect(x, y + (top ? 8 + Math.sin(t * 3 + cx) * 3 : 0), T, T); if(top){ ctx.fillStyle = '#ffffff88'; ctx.fillRect(x, y + 8 + Math.sin(t * 3 + cx) * 3, T, 3); } ctx.globalAlpha = 1; continue; }
@@ -1535,6 +1554,8 @@ function drawHero(cx, h, t){
   if(bodySheet && gestesJ && G0 && G0.done && G0.winT && !h.dead){   // la danse de la victoire
     const gs = gestesJ, n = gs.n[5], i = Math.floor((t - G0.winT) * 10) % n, sc = 76 * bodySheet.k / gs.ref, w = gs.cw * sc, hh = gs.ch * sc;
     if(h.face < 0) cx.scale(-1, 1); cx.imageSmoothingQuality = 'high'; if(MONTURE.sur(save)) MONTURE.seul(cx, bodySheet.k, -62, t); cx.drawImage(gs.im, i * gs.cw, 5 * gs.ch, gs.cw, gs.ch, -w / 2, -hh + (gs.pied ? gs.pied * sc : 0), w, hh); cx.restore(); return; }
+  const enMer = NAGE.dansMer(G0 || {lv:{}}, h.x);   // dans le monde 36 on nage sans sa monture : elle attend sur la plage
+  if(bodySheet && (enMer || (h.swim && !MONTURE.sur(save))) && NAGE.dessine(cx, heroId(), bodySheet.k, h, enMer)){ if(h.chechia){ cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, enMer ? -16 : -20, 44 + Math.sin(t * 4) * 1.5, 0, 7); cx.stroke(); } h.still = t; h.lookProf = true; cx.restore(); return; }
   if(bodySheet && MONTURE.sur(save)){   // sur le lion, la panthère ou un cheval
     const HL = MONTURE.dessine(cx, cleCav(), bodySheet.k, h, t, run, air, ph);
     if(HL){ h.still = t; h.lookProf = true; if(h.harissa){ cx.fillStyle = '#ff6a1a'; cx.beginPath(); cx.arc(38, -30, 4 + Math.sin(t * 12), 0, 7); cx.fill(); }
@@ -1590,7 +1611,7 @@ function render(t){
   ctx.setTransform(SC * DPR, 0, 0, SC * DPR, sx * DPR, sy * DPR);
   drawBackground(g);
   ctx.translate(prefs.cam === 'douce' ? -g.camX : -Math.round(g.camX * SC * DPR) / (SC * DPR), 0);   // Jasmin 3 : la caméra tombe pile sur un pixel de l'écran, le sol en photo ne scintille plus en défilant
-  drawTiles(g, t);
+  drawTiles(g, t); if(g.lv.mer) NAGE.herbes(g, t, ctx);
   const BACK = ['mover', 'door', 'lamp', 'sign', 'spring', 'deco', 'warp'];
   g.ents.forEach(e => { if(BACK.includes(e.t)) drawEnt(e, g, t); });
   g.ents.forEach(e => { if(!BACK.includes(e.t)) drawEnt(e, g, t); });
@@ -1601,7 +1622,7 @@ function render(t){
   g.texts.forEach(x => { ctx.globalAlpha = Math.min(1, x.life * 1.5); ctx.font = `800 ${x.size}px "Baloo 2", sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#0b1e46'; ctx.strokeText(x.s, x.x, x.y); ctx.fillStyle = x.c; ctx.fillText(x.s, x.x, x.y); }); ctx.globalAlpha = 1;
   // premier plan : herbes, jasmins (parallaxe 1,25)
   const fp = g.camX * 1.25;
-  if(!(window.R3 && R3.monde(g.lv.n)))   // Jasmin 3 : pas de buissons dessinés devant la photo
+  if(!g.lv.mer && !(window.R3 && R3.monde(g.lv.n)))   // Jasmin 3 : pas de buissons dessinés devant la photo
   for(let k = Math.floor(fp / 220) - 1; k < Math.floor((fp + VW) / 220) + 2; k++){ const r = hash(k * 13 + 5); if(r < .45) continue; const x = k * 220 - fp + g.camX; ctx.globalAlpha = .7; ctx.fillStyle = ({ 4:'#ffffff', 3:'#d2a65a', 8:'#e8d29a', 9:'#6a4020', 6:'#c8643a', 11:'#c8a070', 12:'#ffffff', 13:'#93432a', 14:'#c8b48a', 15:'#6a9a3a', 16:'#a86e3a', 17:'#5a8a3a', 18:'#8a3a1e' })[g.lv.n] || '#2f7a3a';
     ctx.beginPath(); ctx.ellipse(x, VHL + 6, 46 + r * 30, 26 + r * 12, 0, Math.PI, 0); ctx.fill(); if(g.lv.n <= 2){ ctx.fillStyle = '#fffaf0'; for(let j = 0; j < 4; j++){ ctx.beginPath(); ctx.arc(x - 20 + j * 13, VHL - 14 - (j % 2) * 8, 3, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; }
   drawHUD(g, t);
@@ -1612,6 +1633,7 @@ function drawWind(g, t){ if(!VENT.has(g.lv.n) || g.bossOn) return; const w = win
   ctx.strokeStyle = `rgba(255,255,255,${(.55 * w).toFixed(2)})`; ctx.lineWidth = 2;
   for(let k = 0; k < 14; k++){ const y = 40 + (k * 61) % (VHL - 80), len = 50 + (k % 4) * 20, x = g.camX + VW - ((t * 700 + k * 173) % (VW + len)); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len / 2, y - 6, x + len, y); ctx.stroke(); } }
 function drawSea(g, t){ if(!g.lv.sea || !g.lv.sea.length) return;
+  if(g.lv.mer){ NAGE.eau(g, t, ctx); return; } NAGE.bullesDessin(g, ctx);
   if(g.lv.n === 18) g.lv.sea.forEach(([a]) => { const x = (a + 2) * T; if(x < g.camX - 80 || x > g.camX + VW + 80) return;   // la cascade
     ctx.globalAlpha = .75; ctx.fillStyle = '#e8f8ff'; ctx.fillRect(x, 0, 46, SEA_Y + 4); ctx.fillStyle = '#bfe6f5'; for(let k = 0; k < 5; k++) ctx.fillRect(x + 4 + k * 9, ((t * 260 + k * 47) % (SEA_Y + 60)) - 60, 3, 50); ctx.globalAlpha = 1;
     ctx.fillStyle = '#ffffffaa'; for(let k = 0; k < 6; k++){ ctx.beginPath(); ctx.arc(x + 23 + Math.sin(t * 5 + k) * 26, SEA_Y + 2 - Math.abs(Math.sin(t * 4 + k)) * 8, 5, 0, 7); ctx.fill(); } });
@@ -1796,7 +1818,7 @@ async function showEnd(won){
        <div class="stats"><span>⏱️ ${Math.floor(g.t / 60)} min ${String(Math.floor(g.t % 60)).padStart(2, '0')}</span><span>🪙 ${g.dinars}/${g.dinarTotal}</span><span>👛 Bourse : ${save.bourse}</span><span>🌼 ${gemsNow.length}/3</span><span>🦂 ${g.kills}</span><span>📚 ${g.okQ}/${g.okQ + g.koQ}</span></div>
        <div style="font-family:var(--display);font-size:40px;font-weight:800;color:var(--gold)">${score}</div>
        <p class="sub">${tk ? `Tu gagnes <b>${tk} tickets 🎟️</b> pour la boutique de Serpent Légendes !` : 'Réponds aux blocs savoir 📚 pour gagner des tickets 🎟️.'}</p>
-       ${n === 5 ? `<p class="sub">Bravo, ${esc(player)} ! Mais le Scorpion s'est échappé… Cinq nouveaux mondes, plus difficiles, viennent de s'ouvrir : direction Sousse !</p>` : n === 32 ? `<p class="sub">Bravo, ${esc(player)} ! Mais en s'enfuyant, le Scorpion a laissé s'envoler neuf jasmins… Trois mondes de plus t'attendent : direction Gabès !</p>` : n === 35 ? `<p class="sub">Tous les jasmins dorés sont rentrés à Sidi Bou Saïd. Tu as traversé les 35 mondes de la Tunisie. Bravo, ${esc(player)} !</p>` : ''}
+       ${n === 5 ? `<p class="sub">Bravo, ${esc(player)} ! Mais le Scorpion s'est échappé… Cinq nouveaux mondes, plus difficiles, viennent de s'ouvrir : direction Sousse !</p>` : n === 32 ? `<p class="sub">Bravo, ${esc(player)} ! Mais en s'enfuyant, le Scorpion a laissé s'envoler neuf jasmins… Trois mondes de plus t'attendent : direction Gabès !</p>` : n === 35 ? `<p class="sub">Bravo, ${esc(player)} ! Mais… plouf ! Trois jasmins viennent de tomber dans la mer. Enfile ta combinaison : direction l'île de la Galite !</p>` : n === 36 ? `<p class="sub">Tous les jasmins dorés sont rentrés à Sidi Bou Saïd. Tu as traversé les 36 mondes de la Tunisie. Bravo, ${esc(player)} !</p>` : ''}
        ${DRESS}<div class="row"><button class="big" id="eNext">${n !== ORDER[ORDER.length - 1] ? 'Monde suivant ▶' : 'Les mondes'}</button><button class="big ghost" id="eAgain">↻ Rejouer</button></div><div class="list" id="eRecs"></div>`
     : `<h2>Plus de vies…</h2><p class="sub">Ce n'est pas grave : chaque essai te rend plus fort. Les lanternes 🏮 gardent ta place.</p><div class="stats"><span>🪙 ${g.dinars}</span><span>👛 Bourse : ${save.bourse}</span><span>🌼 ${gemsNow.length}/3</span><span>📚 ${g.okQ}</span></div>
        ${DRESS}<div class="row"><button class="big" id="eAgain">${lampe ? '🏮 Reprendre à la lanterne' : '↻ Réessayer'}</button>${lampe ? '<button class="big ghost" id="eZero">↻ Depuis le début</button>' : ''}<button class="big ghost" id="eNext">Les mondes</button></div>`;

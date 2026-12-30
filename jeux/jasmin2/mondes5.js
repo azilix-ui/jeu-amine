@@ -1,6 +1,6 @@
 /* La Légende du Jasmin : les 5 mondes d'après le palais (29/12, demande du papa : « 5 autres mondes tunisiens plus difficiles, plus d'obstacles et plus d'ennemis, fond dessiné »).
-   Commun aux Jasmin 2, 3 et 4 (télé) : 28 Sousse, 29 Bou Hajla, 30 Sfax, 31 El Haouaria, 32 la Table de Jugurtha ; 30/12, trois de plus : 33 Gabès, 34 Korbous, 35 Chenini la nuit. La page prête ses outils (morceaux de niveau, dessin) ; ici, tout ce qui est propre à ces mondes.
-   Fonds : jasmin/monde28..35.webp (docs/jasmin2-corps/mondes5.py). Test : node docs/jasmin2-corps/test-mondes5.mjs (un robot finit chaque monde). */
+   Commun aux Jasmin 2, 3 et 4 (télé) : 28 Sousse, 29 Bou Hajla, 30 Sfax, 31 El Haouaria, 32 la Table de Jugurtha ; 30/12, trois de plus : 33 Gabès, 34 Korbous, 35 Chenini la nuit, puis 36 la mer de la Galite, tout sous l'eau (jasmin2/nage.js). La page prête ses outils (morceaux de niveau, dessin) ; ici, tout ce qui est propre à ces mondes.
+   Fonds : jasmin/monde28..36.webp (docs/jasmin2-corps/mondes5.py). Test : node docs/jasmin2-corps/test-mondes5.mjs (un robot finit chaque monde). */
 window.MONDES5 = (() => {
   'use strict';
   const GY = 12, T = 32;
@@ -12,7 +12,8 @@ window.MONDES5 = (() => {
     { name:'La Table de Jugurtha', sub:'La montagne, le vent… et le Scorpion', img:'jasmin/monde32.webp', sky:['#6a9ed8', '#fbe0b4'], ground:'#b98a62', ground2:'#8a5e3e', edge:'#553622', top:'#a5a84a', plat:'#6e5038', haz:'#4a3424', mid:'#b98a62', mid2:'#8a5e3e', music:{ bpm:136, root:53 } },
     { name:'L\'Oasis de Gabès', sub:'Les palmiers au bord de la mer', img:'jasmin/monde33.webp', sky:['#6cc0ea', '#fdf0cc'], ground:'#c8a064', ground2:'#9a7440', edge:'#62461f', top:'#86ac48', plat:'#7a5426', haz:'#2592b4', mid:'#c8a064', mid2:'#9a7440', music:{ bpm:130, root:60 } },
     { name:'Les Sources de Korbous', sub:'La vapeur qui jaillit et la mer', img:'jasmin/monde34.webp', sky:['#62b0e6', '#fdeed2'], ground:'#d09a68', ground2:'#a06a3e', edge:'#663e20', top:'#8aa650', plat:'#7a4e2a', haz:'#1f7fae', mid:'#d09a68', mid2:'#a06a3e', music:{ bpm:134, root:58 } },
-    { name:'Chenini, la nuit', sub:'Les pierres de lune et les chacals', img:'jasmin/monde35.webp', sky:['#141c48', '#3c4a86'], ground:'#86769a', ground2:'#5e5074', edge:'#2e2546', top:'#b3a6cc', plat:'#a894cc', haz:'#241c3e', mid:'#86769a', mid2:'#5e5074', music:{ bpm:124, root:52 } }
+    { name:'Chenini, la nuit', sub:'Les pierres de lune et les chacals', img:'jasmin/monde35.webp', sky:['#141c48', '#3c4a86'], ground:'#86769a', ground2:'#5e5074', edge:'#2e2546', top:'#b3a6cc', plat:'#a894cc', haz:'#241c3e', mid:'#86769a', mid2:'#5e5074', music:{ bpm:124, root:52 } },
+    { name:'La mer de la Galite', sub:'Tout sous l\'eau : nage, plonge et bondis !', img:'jasmin/monde36.webp', sky:['#7cc6f0', '#2aa4c8'], ground:'#a08e92', ground2:'#6e5c66', edge:'#3a2c34', top:'#efdca4', plat:'#7a5a3a', haz:'#1a6ea8', mid:'#86716a', mid2:'#5c4a4c', music:{ bpm:112, root:57 } }
   ];
   const recits = [
     "Le Scorpion d'Or s'est échappé du palais avec quinze jasmins ! À Sousse, la mer monte entre les parasols, et des boulets roulent dans l'escalier du ribat. Saute au bon moment !",
@@ -22,7 +23,8 @@ window.MONDES5 = (() => {
     "Tout en haut de la Table de Jugurtha, le Scorpion d'Or t'attend. Le vent souffle, les sangliers chargent et les pierres tombent : prends ton temps, et courage !",
     "En s'enfuyant, le Scorpion a laissé s'envoler neuf jasmins ! À Gabès, l'oasis touche la mer, et la marée est la plus forte de toute la Tunisie. Gare aux varans, et aux dattes qui tombent !",
     "À Korbous, l'eau sort de la montagne brûlante, et la vapeur jaillit entre les rochers. Quand ça siffle, arrête-toi… puis passe dès qu'elle retombe !",
-    "La nuit, à Chenini, le vieux village de pierre dort sous les étoiles. Les pierres de lune apparaissent et disparaissent, et les chacals foncent quand ils te voient. Voilà les trois derniers jasmins !"
+    "La nuit, à Chenini, le vieux village de pierre dort sous les étoiles. Les pierres de lune apparaissent et disparaissent, et les chacals foncent quand ils te voient. Voilà les trois derniers jasmins !",
+    "Plouf ! Trois jasmins sont tombés de la barque du Scorpion, près de l'île de la Galite. Enfile ta combinaison : ici, tout se passe dans l'eau. Nage, plonge, bondis comme un dauphin, et méfie-toi des requins et des méduses !"
   ];
   const boulet = { skin:'boulet', vit:88 }, belier = { skin:'belier', vit:62, charge:true, w:38, h:30 }, sanglier = { skin:'sanglier', vit:66, charge:true, w:38, h:28 }, varan = { skin:'varan', vit:60, charge:true, w:42, h:22 }, chacal = { skin:'chacal', vit:72, charge:true, w:38, h:28 };
   /* ---------- les niveaux ---------- */
@@ -115,7 +117,8 @@ window.MONDES5 = (() => {
       M.blocks('cpc', 8); e('cactus', -2); M.secret(); e('bird', 3, GY - 6); M.flat(9, { coins:4 }); warpOut(-4); M.step(2, 6); stone(-3); M.step(4, 7); e('scorp', -2, GY - 5, chacal);
       M.plats([[1, GY - 5, 3, 'm'], [6, GY - 6, 3, 'm'], [11, GY - 5, 3, 'm']], 15, true); e('bird', -7, GY - 10); M.step(4, 8); stone(-4); M.gap(5, true); M.step(5, 8, { coins:4 }); e('scorp', -2, GY - 6, chacal); M.stairs(5, -1);
       M.check(); M.flat(12, { coins:4 }); e('scorp', -2, GY - 1, chacal); e('scorp', -5, GY - 1, chacal); hid(-7); M.fragile(6); M.flat(5); ivre(-1); M.fragile(6); M.flat(6); M.spring(); M.flat(5);
-      M.blocks('pS', 7); e('hog', -2); M.spikes(13); e('bird', -7, GY - 5); M.gap(5, true); M.flat(6); deco(-3, 'column'); M.door(); }
+      M.blocks('pS', 7); e('hog', -2); M.spikes(13); e('bird', -7, GY - 5); M.gap(5, true); M.flat(6); deco(-3, 'column'); M.door(); },
+    36(k){ NAGE.bati(k, k.courants); }   // l'île de la Galite : tout sous l'eau (jasmin2/nage.js)
   };
   /* Korbous : le jet de vapeur. Un cycle de 3,6 s : calme, il siffle (0,6 s), il jaillit (1,1 s, cinq cases de haut) */
   const JET = 3.6, phase = (e, g) => (g.t + (e.ph || 0)) % JET;
@@ -127,12 +130,13 @@ window.MONDES5 = (() => {
     for(let q = 0; q < nb; q++){ const u = ((q / nb) + t * (fort ? 1.9 : .8)) % 1; ctx.globalAlpha = (fort ? .8 : siffle ? .7 : .4) * (1 - u * .55); ctx.fillStyle = q % 3 ? '#ffffff' : '#d8ecf4'; ctx.beginPath(); ctx.arc(Math.sin(q * 5 + t * 6) * (4 + u * 11), -5 - u * H, (fort ? 9 : 5) + u * (fort ? 11 : 5), 0, 7); ctx.fill(); }
     ctx.globalAlpha = 1; if(siffle){ ctx.fillStyle = '#c4222a'; ctx.strokeStyle = '#fff'; ctx.lineWidth = 3; ctx.font = '800 20px "Baloo 2", sans-serif'; ctx.textAlign = 'center'; ctx.strokeText('!', 0, -40); ctx.fillText('!', 0, -40); } }
   /* ---------- qui sont les ennemis de chaque monde ---------- */
-  const SKIN = { 28:{ scorp:'crabe', bird:'mouette' }, 29:{ bird:'cigogne' }, 30:{ scorp:'chat', bird:'mouette' }, 31:{ scorp:'crabe', bird:'faucon' }, 32:{ bird:'faucon' }, 33:{ bird:'mouette' }, 34:{ scorp:'crabe', bird:'mouette' }, 35:{ bird:'chauve' } };
+  const SKIN = { 28:{ scorp:'crabe', bird:'mouette' }, 29:{ bird:'cigogne' }, 30:{ scorp:'chat', bird:'mouette' }, 31:{ scorp:'crabe', bird:'faucon' }, 32:{ bird:'faucon' }, 33:{ bird:'mouette' }, 34:{ scorp:'crabe', bird:'mouette' }, 35:{ bird:'chauve' }, 36:{ scorp:'crabe', bird:'poissonA' } };
   const RYTME = { crabe:14, chat:14, belier:17, sanglier:18, varan:17, chacal:17, mouette:14, cigogne:10, faucon:13, chauve:18, poulpeA:9, poissonA:11 };
-  const briques = ['#d9a860', '#b8743a', '#a8924a', '#a8703e', '#9a6a4a', '#b8864a', '#b8784a', '#7a6890'];
+  const briques = ['#d9a860', '#b8743a', '#a8924a', '#a8703e', '#9a6a4a', '#b8864a', '#b8784a', '#7a6890', '#c07a4a'];
   /* un ennemi ou un objet dessiné autrement que dans les autres mondes ; rend vrai si c'est fait (le repère est déjà à ses pieds) */
   function objet(e, g, t, o){ const { ctx, BETE, bete, obj, OBJ, rr } = o, n = g.lv.n;
     if(e.t === 'geyser'){ dessineJet(e, g, t, ctx); return true; }
+    if(n === 36 && NAGE.objet(e, g, t, ctx)) return true;
     if(e.t === 'scorp' || e.t === 'bird'){ const s = e.skin || SKIN[n][e.t]; if(!s) return false;
       if(s === 'boulet'){ if(!OBJ.boulet.im) return false; ctx.translate(0, -13); ctx.rotate((e.x / 13) % (Math.PI * 2)); obj('boulet', 0, 0, 28); return true; }
       if(!BETE[s] || !BETE[s].im) return false; if(e.fonce && e.alive){ ctx.fillStyle = '#c4222a'; ctx.font = '800 20px "Baloo 2", sans-serif'; ctx.textAlign = 'center'; ctx.fillText('!', 0, -46 + Math.sin(t * 20) * 2); }
@@ -152,15 +156,15 @@ window.MONDES5 = (() => {
     return false; }
   /* les pics de chaque monde : oursins, figuiers de Barbarie, tessons de jarres, rochers pointus */
   function pics(cx, x, y, n, ctx){
-    if(n === 28){ for(const [q, r] of [[9, 8], [23, 9]]){ ctx.strokeStyle = '#2a1430'; ctx.lineWidth = 2; ctx.beginPath(); for(let a = 0; a <= 10; a++){ const c = Math.cos(Math.PI + a * Math.PI / 10), s = Math.sin(Math.PI + a * Math.PI / 10); ctx.moveTo(x + q, y + T - 4); ctx.lineTo(x + q + c * (r + 9), y + T - 4 + s * (r + 12)); } ctx.stroke(); ctx.fillStyle = '#4a2456'; ctx.beginPath(); ctx.arc(x + q, y + T - 4, r, Math.PI, 0); ctx.fill(); } return; }
+    if(n === 28 || n === 36){ for(const [q, r] of [[9, 8], [23, 9]]){ ctx.strokeStyle = '#2a1430'; ctx.lineWidth = 2; ctx.beginPath(); for(let a = 0; a <= 10; a++){ const c = Math.cos(Math.PI + a * Math.PI / 10), s = Math.sin(Math.PI + a * Math.PI / 10); ctx.moveTo(x + q, y + T - 4); ctx.lineTo(x + q + c * (r + 9), y + T - 4 + s * (r + 12)); } ctx.stroke(); ctx.fillStyle = '#4a2456'; ctx.beginPath(); ctx.arc(x + q, y + T - 4, r, Math.PI, 0); ctx.fill(); } return; }
     if(n === 29){ for(const [q, h, r] of [[9, 15, 8], [22, 17, 8], [16, 6, 9]]){ ctx.fillStyle = '#4c8238'; ctx.beginPath(); ctx.ellipse(x + q, y + T - h, r, r + 3, (q - 16) * .04, 0, 7); ctx.fill(); ctx.strokeStyle = '#2f5a22'; ctx.lineWidth = 1.2; ctx.stroke(); ctx.strokeStyle = '#fdf6d8'; ctx.beginPath(); for(let a = 0; a < 6; a++){ const px = x + q + Math.cos(a * 1.05) * r * .6, py = y + T - h + Math.sin(a * 1.05) * r * .8; ctx.moveTo(px, py); ctx.lineTo(px + 3, py - 4); } ctx.stroke(); } ctx.fillStyle = '#d8405a'; ctx.beginPath(); ctx.ellipse(x + 9, y + 4, 3, 4, 0, 0, 7); ctx.ellipse(x + 23, y + 2, 3, 4, 0, 0, 7); ctx.fill(); return; }
     const [a, b] = n === 30 ? ['#c8703a', '#8a431c'] : n === 31 ? ['#f0c890', '#a8743e'] : n === 33 ? ['#9cb84e', '#4f6a22'] : n === 35 ? ['#c8bce4', '#5e5074'] : ['#a08066', '#5e4030'];
     for(let q = 0; q < 3; q++){ const h = 20 + ((cx * 7 + q * 5) % 3) * 4, x0 = x + q * 10.6; ctx.fillStyle = a; ctx.beginPath(); ctx.moveTo(x0, y + T); ctx.lineTo(x0 + 4 + q, y + T - h); ctx.lineTo(x0 + 11, y + T); ctx.fill(); ctx.fillStyle = b; ctx.beginPath(); ctx.moveTo(x0 + 4 + q, y + T - h); ctx.lineTo(x0 + 11, y + T); ctx.lineTo(x0 + 6, y + T); ctx.fill(); } }
   /* la matière du sol */
-  function face(cx, cy, x, y, n, f, o){ const { ctx, shade, hash } = o;
+  function face(cx, cy, x, y, n, f, o){ const { ctx, shade, hash } = o; if(n === 36){ NAGE.face(cx, cy, x, y, ctx); return; }
     if(n === 28 || n === 30){ ctx.fillStyle = shade(f, .86); ctx.fillRect(x, y + 15, T, 2); ctx.fillRect(x + ((cx + cy) % 2) * 16, y, 2, 15); ctx.fillRect(x + ((cx + cy + 1) % 2) * 16, y + 17, 2, 15);
       if(n === 30 && hash(cx * 5 + cy * 31) > .86){ const gr = ctx.createLinearGradient(0, y, 0, y + T); gr.addColorStop(0, 'rgba(178,170,40,.75)'); gr.addColorStop(1, 'rgba(178,170,40,0)'); ctx.fillStyle = gr; ctx.fillRect(x + 6, y, 5, 22); ctx.fillRect(x + 15, y, 4, 28); } return; }
     if(n === 29 || n === 33){ ctx.fillStyle = shade(f, .88); ctx.fillRect(x, y + 10 + (cx % 3) * 5, T, 3); if(hash(cx * 7 + cy * 13) > .8){ ctx.fillStyle = shade(f, 1.12); ctx.beginPath(); ctx.ellipse(x + 16, y + 22, 5, 3, 0, 0, 7); ctx.fill(); } return; }
     ctx.fillStyle = shade(f, .86); ctx.fillRect(x, y + 6 + (cx % 3) * 6, T, 3); ctx.fillStyle = shade(f, 1.1); ctx.fillRect(x, y + 25 - (cx % 2) * 4, T, 2); if(hash(cx * 3 + cy * 17) > .84){ ctx.strokeStyle = shade(f, .7); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 8, y + 2); ctx.lineTo(x + 14, y + 14); ctx.lineTo(x + 9, y + 27); ctx.stroke(); } }
-  return { mondes, recits, ordre:[28, 29, 30, 31, 32, 33, 34, 35], bati, briques, objet, geyser, porteur, pics, face, ambiance:{ 28:24, 29:19, 30:22, 31:10, 32:18, 33:2, 34:10, 35:3 } };
+  return { mondes, recits, ordre:[28, 29, 30, 31, 32, 33, 34, 35, 36], bati, briques, objet, geyser, porteur, pics, face, ambiance:{ 28:24, 29:19, 30:22, 31:10, 32:18, 33:2, 34:10, 35:3, 36:10 } };
 })();

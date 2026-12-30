@@ -207,7 +207,8 @@
     }catch(e){}
     location.reload();
   }
-  function track(course, player, keys){
+  /* fusion (30/12, facultatif) : si une autre tablette a avancé depuis notre dernier envoi, la page réunit d'abord les deux progressions (jeux/jasmin2/fusion.js), puis on envoie le tout. */
+  function track(course, player, keys, fusion){
     if(!online) return;
     var lastSent = get('famille-sync:' + course + ':' + player, '');
     var ack = function(){ return +get('famille-rst:' + course + ':' + player, 0) || 0; };
@@ -220,10 +221,16 @@
       keys.forEach(function(k){ try{ var v = localStorage.getItem(k); if(v !== null){ try{ d[k] = JSON.parse(v); }catch(e){ d[k] = v; } } }catch(e){} });
       return JSON.stringify(d);
     }
+    var vu = 0, enCours = false;   // la dernière fois qu'on a regardé ce que garde le site
     function send(beacon){
       if(stopped || !ready) return;
       var data = snapshot();
       if(data === '{}' || data === lastSent) return;
+      if(fusion && (!vu || (!beacon && Date.now() - vu > 60000))){   // « en partant », on envoie tout de suite si on a déjà regardé depuis la dernière coupure
+        if(beacon || enCours || navigator.onLine === false) return; enCours = true;
+        load(course, player, true).then(function(d){ enCours = false; vu = Date.now(); if(stopped) return; if(d && JSON.stringify(d) !== get('famille-sync:' + course + ':' + player, '')) fusion(d); send(); }).catch(function(){ enCours = false; });
+        return;
+      }
       var f = {action:'progress', player:player, course:course, data:data, rst:String(ack())};
       if(beacon && navigator.onLine === false) return;   // 25/12 : sans réseau, l'envoi « en partant » dit oui mais n'arrive jamais ; on renverra à la prochaine visite
       if(beacon && navigator.sendBeacon){
@@ -233,16 +240,17 @@
       }
       post(f).then(function(j){ if(j && j.reset){ gotReset(j.reset); return; } lastSent = data; set('famille-sync:' + course + ':' + player, data); }).catch(function(){});
     }
-    setTimeout(send, 3000);
-    setInterval(send, 15000);
+    setTimeout(function(){ send(); }, 3000);
+    setInterval(function(){ send(); }, 15000);
     addEventListener('pagehide', function(){ send(true); });
-    document.addEventListener('visibilitychange', function(){ if(document.hidden) send(true); });
+    addEventListener('offline', function(){ vu = 0; });
+    var cache = 0; document.addEventListener('visibilitychange', function(){ if(document.hidden){ cache = Date.now(); send(true); } else if(Date.now() - cache > 60000) vu = 0; });
   }
 
-  function load(course, player){
+  function load(course, player, strict){   // strict : une panne de réseau est une erreur (et pas « rien sur le site »)
     if(!online || !player) return Promise.resolve(null);
     return fetch(API + '?action=load&course=' + encodeURIComponent(course) + '&player=' + encodeURIComponent(player), {cache:'no-store'})
-      .then(function(r){ return r.ok ? r.json() : null; }).then(function(j){ return j ? j.data : null; }).catch(function(){ return null; });
+      .then(function(r){ if(!r.ok && strict) throw new Error('site'); return r.ok ? r.json() : null; }).then(function(j){ return j ? j.data : null; }).catch(function(e){ if(strict) throw e; return null; });
   }
 
 
