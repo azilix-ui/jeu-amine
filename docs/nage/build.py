@@ -3,7 +3,7 @@
    on cherche un tour complet de brasse, on en tire 16 images, détourées et recadrées ensemble : jeux/jasmin2/nage/<héros>.webp + planches.js
    (n images, g = l'image où il glisse, le plus allongé ; x, y = le milieu du corps ; l = sa longueur allongé, en pixels de la case) ;
 2. le fond du monde 36 : le ciel et la côte (30 % du haut), le fond de la mer (le reste) : jeux/jasmin/monde36.webp.
-Usage : python3 docs/nage/build.py <dossier des images> [nageurs] [fond]     (les bêtes : docs/jasmin2-corps/bande_comfy.py <dossier> requin:130 meduse:150 murenev:80 tortue:120, puis murenev-anim → murene-anim)"""
+Usage : python3 docs/nage/build.py <dossier des images> [nageurs] [fond] [bassins]     (les bêtes : docs/jasmin2-corps/bande_comfy.py <dossier> requin:130 meduse:150 murenev:80 tortue:120, puis murenev-anim → murene-anim ; carpe:110 silure:140:green:4:18)"""
 import sys, os, json
 import numpy as np
 from PIL import Image, ImageChops, ImageStat
@@ -38,3 +38,6 @@ if 'fond' in quoi:
     c = Image.open(f'{src}/ciel1_00001_.png').convert('RGB'); m = Image.open(f'{src}/fond1_00001_.png').convert('RGB'); m = Image.blend(m, Image.new('RGB', m.size, (72, 178, 204)), .4)   # un voile d'eau : le héros et les ennemis se détachent du fond
     im = Image.new('RGB', (W, H)); hz = round(c.height * .70); im.paste(c.crop((0, hz - round(Y * c.width / W), c.width, hz)).resize((W, Y), Image.LANCZOS), (0, 0))
     im.paste(m.crop((0, m.height - (H - Y), W, m.height)), (0, Y)); im.save(f'{R}/jeux/jasmin/monde36.webp', quality=84, method=6); print('fond', im.size)
+if 'bassins' in quoi:   # 30/12 au soir : le fond des bassins de Kairouan et de Tamerza, avec le même voile d'eau (bassin2 et canyon3 : __edit à partir de fond1)
+    for nom, f, c in (('bassin', 'bassin2', (96, 184, 150)), ('canyon', 'canyon3', (78, 176, 172))):
+        im = Image.open(f'{src}/{f}_00001_.png').convert('RGB'); Image.blend(im, Image.new('RGB', im.size, c), .42).resize((1254, 538), Image.LANCZOS).save(f'{R}/jeux/jasmin2/nage/fond-{nom}.webp', quality=82, method=6); print(nom)

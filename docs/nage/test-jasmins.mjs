@@ -1,0 +1,6 @@
+/* Les jasmins gardent leur numéro quand un niveau s'allonge : node docs/nage/test-jasmins.mjs [port] ; compare aux numéros gardés dans jasmins.json (« --garde » pour les enregistrer depuis cette page). */
+import fs from 'node:fs'; import { createRequire } from 'node:module';
+const { chromium } = createRequire(import.meta.url)('playwright'), F = new URL('./jasmins.json', import.meta.url), nav = await chromium.launch(), p = await nav.newPage();
+await p.goto(`http://127.0.0.1:${process.argv[2] || 8773}/jeux/legende-du-jasmin-2.html`); await p.waitForFunction(() => window.__jasmin);
+const r = await p.evaluate(() => Object.fromEntries(ORDER.map(n => [n, buildLevel(n).E.filter(e => e.t === 'gem').map(e => e.id || Math.round(e.x)).sort((a, b) => a - b)]))); await nav.close();
+if(process.argv.includes('--garde')){ fs.writeFileSync(F, JSON.stringify(r) + '\n'); console.log('gardés'); } else { const v = JSON.parse(fs.readFileSync(F)), faux = Object.keys(v).filter(n => JSON.stringify(v[n]) !== JSON.stringify(r[n])); console.log(faux.length ? 'RATÉ ' + faux.map(n => n + ' ' + v[n] + ' / ' + r[n]).join(' ; ') : 'ok   les jasmins de tous les mondes gardent leur numéro'); process.exit(faux.length ? 1 : 0); }

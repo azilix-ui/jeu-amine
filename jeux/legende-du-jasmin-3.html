@@ -221,8 +221,8 @@ body.menu .back{display:inline-flex}
 <script src="jasmin2/monture.js?v=6"></script>
 <script src="jasmin2/fusion.js?v=1"></script>
 <script src="jasmin2/nage/planches.js?v=1"></script>
-<script src="jasmin2/nage.js?v=1"></script>
-<script src="jasmin2/mondes5.js?v=3"></script>
+<script src="jasmin2/nage.js?v=2"></script>
+<script src="jasmin2/mondes5.js?v=4"></script>
 <script src="jasmin3/savoir.js"></script>
 <script>
 'use strict';
@@ -298,12 +298,13 @@ const posOf = id => ORDER.indexOf(id) + 1;
            ^ pics · ~ eau / braises · h faux mur (on passe à travers) · f dalle fragile · B mur du boss
    ===================================================================== */
 function buildLevel(n){
-  const W = n > 27 ? 500 : 280, G = Array.from({ length:ROWS }, () => Array(W).fill(' ')), E = [];
+  const W = n > 27 ? 600 : NAGE.BASSINS[n] ? 420 : 280, G = Array.from({ length:ROWS }, () => Array(W).fill(' ')), E = [];
   let x = 0;
   const set = (cx, cy, c) => { if(cx >= 0 && cx < W && cy >= 0 && cy < ROWS) G[cy][cx] = c; };
   const ground = (x0, n0, top = GY, c = '#') => { for(let i = x0; i < x0 + n0; i++) for(let y = top; y < ROWS; y++) set(i, y, c); };
-  const ent = (t, cx, cy, o = {}) => { const v = Object.assign({ t, x:cx * T + T / 2, y:cy * T + T }, o); E.push(v); return v; };
-  const sea = [], mir = new Map(); let wIn = null, wOut = null;
+  const ent = (t, cx, cy, o = {}) => { const v = Object.assign({ t, x:cx * T + T / 2, y:cy * T + T }, o); if(t === 'gem' && !v.id) v.id = Math.round(v.x - decal * T); E.push(v); return v; };
+  const sea = [], mir = new Map(), courants = []; let decal = 0;   // decal : de combien de cases le niveau s'est allongé (30/12, les bassins agrandis) ; un jasmin garde son ancien numéro (id), pour ne pas être compté deux fois
+  let wIn = null, wOut = null;
   const coins = (cx, cy, k, arc) => { for(let i = 0; i < k; i++) ent('coin', cx + i, cy - (arc ? Math.round(Math.sin(i / (k - 1 || 1) * Math.PI) * 2) : 0)); };
   const M = {
     flat(k, o = {}){ ground(x, k); if(o.coins) coins(x + 1, GY - 2, Math.min(o.coins, k - 2)); x += k; },
@@ -343,8 +344,8 @@ function buildLevel(n){
   const horloge = (k, y, dist) => { for(let i = x; i < x + k; i++){ set(i, 13, '~'); set(i, 14, '~'); } ent('mover', x + Math.floor(k / 2) - 2, y, { w:3, dist, axis:'c', kind:'aiguille' }); x += k; };   // Testour : une plateforme au bout de l'aiguille, qui tourne à l'envers
   const boat = (k, dist) => { for(let i = x; i < x + k; i++){ set(i, 13, '~'); set(i, 14, '~'); } ent('mover', x + 1, GY - 1, { w:3, dist, axis:'x', kind:'boat' }); x += k; };   // Kerkennah : une barque qui va et vient
   // ---- niveau par niveau ----   (hid = bloc invisible ❤️, warpIn / warpOut = la jarre magique vers la salle secrète et la jarre où l'on ressort)
-  const courants = [];
-  if(n > 27) MONDES5.bati[n]({ courants,  M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, boat, deco, coral, coins, ground, set, ent, get x(){ return x; }, set x(v){ x = v; } });
+  const bain = (i, vieux, jasmin) => NAGE.bain(n, i, vieux, jasmin, { M, set, ent, coins, G, decale:q => decal += q, get x(){ return x; }, set x(v){ x = v; } }, courants);
+  if(n > 27) MONDES5.bati[n]({ courants, bain,  M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, boat, deco, coral, coins, ground, set, ent, get x(){ return x; }, set x(v){ x = v; } });
   else if(n === 1){
     sign(3, '→ cours, A saute'); M.flat(14, { coins:6 }); hid(-5);
     M.blocks(' c S c ', 10); e('scorp', -3);
@@ -406,14 +407,12 @@ function buildLevel(n){
     M.roof(28); M.flat(6, { coins:3 }); warpOut(-3); M.mover(9, GY - 2, 4, 'x'); M.flat(5); e('scorp', 2); M.blocks('S', 8); deco(-2, 'jar');
     M.stairs(4); M.step(4, 4); M.gap(3); M.stairs(4, -1); M.flat(4); hid(-2); M.door();
   } else if(n === 10){   // Tabarka : la côte de corail, on plonge et on nage
-    sign(3, 'Plonge ! A pour nager'); M.flat(12, { coins:5 }); hid(-4);
-    M.blocks('bSb', 8); e('scorp', -3); M.step(4, 4);
-    M.sea(22); coral(-18, 11); coral(-12, 10); coral(-6, 12); coins(x - 20, 12, 3, true); coins(x - 10, 8 + 2, 3, true); gem(-9, 13); e('bird', -15, 10); e('bird', -4, 11);
-    M.step(4, 4); M.stairs(4, -1); M.check(); M.flat(8, { coins:4 }); warpIn(-3);
+    sign(3, 'Plonge !'); M.flat(12, { coins:5 }); hid(-4);
+    M.blocks('bSb', 8); e('scorp', -3);
+    bain(0, 34, 17); M.check(); M.flat(8, { coins:4 }); warpIn(-3);
     M.plats([[1, GY - 3, 3], [5, GY - 5, 3], [9, GY - 7, 3]], 13); gem(10, GY - 9); M.flat(6);
-    M.blocks('cpc', 8); e('scorp', -2); M.secret(); M.step(4, 4);
-    M.sea(26); coral(-22, 12); coral(-17, 10); coral(-12, 11); coral(-6, 10); coins(x - 24, 13, 4, false); coins(x - 15, 11, 3, true); coins(x - 9, 9 + 3, 2, false); e('bird', -20, 10); e('bird', -9, 9); e('bird', -3, 12);
-    M.step(4, 4); M.stairs(4, -1); M.check(); M.flat(8, { coins:4 }); warpOut(-3); hid(-6);
+    M.blocks('cpc', 8); e('scorp', -2); M.secret();
+    bain(1, 38); M.check(); M.flat(8, { coins:4 }); warpOut(-3); hid(-6);
     M.spring(); M.flat(5); M.blocks('S', 6); M.spikes(9); M.door();
   } else if(n === 11){   // El Jem : l'amphithéâtre, les ascenseurs et les pierres qui tombent
     sign(3, 'Attention aux pierres qui tombent !'); deco(9, 'column'); M.flat(12, { coins:5 }); hid(-4);
@@ -447,14 +446,12 @@ function buildLevel(n){
     M.blocks('S', 6); M.spikes(9); M.door();
   } else if(n === 14){   // Kairouan : la Grande Mosquée, les bassins des Aghlabides, les tapis qui font rebondir
     sign(3, 'Les bassins de Kairouan : plonge !'); deco(9, 'arch'); M.flat(12, { coins:5 }); hid(-4);
-    M.blocks('bSb', 8); e('scorp', -3); M.step(4, 4);
-    M.sea(18); coins(x - 16, 12, 3, true); coins(x - 8, 11, 3, true); gem(-9, 13);
-    M.step(4, 4); M.stairs(4, -1); M.check(); M.flat(8, { coins:4 }); warpIn(-3); deco(-6, 'arch');
+    M.blocks('bSb', 8); e('scorp', -3);
+    bain(0, 30, 13); M.check(); M.flat(8, { coins:4 }); warpIn(-3); deco(-6, 'arch');
     M.flat(4); M.spring(); M.flat(6); coins(x - 5, GY - 8, 4, false); e('scorp', -2);
     M.plats([[1, GY - 3, 3], [5, GY - 5, 3], [9, GY - 7, 3]], 13); gem(10, GY - 9); M.flat(6);
-    M.blocks('cpc', 8); e('scorp', -2); M.secret(); e('bird', 3, GY - 5); M.step(4, 4);
-    M.sea(20); coins(x - 18, 13, 4, false); coins(x - 10, 11, 3, true);
-    M.step(4, 4); M.stairs(4, -1); M.check(); M.flat(8, { coins:4 }); warpOut(-3); hid(-6); deco(-1, 'arch');
+    M.blocks('cpc', 8); e('scorp', -2); M.secret(); e('bird', 3, GY - 5);
+    bain(1, 32); M.check(); M.flat(8, { coins:4 }); warpOut(-3); hid(-6); deco(-1, 'arch');
     M.spring(); M.flat(5); M.blocks('S', 6); M.spikes(9); M.door();
   } else if(n === 15){   // Zaghouan : sur l'aqueduc romain, le courant pousse le héros
     sign(3, 'Le courant de l\'aqueduc te pousse !'); deco(9, 'column'); M.flat(12, { coins:5 }); hid(-4);
@@ -487,7 +484,7 @@ function buildLevel(n){
   } else if(n === 18){   // Tamerza : le canyon, la cascade, et le vent qui souffle par moments
     sign(3, 'Le vent du canyon souffle par moments !'); M.flat(12, { coins:5 }); hid(-4);
     M.blocks('bSb', 8); e('scorp', -3); M.gap(2, true); M.flat(5); M.gap(3, true); M.flat(6, { coins:3 }); e('bird', 2, GY - 5);
-    M.step(4, 4); M.sea(16); coins(x - 14, 12, 3, true); gem(-8, 13); M.step(4, 4); M.stairs(4, -1);
+    bain(0, 28, 12);
     M.check(); M.flat(8, { coins:4 }); warpIn(-3);
     M.flat(10, { coins:4 }); stone(-7); stone(-3);
     M.plats([[1, GY - 3, 3], [5, GY - 5, 3], [9, GY - 7, 3]], 13); gem(10, GY - 9); M.flat(6);
@@ -507,8 +504,7 @@ function buildLevel(n){
   } else if(n === 20){   // Kerkennah : on saute de barque en barque, on plonge, les poulpes jaillissent
     sign(3, 'Saute de barque en barque !'); M.flat(12, { coins:5 }); hid(-4);
     M.blocks('bSb', 8); e('scorp', -3); boat(10, 5); M.flat(6, { coins:3 }); e('bird', 2, GY - 4);
-    M.sea(18); coins(x - 16, 12, 3, true); gem(-9, 13); e('bird', -13, 11); e('bird', -5, 12);
-    M.check(); M.flat(8, { coins:4 }); warpIn(-3);
+    bain(0, 18, 9); M.check(); M.flat(8, { coins:4 }); warpIn(-3);
     boat(12, 7); gem(-6, GY - 5); M.flat(5); e('scorp', 2);
     boat(9, 4); M.flat(7, { coins:3 }); ivre(-2); e('bird', -5, GY - 5);
     M.blocks('cpc', 8); e('scorp', -2); M.secret();
@@ -593,7 +589,7 @@ function buildLevel(n){
     ent('bossgate', a0, GY - 1); ent('boss', a0 + 20, GY - 1, { ax0:(a0 + 1) * T, ax1:(a0 + 29) * T }); x += 30;
     M.door();
   }
-  const mer = n === NAGE.MER ? NAGE.SURF : 0; if(mer) sea.splice(0, 99, [0, x]);   // 30/12 : le monde 36, tout entier sous la surface
+  const tout = n === NAGE.MER, mer = tout ? NAGE.SURF : sea.length ? NAGE.BAIN : 0; if(tout) sea.splice(0, 99, [0, x]);   // 30/12 : le monde 36, tout entier sous la surface
   for(let i = x; i < W; i++) for(let y = 0; y < ROWS; y++) set(i, y, i < x + 1 ? '#' : ' ');
   let LW = x + 1;
   if(wIn && wOut){   // la salle secrète, cachée après la fin du niveau, derrière un mur
@@ -607,7 +603,7 @@ function buildLevel(n){
     ent('warp', r0 + rw - 4, GY - 1, { to:{ x:wOut.x, y:wOut.y } });
     LW = r0 + rw + 1;
   }
-  return { G, E, W:LW, n, sea, mir, mer, courants };
+  return { G, E, W:LW, n, sea, mir, mer, tout, courants };
 }
 
 /* =====================================================================
@@ -930,7 +926,7 @@ function newLevel(n, fromCheck){
   const lv = buildLevel(n), W = WORLDS[n - 1];
   const g = { lv, W, t:0, camX:0, look:0, ents:[], parts:[], texts:[], shots:[], frag:new Map(), dinars:0, dinarTotal:0, gems:new Set(), kills:0, okQ:0, koQ:0, tickets:0,
     score:0, lives:5, check:null, done:false, bossOn:false, shake:0, hero:null, used:new Set() };
-  G0 = g; HW = lv.mer ? 18 : 10; HH = lv.mer ? 32 : 40; document.body.classList.toggle('mer', !!lv.mer); if(lv.mer) NAGE.images(); if(lv.sea.length) NAGE.planche(heroId());
+  G0 = g; HW = lv.tout ? 18 : 10; HH = lv.tout ? 32 : 40; document.body.classList.toggle('mer', !!lv.tout); if(lv.mer) NAGE.images(); if(lv.sea.length) NAGE.planche(heroId());
   lv.E.forEach(e => {
     const o = Object.assign({ vx:0, vy:0, alive:true, dir:-1, t:Math.random() * 6 }, e);
     if(e.t === 'coin' && !e.secret) g.dinarTotal++;
@@ -950,7 +946,6 @@ function newLevel(n, fromCheck){
 const tideY = t => { const s = Math.max(-1, Math.min(1, Math.sin(t * .8) * 1.5)); return (12.78 + s * .62) * T; };
 // Chott el-Jérid : un mirage est solide quand sa valeur est positive (il pâlit juste avant de disparaître)
 const mirage = (g, cx, cy) => Math.sin(g.t * 1.1 + (g.lv.mir.get(cx + ',' + cy) || 0)) + .35;
-const SEA_Y = 9 * 32;   // Tabarka : la surface de la mer
 // Tamerza : un cycle de 7 s ; calme, puis un souffle annoncé, puis une rafale de 2,4 s (0 à 1)
 const windAt = t => { const c = t % 7; return c < 4.6 ? 0 : Math.min(1, (c - 4.6) * 3, (7 - c) * 3); };
 const windWarn = t => { const c = t % 7; return c >= 3.9 && c < 4.6; };
@@ -984,7 +979,7 @@ const banque = () => { const g = G0, d = g.dinars - (g.deja || 0); if(d > 0) sav
 function reprend(n){   // repartir de la dernière lanterne
   startLevel(n); const g = G0, s = (save.lampes || {})[n]; if(!s) return; const c = safeSpot(g.lv.G, Math.floor(s.x / T));
   g.check = { x:c.x, y:c.y }; g.dinars = g.deja = s.din || 0; g.gems = new Set(s.gems || []); g.score = s.score || 0; g.kills = s.kills || 0; g.t = s.t || 0; g.paye = s.paye || [];
-  g.ents.forEach(e => { if(e.t === 'lamp' && e.x <= c.x + 2) e.on = true; if(e.t === 'gem' && g.gems.has(Math.round(e.x))) e.alive = false; if(e.t === 'coin' && !e.secret && e.x < c.x) e.alive = false; });
+  g.ents.forEach(e => { if(e.t === 'lamp' && e.x <= c.x + 2) e.on = true; if(e.t === 'gem' && g.gems.has(e.id || Math.round(e.x))) e.alive = false; if(e.t === 'coin' && !e.secret && e.x < c.x) e.alive = false; });
   Object.assign(g.hero, { x:c.x, y:c.y, inv:2.2 }); degage(); g.camX = Math.max(0, Math.min(g.lv.W * T - VW, c.x - VW * .42));
 }
 // un ennemi ne doit pas attendre le héros au pied de la lanterne (Sousse, Bou Hajla : on perdait toutes ses vies au même endroit)
@@ -1006,7 +1001,7 @@ function bumpTile(cx, cy){
   const g = G0, c = tileAt(cx, cy), key = cx + ',' + cy;
   if(c === 'b'){ g.lv.G[cy][cx] = ' '; sfx.brick(); for(let k = 0; k < 8; k++) g.parts.push({ x:cx * T + 16, y:cy * T + 16, vx:(Math.random() - .5) * 300, vy:-200 - Math.random() * 200, life:1, c:g.W.ground2, r:4, grav:true }); g.score += 20; killAbove(cx, cy); return; }
   if(c === 'c'){ g.lv.G[cy][cx] = 'U'; sfx.coin(); g.dinars++; g.score += 50; g.parts.push({ x:cx * T + 16, y:cy * T, vx:0, vy:-420, life:.5, coin:true, grav:true }); g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); killAbove(cx, cy); return; }
-  if(c === 'p'){ g.lv.G[cy][cx] = 'U'; sfx.power(); const kind = g.lv.mer ? (cx % 2 ? 'chechia' : 'tea') : ['chechia', 'harissa', 'tea'][(g.lv.n + cx) % 3]; g.ents.push({ t:'power', kind, x:cx * T + 16, y:cy * T, vx:60, vy:-260, alive:true, w:24, h:24, rise:.4 }); g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); return; }
+  if(c === 'p'){ g.lv.G[cy][cx] = 'U'; sfx.power(); const kind = g.lv.tout ? (cx % 2 ? 'chechia' : 'tea') : ['chechia', 'harissa', 'tea'][(g.lv.n + cx) % 3]; g.ents.push({ t:'power', kind, x:cx * T + 16, y:cy * T, vx:60, vy:-260, alive:true, w:24, h:24, rise:.4 }); g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); return; }
   if(c === 'S'){ g.lv.G[cy][cx] = 'U'; g.bumps = g.bumps || []; g.bumps.push({ cx, cy, t:.2 }); if(prefs.quiz && adulte() && prefs.savoir === 'info'){ infoVolante(); g.dinars += 3; g.score += 150; sfx.coin(); } else if(prefs.quiz) askQuestion(cx, cy); else { g.dinars += 3; g.score += 150; sfx.coin(); } return; }
   if(SOLID.has(c)) sfx.bump();
 }
@@ -1037,8 +1032,6 @@ function step(dt){
   if(h.swim && !wasSwim && h.vy > 120) NAGE.plouf(g, h);
   if(h.swim && g.lv.mer){ NAGE.brasse(g, h, A, B || keys.d || pad.d, jumpPressed, dt); jumpPressed = firePressed = false; }
   else if(wasSwim && g.lv.mer && !h.swim) NAGE.bond(g, h, A);
-  else if(h.swim){ h.vx = Math.max(-170, Math.min(170, h.vx)); if(jumpPressed){ jumpPressed = false; h.vy = -290; h.ground = false; sfx.swim(); for(let k = 0; k < 3; k++) g.parts.push({ x:h.x, y:h.y - 40, vx:(Math.random() - .5) * 40, vy:-60 - Math.random() * 40, life:.8, c:'#e8f8ff', r:3 }); } }
-  else if(wasSwim && h.vy < 0){ h.vy = Math.min(h.vy, -600); h.held = true; h.exitSwim = .35; }   // un bond hors de l'eau, comme un dauphin
   // saut (tolérance au bord + appui mémorisé)
   if(jumpPressed){ h.buffer = PH.buffer; jumpPressed = false; } else h.buffer = Math.max(0, h.buffer - dt);
   h.coyote = h.ground ? PH.coyote : Math.max(0, h.coyote - dt);
@@ -1077,7 +1070,7 @@ function step(dt){
       for(let cx = Math.floor((h.x - HW + 2) / T); cx <= Math.floor((h.x + HW - 2) / T); cx++){ const cy = Math.floor(h.y / T); if(tileAt(cx, cy) === 'f'){ const k = cx + ',' + cy; if(!g.frag.has(k)) g.frag.set(k, { t:.5 }); } } }
   }
   h.phase += Math.abs(h.vx) * dt * .07;
-  if(g.lv.sea.length){ NAGE.corps(g, h, dt); NAGE.bulles(g, dt); }
+  if(g.lv.mer){ NAGE.corps(g, h, dt); NAGE.bulles(g, dt); }
   // dangers
   const footC = tileAt(Math.floor(h.x / T), Math.floor((h.y - 2) / T)), midC = tileAt(Math.floor(h.x / T), Math.floor((h.y - 20) / T));
   if(footC === '^' || midC === '^') hurt();
@@ -1089,7 +1082,7 @@ function step(dt){
     if(!e.alive){ if(e.dying){ e.dying -= dt; e.vy += 1500 * dt; e.y += e.vy * dt; } continue; }
     e.t2 = (e.t2 || 0) + dt;
     if(e.t === 'coin'){ if(Math.abs(h.x - e.x) < 20 && Math.abs(h.y - 20 - (e.y - 16)) < 38){   /* 38 : une pièce à hauteur de tête se ramasse en passant, sans sauter */ e.alive = false; g.dinars++; g.score += 10; sfx.coin(); } continue; }
-    if(e.t === 'gem'){ if(Math.abs(h.x - e.x) < 22 && Math.abs(h.y - 20 - (e.y - 16)) < 32){ e.alive = false; g.gems.add(Math.round(e.x)); g.score += 500; sfx.gem(); addText('🌼 Jasmin doré !', e.x, e.y - 40, '#ffe066', 22); burst(e.x, e.y - 16, '#ffe066', 18); } continue; }
+    if(e.t === 'gem'){ if(Math.abs(h.x - e.x) < 22 && Math.abs(h.y - 20 - (e.y - 16)) < 32){ e.alive = false; g.gems.add(e.id || Math.round(e.x)); g.score += 500; sfx.gem(); addText('🌼 Jasmin doré !', e.x, e.y - 40, '#ffe066', 22); burst(e.x, e.y - 16, '#ffe066', 18); } continue; }
     if(e.t === 'lamp'){ if(!e.on && !g.inRoom && Math.abs(h.x - e.x) < 24) allume(e); continue; }
     if(e.t === 'geyser'){ if(MONDES5.geyser(e, g, h)) hurt(); continue; }   // 30/12 : la vapeur de Korbous
     if(e.t === 'spring'){ if(h.vy > 0 && Math.abs(h.x - e.x) < 22 && h.y >= e.y - 20 && h.y <= e.y + 2){ h.y = e.y - 20; h.vy = -900; h.held = true; e.sq = 1; sfx.spring(); } e.sq = Math.max(0, (e.sq || 0) - dt * 4); continue; }
@@ -1233,6 +1226,7 @@ function drawTiles(g, t){
   for(let cy = 0; cy < ROWS; cy++) for(let cx = c0; cx < c1; cx++){
     const c = tileAt(cx, cy); if(c === ' ' || c === 'h' || c === 'i') continue;
     const x = cx * T, y = cy * T + bumpOf(cx, cy);
+    if(c === '^' && g.lv.mer && NAGE.dansMer(g, x)){ MONDES5.pics(cx, x, y, 36, ctx); continue; }
     if(c === 'n'){ NAGE.filet(cx, cy, x, y, ctx); continue; }
     if(window.R3 && R3.caseDe(c, cx, cy, x, y, g, t)) continue;   // Jasmin 3 : la case en vrai
     if(c === '^' && g.lv.n > 27){ MONDES5.pics(cx, x, y, g.lv.n, ctx); continue; }
@@ -1329,6 +1323,7 @@ function drawEnt(e, g, t){
   if(!e.alive && !e.dying) return;
   ctx.save(); ctx.translate(e.x, e.y);
   if(e.dying){ ctx.globalAlpha = Math.max(0, Math.min(1, e.dying)); ctx.rotate(Math.PI * (1 - e.dying)); }
+  if((e.nage || e.kind === 'barque') && NAGE.objet(e, g, t, ctx)){ ctx.restore(); return; }
   if(window.R3 && R3.objet(e, g, t)){ ctx.restore(); return; }   // Jasmin 3 : l'objet en vrai
   if(g.lv.n > 27 && MONDES5.objet(e, g, t, { ctx, BETE, bete, obj, OBJ, rr })){ ctx.restore(); return; }
   switch(e.t){
@@ -1553,8 +1548,8 @@ function drawHero(cx, h, t){
   if(bodySheet && gestesJ && G0 && G0.done && G0.winT && !h.dead){   // la danse de la victoire
     const gs = gestesJ, n = gs.n[5], i = Math.floor((t - G0.winT) * 10) % n, sc = 76 * bodySheet.k / gs.ref, w = gs.cw * sc, hh = gs.ch * sc;
     if(h.face < 0) cx.scale(-1, 1); cx.imageSmoothingQuality = 'high'; if(MONTURE.sur(save)) MONTURE.seul(cx, bodySheet.k, -62, t); cx.drawImage(gs.im, i * gs.cw, 5 * gs.ch, gs.cw, gs.ch, -w / 2, -hh + (gs.pied ? gs.pied * sc : 0), w, hh); cx.restore(); return; }
-  const enMer = NAGE.dansMer(G0 || {lv:{}}, h.x);   // dans le monde 36 on nage sans sa monture : elle attend sur la plage
-  if(bodySheet && (enMer || (h.swim && !MONTURE.sur(save))) && NAGE.dessine(cx, heroId(), bodySheet.k, h, enMer)){ if(h.chechia){ cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, enMer ? -16 : -20, 44 + Math.sin(t * 4) * 1.5, 0, 7); cx.stroke(); } h.still = t; h.lookProf = true; cx.restore(); return; }
+  const enMer = !!(G0 && G0.lv.mer && (G0.lv.tout ? NAGE.dansMer(G0, h.x) : h.eau));   // dans l'eau on nage sans sa monture : elle attend sur la plage
+  if(bodySheet && enMer && NAGE.dessine(cx, heroId(), bodySheet.k, h, enMer)){ if(h.chechia){ cx.strokeStyle = 'rgba(255,255,255,.75)'; cx.lineWidth = 2; cx.beginPath(); cx.arc(0, enMer ? -16 : -20, 44 + Math.sin(t * 4) * 1.5, 0, 7); cx.stroke(); } h.still = t; h.lookProf = true; cx.restore(); return; }
   if(bodySheet && MONTURE.sur(save)){   // sur le lion, la panthère ou un cheval
     const HL = MONTURE.dessine(cx, cleCav(), bodySheet.k, h, t, run, air, ph);
     if(HL){ h.still = t; h.lookProf = true; if(h.harissa){ cx.fillStyle = '#ff6a1a'; cx.beginPath(); cx.arc(38, -30, 4 + Math.sin(t * 12), 0, 7); cx.fill(); }
@@ -1610,7 +1605,7 @@ function render(t){
   ctx.setTransform(SC * DPR, 0, 0, SC * DPR, sx * DPR, sy * DPR);
   drawBackground(g);
   ctx.translate(prefs.cam === 'douce' ? -g.camX : -Math.round(g.camX * SC * DPR) / (SC * DPR), 0);   // Jasmin 3 : la caméra tombe pile sur un pixel de l'écran, le sol en photo ne scintille plus en défilant
-  drawTiles(g, t); if(g.lv.mer) NAGE.herbes(g, t, ctx);
+  if(g.lv.mer) NAGE.fond(g, ctx); drawTiles(g, t); if(g.lv.mer) NAGE.herbes(g, t, ctx);
   const BACK = ['mover', 'door', 'lamp', 'sign', 'spring', 'deco', 'warp'];
   g.ents.forEach(e => { if(BACK.includes(e.t)) drawEnt(e, g, t); });
   g.ents.forEach(e => { if(!BACK.includes(e.t)) drawEnt(e, g, t); });
@@ -1621,7 +1616,7 @@ function render(t){
   g.texts.forEach(x => { ctx.globalAlpha = Math.min(1, x.life * 1.5); ctx.font = `800 ${x.size}px "Baloo 2", sans-serif`; ctx.textAlign = 'center'; ctx.lineWidth = 5; ctx.strokeStyle = '#0b1e46'; ctx.strokeText(x.s, x.x, x.y); ctx.fillStyle = x.c; ctx.fillText(x.s, x.x, x.y); }); ctx.globalAlpha = 1;
   // premier plan : herbes, jasmins (parallaxe 1,25)
   const fp = g.camX * 1.25;
-  if(!g.lv.mer && !(window.R3 && R3.monde(g.lv.n)))   // Jasmin 3 : pas de buissons dessinés devant la photo
+  if(!g.lv.tout && !(window.R3 && R3.monde(g.lv.n)))   // Jasmin 3 : pas de buissons dessinés devant la photo
   for(let k = Math.floor(fp / 220) - 1; k < Math.floor((fp + VW) / 220) + 2; k++){ const r = hash(k * 13 + 5); if(r < .45) continue; const x = k * 220 - fp + g.camX; ctx.globalAlpha = .7; ctx.fillStyle = ({ 4:'#ffffff', 3:'#d2a65a', 8:'#e8d29a', 9:'#6a4020', 6:'#c8643a', 11:'#c8a070', 12:'#ffffff', 13:'#93432a', 14:'#c8b48a', 15:'#6a9a3a', 16:'#a86e3a', 17:'#5a8a3a', 18:'#8a3a1e' })[g.lv.n] || '#2f7a3a';
     ctx.beginPath(); ctx.ellipse(x, VHL + 6, 46 + r * 30, 26 + r * 12, 0, Math.PI, 0); ctx.fill(); if(g.lv.n <= 2){ ctx.fillStyle = '#fffaf0'; for(let j = 0; j < 4; j++){ ctx.beginPath(); ctx.arc(x - 20 + j * 13, VHL - 14 - (j % 2) * 8, 3, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; }
   drawHUD(g, t);
@@ -1632,14 +1627,10 @@ function drawWind(g, t){ if(!VENT.has(g.lv.n) || g.bossOn) return; const w = win
   ctx.strokeStyle = `rgba(255,255,255,${(.55 * w).toFixed(2)})`; ctx.lineWidth = 2;
   for(let k = 0; k < 14; k++){ const y = 40 + (k * 61) % (VHL - 80), len = 50 + (k % 4) * 20, x = g.camX + VW - ((t * 700 + k * 173) % (VW + len)); ctx.beginPath(); ctx.moveTo(x, y); ctx.quadraticCurveTo(x + len / 2, y - 6, x + len, y); ctx.stroke(); } }
 function drawSea(g, t){ if(!g.lv.sea || !g.lv.sea.length) return;
-  if(g.lv.mer){ NAGE.eau(g, t, ctx); return; } NAGE.bullesDessin(g, ctx);
   if(g.lv.n === 18) g.lv.sea.forEach(([a]) => { const x = (a + 2) * T; if(x < g.camX - 80 || x > g.camX + VW + 80) return;   // la cascade
-    ctx.globalAlpha = .75; ctx.fillStyle = '#e8f8ff'; ctx.fillRect(x, 0, 46, SEA_Y + 4); ctx.fillStyle = '#bfe6f5'; for(let k = 0; k < 5; k++) ctx.fillRect(x + 4 + k * 9, ((t * 260 + k * 47) % (SEA_Y + 60)) - 60, 3, 50); ctx.globalAlpha = 1;
-    ctx.fillStyle = '#ffffffaa'; for(let k = 0; k < 6; k++){ ctx.beginPath(); ctx.arc(x + 23 + Math.sin(t * 5 + k) * 26, SEA_Y + 2 - Math.abs(Math.sin(t * 4 + k)) * 8, 5, 0, 7); ctx.fill(); } });
-  g.lv.sea.forEach(([a, b]) => { const x0 = a * T, x1 = b * T; if(x1 < g.camX || x0 > g.camX + VW) return;
-    const gr = ctx.createLinearGradient(0, SEA_Y, 0, ROWS * T); gr.addColorStop(0, 'rgba(60,170,230,.30)'); gr.addColorStop(1, 'rgba(20,80,170,.45)'); ctx.fillStyle = gr; ctx.fillRect(x0, SEA_Y, x1 - x0, ROWS * T - SEA_Y);
-    ctx.fillStyle = '#ffffffcc'; for(let x = x0; x < x1; x += 8) ctx.fillRect(x, SEA_Y + Math.sin(t * 3 + x * .05) * 3, 8, 3);
-    ctx.fillStyle = '#ffffff66'; for(let k = 0; k < 6; k++){ const bx = x0 + ((k * 97 + Math.floor(t * 20)) % (x1 - x0)), by = ROWS * T - ((t * 40 + k * 53) % (ROWS * T - SEA_Y)); ctx.beginPath(); ctx.arc(bx, by, 2 + k % 3, 0, 7); ctx.fill(); } }); }
+    ctx.globalAlpha = .75; ctx.fillStyle = '#e8f8ff'; ctx.fillRect(x, 0, 46, g.lv.mer + 4); ctx.fillStyle = '#bfe6f5'; for(let k = 0; k < 5; k++) ctx.fillRect(x + 4 + k * 9, ((t * 260 + k * 47) % (g.lv.mer + 60)) - 60, 3, 50); ctx.globalAlpha = 1;
+    ctx.fillStyle = '#ffffffaa'; for(let k = 0; k < 6; k++){ ctx.beginPath(); ctx.arc(x + 23 + Math.sin(t * 5 + k) * 26, g.lv.mer + 2 - Math.abs(Math.sin(t * 4 + k)) * 8, 5, 0, 7); ctx.fill(); } });
+  NAGE.eau(g, t, ctx); }
 // Matmata : il fait sombre dans les tunnels ; le héros, les lampes, les torches et les jasmins éclairent autour d'eux
 let dk = null;
 function drawDark(g, t){

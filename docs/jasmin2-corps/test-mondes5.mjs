@@ -1,4 +1,4 @@
-/* Les 9 mondes d'après le palais (28 à 36 ; dans la mer, le robot nage) se finissent-ils ? node docs/jasmin2-corps/test-mondes5.mjs [port] [mondes, ex. 28,31] [page] [jasmins]
+/* Les 9 mondes d'après le palais (28 à 36 ; dans l'eau, le robot nage ; aussi pour les mondes à bassins : 10,14,18,20) se finissent-ils ? node docs/jasmin2-corps/test-mondes5.mjs [port] [mondes, ex. 28,31] [page] [jasmins]
    Un robot joue avec le vrai moteur de la page (step, collisions, ennemis, marée, vent, plateformes) : il garde une copie de la partie et essaie plusieurs gestes
    (courir, sauter court ou long, attendre, reculer), en repartant toujours de l'essai le plus avancé. Il doit aller du départ à la porte SANS perdre de vie ni bonus.
    Avec « jasmins » : il vérifie que chacun des 3 jasmins s'attrape (la recherche vise le jasmin). Il faut « php -S 127.0.0.1:8773 -t . ». */
@@ -18,7 +18,7 @@ for(const n of L){
       const tire = () => { const a = tas[0], b = tas.pop(); if(tas.length){ let i = 0; for(;;){ let c = 2 * i + 1; if(c >= tas.length) break; if(c + 1 < tas.length && tas[c + 1].s < tas[c].s) c++; if(tas[c].s >= b.s) break; tas[i] = tas[c]; i = c; } tas[i] = b; } return a; };
       pousse(dep, 0);
       while(tas.length && noeuds < limite){ const { g } = tire(); noeuds++;
-        for(const [d, geste, duree] of dep.lv.mer ? MER : GESTES){ const saut = dep.lv.mer ? 0 : geste; const c = structuredClone(g); J.G = c; keys.r = d === 'R'; keys.l = d === 'L'; keys.b = dep.lv.mer ? geste === 'B' : d === 'R'; keys.a = dep.lv.mer ? geste === 'A' : false; jumpPressed = false; if(saut){ if(!c.hero.ground && !c.hero.swim && c.hero.coyote <= 0) continue; J.setJump(true); }
+        for(const [d, geste, duree] of g.lv.tout || g.hero.swim ? MER : GESTES){ const nage = g.lv.tout || g.hero.swim, saut = nage ? 0 : geste; const c = structuredClone(g); J.G = c; keys.r = d === 'R'; keys.l = d === 'L'; keys.b = nage ? geste === 'B' : d === 'R'; keys.a = nage ? geste === 'A' : false; jumpPressed = false; if(saut){ if(!c.hero.ground && !c.hero.swim && c.hero.coyote <= 0) continue; J.setJump(true); }
           let mort = false; for(let i = 0; i < duree; i++){ if(saut && i === saut) keys.a = false; J.step(1 / 120); if(c.hero.dead || c.hero.inv > .3){ mort = true; break; } if(but.fini(c)) return { ok:true, g:c, noeuds, t:c.t }; }
           if(mort) continue; c.parts = []; c.texts = []; c.shots = []; const q = but.reste(c); if(c.hero.x > loin){ loin = c.hero.x; bloc = [Math.round(c.hero.x / T), Math.round(c.hero.y / T)]; } pousse(c, q + (c.t - dep.t) * 40); } }
       return { ok:false, noeuds, bloc }; };

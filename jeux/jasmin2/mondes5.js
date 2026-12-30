@@ -60,17 +60,15 @@ window.MONDES5 = (() => {
       M.blocks('cpc', 8); e('hog', -2); M.secret(); e('bird', 3, GY - 6); M.check(); M.flat(10, { coins:4 }); warpOut(-4); stone(-7); M.flat(8); stone(-6); stone(-2);
       M.mover(11, GY - 3, 6, 'x', true); M.step(2, 7, { coins:3 }); e('scorp', -2, GY - 3); M.mover(7, GY - 3, 5, 'y', true); M.step(6, 7); e('scorp', -2, GY - 7); M.stairs(6, -1); M.flat(6); hid(-3); ivre(-2);
       M.check(); M.spring(); M.flat(5); M.blocks('S', 6); e('scorp', -2); M.spikes(13); M.gap(4, true); M.flat(7); stone(-3); deco(-1, 'jar'); M.door(); },
-    31(k){ const { M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, coral, coins, deco } = k, nuit = { skin:'chauve' }, eau = { skin:'poulpeA' }, poisson = { skin:'poissonA' };   // El Haouaria : trois grottes, deux plongées, les faucons
+    31(k){ const { M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, deco } = k, nuit = { skin:'chauve' };   // El Haouaria : trois grottes, deux plongées, les faucons
       sign(3, 'Dans le noir, reste près des torches'); M.flat(11, { coins:5 }); hid(-4); e('bird', -2, GY - 5);
       M.roof(40); M.flat(8, { coins:4 }); e('scorp', -2); M.gap(3); M.flat(6); e('bird', -3, GY - 2, nuit); M.spikes(10); M.gap(3); M.flat(10, { coins:4 }); e('hog', -2); e('bird', -6, GY - 3, nuit);
-      M.flat(5); M.check(); M.step(3, 5); M.step(4, 4);
-      M.sea(28); coral(-24, 11); coral(-18, 10); coral(-11, 12); coral(-6, 10); coins(k.x - 22, 12, 3, true); coins(k.x - 15, 12, 3, false); gem(-14, 13); e('bird', -21, 11, eau); e('bird', -15, 10, poisson); e('bird', -9, 11, eau); e('bird', -3, 11, poisson);
-      M.step(4, 5); e('bird', -2, GY - 8); M.stairs(4, -1); M.check(); M.flat(8, { coins:4 }); warpIn(-3); e('scorp', -5);
+      M.flat(5); M.check(); M.step(3, 5);
+      k.bain(0, 41, 18); e('bird', -7, GY - 10); M.check(); M.flat(8, { coins:4 }); warpIn(-3); e('scorp', -5);
       M.plats([[1, GY - 3, 2], [5, GY - 5, 2, 'f'], [9, GY - 7, 2], [13, GY - 9, 2, 'f'], [17, GY - 6, 2]], 20, true); gem(-6.5, GY - 11); e('bird', -13, GY - 9); e('bird', -4, GY - 9); M.flat(6);
       M.roof(47); M.flat(7); e('bird', -4, GY - 3, nuit); M.fragile(5, GY, false); M.flat(7, { coins:3 }); e('scorp', -2); M.gap(4); M.flat(7); e('bird', -4, GY - 3, nuit); M.spikes(10); M.gap(3); M.flat(4); e('hog', -1);
-      M.flat(6); M.check(); M.blocks('cpc', 8); e('scorp', -2); M.secret(); e('bird', 3, GY - 6); M.flat(11, { coins:4 }); warpOut(-6); stone(-3); M.step(4, 5);
-      M.sea(24); coral(-20, 10); coral(-13, 11); coral(-7, 10); coins(k.x - 18, 12, 4, true); e('bird', -17, 11, eau); e('bird', -10, 10, eau); e('bird', -4, 11, poisson);
-      M.step(4, 5); M.stairs(4, -1); M.check(); M.flat(6); ivre(-2); M.mover(12, GY - 3, 7, 'x', true); e('bird', -6, GY - 6); M.flat(10); stone(-6); e('scorp', -2);
+      M.flat(6); M.check(); M.blocks('cpc', 8); e('scorp', -2); M.secret(); e('bird', 3, GY - 6); M.flat(11, { coins:4 }); warpOut(-6); stone(-3);
+      k.bain(1, 38); M.check(); M.flat(6); ivre(-2); M.mover(12, GY - 3, 7, 'x', true); e('bird', -6, GY - 6); M.flat(10); stone(-6); e('scorp', -2);
       M.roof(30); M.flat(8, { coins:3 }); e('bird', -3, GY - 3, nuit); M.gap(4); M.flat(7); e('scorp', -2); e('bird', -4, GY - 3, nuit); M.spikes(11);
       M.flat(5); hid(-2); M.spring(); M.flat(5); M.blocks('S', 6); M.gap(5, true); M.flat(5); deco(-3, 'column'); M.door(); },
     32(k){ const { M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, ground, set, ent } = k;   // la Table de Jugurtha : le vent, l'ascension, puis la revanche du Scorpion d'Or
@@ -95,13 +93,12 @@ window.MONDES5 = (() => {
       M.blocks('cpc', 8); e('hog', -2); M.secret(); e('bird', 3, GY - 6); M.flat(8, { coins:4 }); warpOut(-3); M.spikes(13); e('bird', -7, GY - 5); M.fragile(7); M.check(); M.flat(11); stone(-6); e('scorp', -2, GY - 1, varan);
       M.mover(12, GY - 3, 7, 'x', true); e('bird', -6, GY - 6); M.flat(11, { coins:4 }); e('scorp', -2, GY - 1, varan); e('scorp', -5, GY - 1, varan); hid(-7); M.tide(9); M.flat(6); ivre(-1); M.spring(); M.flat(5);
       M.blocks('S', 6); M.tide(9); e('bird', -4, GY - 4); M.flat(6); deco(-3, 'jar'); M.door(); },
-    34(k){ const { M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, boat, coral, coins, deco } = k, jet = (dx, ph = 0, h = 0) => e('geyser', dx, GY - 1 - h, { ph }), eau = { skin:'poulpeA' }, poisson = { skin:'poissonA' };   // Korbous : les jets de vapeur, la falaise, la mer
+    34(k){ const { M, e, gem, sign, hid, warpIn, warpOut, stone, ivre, boat, deco } = k, jet = (dx, ph = 0, h = 0) => e('geyser', dx, GY - 1 - h, { ph });   // Korbous : les jets de vapeur, la falaise, la mer
       sign(3, 'Attends que la vapeur retombe !'); M.flat(15, { coins:5 }); hid(-7); jet(-3);
       M.blocks('bpSb', 9); e('scorp', -2); M.flat(10, { coins:4 }); jet(-7, .5); jet(-3, 1.7); M.gap(4, true); M.flat(9); e('scorp', -2, GY - 1, sanglier);
       M.step(2, 7); jet(-3, .9, 2); M.step(4, 7, { coins:4 }); e('scorp', -2, GY - 5); M.gap(4, true); M.step(4, 10); jet(-7, 0, 4); jet(-3, 1.6, 4); e('bird', -5, GY - 9); M.stairs(4, -1);
-      M.check(); M.flat(12, { coins:4 }); warpIn(-6); e('scorp', -2, GY - 1, sanglier); M.fragile(7); M.flat(6); ivre(-2); M.step(3, 5); M.step(4, 4);
-      M.sea(27); coral(-23, 11); coral(-16, 10); coral(-9, 12); coral(-5, 10); coins(k.x - 21, 12, 4, true); coins(k.x - 14, 12, 3, false); gem(-12, 13); e('bird', -20, 11, eau); e('bird', -13, 10, poisson); e('bird', -7, 11, eau); e('bird', -2, 11, poisson);
-      M.step(4, 7); jet(-3, .4, 4); M.stairs(4, -1); M.check(); M.flat(9, { coins:4 }); e('scorp', -2, GY - 1, sanglier);
+      M.check(); M.flat(12, { coins:4 }); warpIn(-6); e('scorp', -2, GY - 1, sanglier); M.fragile(7); M.flat(6); ivre(-2); M.step(3, 5);
+      k.bain(0, 42, 19); M.check(); M.flat(9, { coins:4 }); e('scorp', -2, GY - 1, sanglier);
       M.plats([[1, GY - 3, 2], [5, GY - 5, 2, 'f'], [9, GY - 7, 2], [13, GY - 9, 2, 'f'], [17, GY - 6, 2]], 20, true); gem(-6.5, GY - 11); e('bird', -13, GY - 9); e('bird', -4, GY - 9); M.flat(6); e('hog', -2);
       boat(11, 6); e('bird', -5, GY - 5); M.flat(12); jet(-9, .3); jet(-5, 1.5); e('scorp', -2); boat(11, 6); e('bird', -5, GY - 5); M.check(); M.flat(9, { coins:3 }); e('scorp', -2, GY - 1, sanglier);
       M.blocks('cpc', 8); e('hog', -2); M.secret(); e('bird', 3, GY - 6); M.flat(8, { coins:4 }); warpOut(-3); M.spikes(11); e('bird', -5, GY - 5); M.mover(7, GY - 3, 5, 'y', true); M.step(6, 10, { coins:4 }); jet(-6, 1, 6); e('scorp', -2, GY - 7, sanglier); M.gap(5, true); M.step(6, 8); stone(-4); e('scorp', -2, GY - 7); M.stairs(6, -1);
