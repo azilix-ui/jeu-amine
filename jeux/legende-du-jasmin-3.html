@@ -123,8 +123,8 @@ body.menu .back{display:inline-flex}
 
 <div class="screen on" id="menu"><div class="box">
   <video class="title-img" id="titleVid" src="jasmin/titre.mp4" poster="jasmin/titre.webp" preload="none" muted playsinline disablepictureinpicture aria-label="La famille dans un village tunisien bleu et blanc : passe la souris ou touche l'image pour la voir sauter"></video>
-  <h1>La Légende <span>du Jasmin</span> <small style="font-size:.45em;display:block">3 · les 32 mondes de la Tunisie</small></h1>
-  <p class="sub">Le Scorpion d'Or a volé les jasmins dorés de la Tunisie. Traverse trente-deux mondes pour les rapporter !</p>
+  <h1>La Légende <span>du Jasmin</span> <small style="font-size:.45em;display:block">3 · les 35 mondes de la Tunisie</small></h1>
+  <p class="sub">Le Scorpion d'Or a volé les jasmins dorés de la Tunisie. Traverse trente-cinq mondes pour les rapporter !</p>
   <button class="who" id="who"></button>
   <div class="tenues-w"><p class="tlab">Ton héros (ton score reste à toi)</p><div class="tenues" id="heros"></div></div>
   <div class="tenues-w"><p class="tlab" id="tLab">Ta tenue</p><div class="tenues" id="tenues"></div></div>
@@ -218,7 +218,7 @@ body.menu .back{display:inline-flex}
 <script src="jasmin2/panthere/panthere.js?v=1"></script>
 <script src="jasmin2/guepard/guepard.js?v=1"></script>
 <script src="jasmin2/monture.js?v=6"></script>
-<script src="jasmin2/mondes5.js?v=1"></script>
+<script src="jasmin2/mondes5.js?v=2"></script>
 <script src="jasmin3/savoir.js"></script>
 <script>
 'use strict';
@@ -281,7 +281,7 @@ const WORLDS = [
 // L'ordre du voyage (les numéros des mondes restent fixes pour les sauvegardes et les records) : le palais reste la fin
 const ORDER = [1, 6, 7, 19, 23, 15, 10, 21, 17, 22, 11, 14, 24, 2, 12, 18, 13, 8, 20, 9, 16, 25, 26, 27, 3, 4, 5];   // 25 Sbeïtla, 26 Hammamet, 27 Le Kef ajoutés le 20/11, avant le désert et le palais
 WORLDS.push(...MONDES5.mondes); ORDER.push(...MONDES5.ordre);   // 29/12 (demande du papa) : 28 Sousse, 29 Bou Hajla, 30 Sfax, 31 El Haouaria, 32 la Table de Jugurtha, après le palais, plus difficiles (jasmin2/mondes5.js)
-const MAREE = new Set([8, 24, 26, 28]), VENT = new Set([18, 32]), SOMBRE = new Set([9, 31]);   // les mondes à marée, à vent, à grottes (26 Hammamet : la marée ne montait pas avant le 29/12)
+const MAREE = new Set([8, 24, 26, 28, 33]), VENT = new Set([18, 32]), SOMBRE = new Set([9, 31]);   // les mondes à marée, à vent, à grottes (26 Hammamet : la marée ne montait pas avant le 29/12)
 const ORDER24 = [1, 6, 7, 19, 23, 15, 10, 21, 17, 22, 11, 14, 24, 2, 12, 18, 13, 8, 20, 9, 16, 3, 4, 5];   // le voyage à 24 mondes : ce qui était ouvert le reste   // 19 Dougga, 20 Kerkennah, 21 Cap Bon, puis 22 Bizerte, 23 Testour, 24 Monastir ajoutés le 11/11
 const ORDER21 = [1, 6, 7, 19, 15, 10, 21, 17, 11, 14, 2, 12, 18, 13, 8, 20, 9, 16, 3, 4, 5];   // le voyage à 21 mondes : ce qui était ouvert le reste
 const ORDER18 = [1, 6, 7, 15, 10, 17, 11, 14, 2, 12, 18, 13, 8, 9, 16, 3, 4, 5];   // le voyage à 18 mondes : ce qui était ouvert le reste
@@ -294,7 +294,7 @@ const posOf = id => ORDER.indexOf(id) + 1;
            ^ pics · ~ eau / braises · h faux mur (on passe à travers) · f dalle fragile · B mur du boss
    ===================================================================== */
 function buildLevel(n){
-  const W = n > 27 ? 460 : 280, G = Array.from({ length:ROWS }, () => Array(W).fill(' ')), E = [];
+  const W = n > 27 ? 500 : 280, G = Array.from({ length:ROWS }, () => Array(W).fill(' ')), E = [];
   let x = 0;
   const set = (cx, cy, c) => { if(cx >= 0 && cx < W && cy >= 0 && cy < ROWS) G[cy][cx] = c; };
   const ground = (x0, n0, top = GY, c = '#') => { for(let i = x0; i < x0 + n0; i++) for(let y = top; y < ROWS; y++) set(i, y, c); };
@@ -963,13 +963,30 @@ function die(){
     respawn();
   }, 1300);
 }
+/* La lanterne (30/12 : les enfants perdaient leur place). Elle garde la place dans la partie, ET dans la sauvegarde du joueur (save.lampes[monde]) :
+   après « Plus de vies » ou en revenant plus tard, on peut reprendre là. Elle met aussi les dinars dans la bourse (g.deja = déjà comptés). */
+function allume(e){
+  const g = G0; g.ents.forEach(o => { if(o.t === 'lamp' && o.x <= e.x) o.on = true; });
+  g.check = { x:e.x, y:e.y }; sfx.lamp(); addText('Sauvegarde !', e.x, e.y - 60, '#ffe066'); banque();
+  save.lampes = save.lampes || {}; save.lampes[g.lv.n] = { x:Math.round(e.x), din:g.dinars, gems:[...g.gems], score:g.score, kills:g.kills, t:Math.floor(g.t), paye:g.paye || [] }; persist();
+}
+const banque = () => { const g = G0, d = g.dinars - (g.deja || 0); if(d > 0) save.bourse = bourse() + d; g.deja = g.dinars; };
+function reprend(n){   // repartir de la dernière lanterne
+  startLevel(n); const g = G0, s = (save.lampes || {})[n]; if(!s) return; const c = safeSpot(g.lv.G, Math.floor(s.x / T));
+  g.check = { x:c.x, y:c.y }; g.dinars = g.deja = s.din || 0; g.gems = new Set(s.gems || []); g.score = s.score || 0; g.kills = s.kills || 0; g.t = s.t || 0; g.paye = s.paye || [];
+  g.ents.forEach(e => { if(e.t === 'lamp' && e.x <= c.x + 2) e.on = true; if(e.t === 'gem' && g.gems.has(Math.round(e.x))) e.alive = false; if(e.t === 'coin' && !e.secret && e.x < c.x) e.alive = false; });
+  Object.assign(g.hero, { x:c.x, y:c.y, inv:2.2 }); degage(); g.camX = Math.max(0, Math.min(g.lv.W * T - VW, c.x - VW * .42));
+}
+// un ennemi ne doit pas attendre le héros au pied de la lanterne (Sousse, Bou Hajla : on perdait toutes ses vies au même endroit)
+function degage(){ const g = G0, h = g.hero; g.ents.forEach(e => { if(e.alive && Math.abs(e.x - h.x) < (e.charge ? 420 : 210) && Math.abs(e.y - h.y) < 130 && ['scorp', 'hog', 'bird'].includes(e.t)){ e.alive = false; burst(e.x, e.y - 14, '#ffffff', 8); } if(e.t === 'cactus' && Math.abs(e.x - h.x) < 420) e.cd = 3.5; }); }
 function respawn(){
   const g = G0, h = g.hero, c0 = g.check, c = c0 ? safeSpot(g.lv.G, Math.floor(c0.x / T)) : null;
-  Object.assign(h, { x:c ? c.x : 3 * T, y:c ? c.y : GY * T, vx:0, vy:0, dead:false, inv:1.5, chechia:false, harissa:false, tea:0, ground:false });
+  Object.assign(h, { x:c ? c.x : 3 * T, y:c ? c.y : GY * T, vx:0, vy:0, dead:false, inv:2.2, chechia:false, harissa:false, tea:0, ground:false });
   // le boss retourne à sa place ; si le combat a déjà commencé il repart tout seul (avant, il restait en attente pour toujours : la porte de l'arène ne le réveille qu'une fois)
   g.ents.forEach(e => { if(e.t === 'boss' && e.alive){ e.x = e.home || e.x; e.vx = 0; if(g.bossOn){ e.st = 'intro'; e.timer = 1.3; } else { e.st = 'wait'; e.timer = 0; } } });
   for(let i = g.ents.length - 1; i >= 0; i--) if(g.ents[i].t === 'figue') g.ents.splice(i, 1);   // plus de braises en l'air quand on repart
   if(g.bossOn){ const b = g.ents.find(e => e.t === 'boss'); if(b && b.alive){ h.x = b.ax0 + 3 * T; } }
+  g.inRoom = false; degage();
   musicStart();
 }
 function addText(s, x, y, c = '#fff', size = 20){ G0.texts.push({ s, x, y, c, size, life:1.2 }); }
@@ -1021,7 +1038,7 @@ function step(dt){
   if(h.on){ h.x += h.on.dx || 0; h.y += h.on.dy || 0; }
   // Zaghouan : le canal de l'aqueduc pousse ; Tamerza : le vent souffle contre le héros par moments
   let push = h.ground && under === 'v' ? 95 : h.ground && under === 'u' ? -95 : 0;
-  if(VENT.has(g.lv.n) && !g.bossOn){ const w = windAt(g.t); if(w > 0 && !h.swim) push -= (h.ground ? 60 : 80) * w; if(windWarn(g.t) && !g.windSaid){ g.windSaid = true; addText('💨 Le vent se lève !', h.x, h.y - 80, '#ffffff', 22); } else if(!windWarn(g.t) && w === 0) g.windSaid = false; }
+  if(VENT.has(g.lv.n) && !g.bossOn && !h.inv){ const w = windAt(g.t); if(w > 0 && !h.swim) push -= (h.ground ? 60 : 80) * w; if(windWarn(g.t) && !g.windSaid){ g.windSaid = true; addText('💨 Le vent se lève !', h.x, h.y - 80, '#ffffff', 22); } else if(!windWarn(g.t) && w === 0) g.windSaid = false; }
   // déplacement horizontal + collisions
   h.x += (h.vx + push) * dt;
   let hit = boxHitsSolid(h.x - HW, h.y - HH, h.x + HW, h.y);
@@ -1058,7 +1075,8 @@ function step(dt){
     e.t2 = (e.t2 || 0) + dt;
     if(e.t === 'coin'){ if(Math.abs(h.x - e.x) < 20 && Math.abs(h.y - 20 - (e.y - 16)) < 38){   /* 38 : une pièce à hauteur de tête se ramasse en passant, sans sauter */ e.alive = false; g.dinars++; g.score += 10; sfx.coin(); } continue; }
     if(e.t === 'gem'){ if(Math.abs(h.x - e.x) < 22 && Math.abs(h.y - 20 - (e.y - 16)) < 32){ e.alive = false; g.gems.add(Math.round(e.x)); g.score += 500; sfx.gem(); addText('🌼 Jasmin doré !', e.x, e.y - 40, '#ffe066', 22); burst(e.x, e.y - 16, '#ffe066', 18); } continue; }
-    if(e.t === 'lamp'){ if(!e.on && Math.abs(h.x - e.x) < 24){ e.on = true; g.check = { x:e.x, y:e.y }; sfx.lamp(); addText('Sauvegarde !', e.x, e.y - 60, '#ffe066'); } continue; }
+    if(e.t === 'lamp'){ if(!e.on && !g.inRoom && Math.abs(h.x - e.x) < 24) allume(e); continue; }
+    if(e.t === 'geyser'){ if(MONDES5.geyser(e, g, h)) hurt(); continue; }   // 30/12 : la vapeur de Korbous
     if(e.t === 'spring'){ if(h.vy > 0 && Math.abs(h.x - e.x) < 22 && h.y >= e.y - 20 && h.y <= e.y + 2){ h.y = e.y - 20; h.vy = -900; h.held = true; e.sq = 1; sfx.spring(); } e.sq = Math.max(0, (e.sq || 0) - dt * 4); continue; }
     if(e.t === 'door'){ if(Math.abs(h.x - e.x) < 20 && h.ground && !g.bossAlive){ winLevel(); } continue; }
     if(e.t === 'bossgate'){ if(!g.bossOn && !g.inRoom && h.x > e.x + 3 * T && h.x < e.x + 29 * T){   /* pas depuis la salle secrète, qui est rangée après l'arène (sinon le combat démarrait, la caméra restait sur l'arène et le héros disparaissait au retour) */ g.bossOn = true; for(let y = GY - 4; y < GY; y++) g.lv.G[y][Math.floor(e.x / T)] = 'B'; const b = g.ents.find(x => x.t === 'boss'); if(b){ b.st = 'intro'; b.timer = 1.5; b.home = b.x; } g.bossAlive = true; sfx.boss(); addText("Le Scorpion d'Or !", h.x + 120, h.y - 120, '#ffc93c', 30); g.check = { x:e.x + 4 * T, y:GY * T }; } continue; }
@@ -1127,6 +1145,7 @@ function doWarp(e){
   burst(h.x, h.y - 20, '#ffe066', 16);
   addText(g.inRoom ? '✨ Te revoilà !' : '✨ Salle secrète !', h.x, h.y - 70, '#ffe066', 24);
   g.inRoom = !g.inRoom;
+  if(!g.inRoom){ let l = null; g.ents.forEach(o => { if(o.t === 'lamp' && o.x <= h.x + 2 && (!l || o.x > l.x)) l = o; }); if(l && !l.on) allume(l); }   // 30/12 : le portail faisait sauter la lanterne d'avant la sortie
 }
 /* ---------- El Jem : les pierres qui tombent ---------- */
 function stoneStep(e, h, dt){
@@ -1278,7 +1297,7 @@ const BETE = { scorp:{ f:'scorpion', cols:12, rows:1, h:36, dy:2 }, crabe:{ f:'c
   ivrogne:{ f:'ivrogne', cols:2, rows:1, h:60, dy:2 }, chevre:{ f:'chevre', cols:1, rows:1, h:38, dy:2 }, poulpe:{ f:'poulpe', cols:1, rows:1, h:38, dy:8 },
   // 12/11 : animées « pour de vrai » avec ComfyUI en local (Wan 2.2) à partir de l'image fixe ; si la bande manque, l'image fixe et le mouvement du code restent
   chevreA:{ f:'chevre-anim', cols:12, rows:1, h:43, dy:2 }, herissonA:{ f:'herisson-anim', cols:12, rows:1, h:30, dy:2 }, poissonA:{ f:'poisson-anim', cols:12, rows:1, h:31, dy:4 }, poulpeA:{ f:'poulpe-anim', cols:12, rows:1, h:39, dy:8 }, ivrogneA:{ f:'ivrogne-anim', cols:12, rows:1, h:63, dy:2 }, cactusA:{ f:'cactus-anim', cols:12, rows:1, h:52, dy:2 },
-  belier:{ f:'belier-anim', cols:12, rows:1, h:46, dy:2 }, sanglier:{ f:'sanglier-anim', cols:12, rows:1, h:42, dy:2 },   // 29/12 : Bou Hajla et la Table de Jugurtha
+  belier:{ f:'belier-anim', cols:12, rows:1, h:46, dy:2 }, sanglier:{ f:'sanglier-anim', cols:12, rows:1, h:42, dy:2 }, varan:{ f:'varan-anim', cols:12, rows:1, h:36, dy:2 }, chacal:{ f:'chacal-anim', cols:12, rows:1, h:44, dy:2 },   // 29/12 : Bou Hajla et la Table de Jugurtha
   boss:{ f:'scorpion-or', cols:12, rows:3, h:150, dy:1 } };
 for(const k in BETE){ const b = BETE[k], im = new Image(); im.onload = () => { b.im = im; b.cw = im.naturalWidth / b.cols; b.ch = im.naturalHeight / b.rows; }; im.src = `jasmin2/${b.f}.webp?v=1`; }
 /* Objets « en vrai » (12/11) : images faites avec ComfyUI sur le PC du papa (FLUX.2 klein, gratuit), jeux/jasmin2/obj-<nom>.webp.
@@ -1684,7 +1703,7 @@ async function openLevels(){
   audio(); if(!player){ const n = await choose(); if(!n) return; }
   const nextId = ORDER.find(id => isOpen(id) && !save.best[id]);
   $('levels').innerHTML = ORDER.map(n => { const w = WORLDS[n - 1], b = save.best[n], open = isOpen(n), g = (save.gems[n] || []).length;
-    return `<button class="lvl ${n === nextId ? 'next' : ''}" data-n="${n}" ${open ? '' : 'disabled'} style="background-image:url('${w.img}')"><span class="num">${posOf(n)}</span><b>${open ? w.name : '🔒 ' + w.name}</b><small>${w.sub}</small><span class="st">${b ? '★'.repeat(b.stars) + '☆'.repeat(3 - b.stars) : '☆☆☆'} <small>🌼 ${g}/3${b ? ' · ' + b.score : ''}</small></span></button>`; }).join('');
+    return `<button class="lvl ${n === nextId ? 'next' : ''}" data-n="${n}" ${open ? '' : 'disabled'} style="background-image:url('${w.img}')"><span class="num">${posOf(n)}${(save.lampes || {})[n] ? ' 🏮' : ''}</span><b>${open ? w.name : '🔒 ' + w.name}</b><small>${w.sub}</small><span class="st">${b ? '★'.repeat(b.stars) + '☆'.repeat(3 - b.stars) : '☆☆☆'} <small>🌼 ${g}/3${b ? ' · ' + b.score : ''}</small></span></button>`; }).join('');
   const totG = Object.values(save.gems).reduce((a, x) => a + x.length, 0);
   $('lvlStats').innerHTML = `<span>🌼 Jasmins : ${totG}/${WORLDS.length * 3}</span><span>👛 Bourse : ${bourse()} 🪙</span><span>🎟️ Tickets : ${save.tickets}</span><span>📚 Bonnes réponses : ${save.answers.ok}</span>`;
   document.querySelectorAll('.lvl').forEach(b => b.onclick = () => { if(b.disabled) return; sfx.tap(); intro(+b.dataset.n); });
@@ -1723,8 +1742,8 @@ STORY.push(...MONDES5.recits);
 function intro(n){
   const w = WORLDS[n - 1];
   $('introBox').innerHTML = `${n === 5 ? `<img class="boss-img" src="jasmin/boss.webp" alt="Le Scorpion d'Or" onerror="this.remove()">` : `<img class="title-img" src="${w.img}" alt="" onerror="this.remove()" style="aspect-ratio:21/9">`}
-    <h2>Monde ${posOf(n)} · ${w.name}</h2><p class="sub">${STORY[n - 1]}</p><button class="big" id="go">▶ C'est parti !</button>`;
-  show('intro'); $('go').onclick = () => { sfx.tap(); startLevel(n); };
+    <h2>Monde ${posOf(n)} · ${w.name}</h2><p class="sub">${STORY[n - 1]}</p>${(save.lampes || {})[n] ? `<div class="row"><button class="big" id="go">🏮 Reprendre à la lanterne</button><button class="big ghost" id="goZero">↻ Depuis le début</button></div>` : `<button class="big" id="go">▶ C'est parti !</button>`}`;
+  show('intro'); $('go').onclick = () => { sfx.tap(); if((save.lampes || {})[n]) reprend(n); else startLevel(n); }; if($('goZero')) $('goZero').onclick = () => { sfx.tap(); zero(n); };
 }
 function startLevel(n){ audio(); newLevel(n); state = 'play'; show(null); last = performance.now(); acc = 0; musicStart(); }
 function pauseGame(){ if(state !== 'play') return; state = 'pause'; show('pause'); musicStop(); }
@@ -1734,8 +1753,9 @@ $('pauseBtn').onclick = () => { sfx.tap(); pauseGame(); };
 $('sonBtn').onclick = () => { sfx.tap(); pauseGame(); if(state === 'pause'){ renderOpts(); show('jopts'); } };
 $('jResume').onclick = () => { sfx.tap(); resume(); };
 $('resume').onclick = () => { sfx.tap(); resume(); };
-const encaisse = () => { if(G0 && G0.dinars){ save.bourse = bourse() + G0.dinars; G0.dinars = 0; persist(); } };   // on quitte ou on recommence : les dinars déjà ramassés vont quand même dans la bourse
-$('restart').onclick = () => { sfx.tap(); encaisse(); startLevel(G0.lv.n); };
+const encaisse = () => { if(G0 && G0.dinars){ banque(); persist(); } };   // on quitte ou on recommence : les dinars déjà ramassés vont quand même dans la bourse
+$('restart').onclick = () => { sfx.tap(); encaisse(); zero(G0.lv.n); };
+function zero(n){ if(save.lampes) delete save.lampes[n]; persist(); startLevel(n); }   // tout le monde depuis le début
 $('toLevels').onclick = () => { sfx.tap(); encaisse(); state = 'menu'; G0 = null; musicStop(); openLevels(); };
 // la question d'un bloc savoir
 function askQuestion(cx, cy){
@@ -1768,20 +1788,23 @@ async function showEnd(won){
     save.gems[n] = [...new Set([...prevG, ...gemsNow])]; const b = save.best[n];
     save.best[n] = { score:Math.max(score, b ? b.score : 0), stars:Math.max(stars, b ? b.stars : 0), time:Math.min(Math.floor(g.t), b ? b.time : 1e9) };
   }
-  const tk = g.tickets + newG.length * 2; save.tickets += tk; save.games++; save.bourse = bourse() + g.dinars; g.banked = true; persist();
+  const tk = g.tickets + newG.filter(x => !(g.paye || []).includes(x)).length * 2, lampe = won ? null : (save.lampes || {})[n]; save.tickets += tk; save.games++; banque(); g.banked = true;
+  if(won && save.lampes) delete save.lampes[n]; if(lampe) lampe.paye = lampe.gems;   // les jasmins gardés par la lanterne ne rapportent pas deux fois leurs tickets
+  persist();
   $('endBox').innerHTML = won
     ? `<h2>${n === 5 || n === 32 ? "🏆 Tu as vaincu le Scorpion d'Or !" : '🎉 Niveau réussi !'}</h2><div class="stars">${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}</div>
        <div class="stats"><span>⏱️ ${Math.floor(g.t / 60)} min ${String(Math.floor(g.t % 60)).padStart(2, '0')}</span><span>🪙 ${g.dinars}/${g.dinarTotal}</span><span>👛 Bourse : ${save.bourse}</span><span>🌼 ${gemsNow.length}/3</span><span>🦂 ${g.kills}</span><span>📚 ${g.okQ}/${g.okQ + g.koQ}</span></div>
        <div style="font-family:var(--display);font-size:40px;font-weight:800;color:var(--gold)">${score}</div>
        <p class="sub">${tk ? `Tu gagnes <b>${tk} tickets 🎟️</b> pour la boutique de Serpent Légendes !` : 'Réponds aux blocs savoir 📚 pour gagner des tickets 🎟️.'}</p>
-       ${n === 5 ? `<p class="sub">Bravo, ${esc(player)} ! Mais le Scorpion s'est échappé… Cinq nouveaux mondes, plus difficiles, viennent de s'ouvrir : direction Sousse !</p>` : n === 32 ? `<p class="sub">Tous les jasmins dorés sont rentrés à Sidi Bou Saïd. Tu as traversé les 32 mondes de la Tunisie. Bravo, ${esc(player)} !</p>` : ''}
-       ${DRESS}<div class="row"><button class="big" id="eNext">${n !== 32 ? 'Monde suivant ▶' : 'Les mondes'}</button><button class="big ghost" id="eAgain">↻ Rejouer</button></div><div class="list" id="eRecs"></div>`
-    : `<h2>Plus de vies…</h2><p class="sub">Ce n'est pas grave : chaque essai te rend plus fort. Les lanternes 🏮 gardent ta place.</p><div class="stats"><span>🪙 +${g.dinars}</span><span>👛 Bourse : ${save.bourse}</span><span>🌼 ${gemsNow.length}/3</span><span>📚 ${g.okQ}</span></div>
-       ${DRESS}<div class="row"><button class="big" id="eAgain">↻ Réessayer</button><button class="big ghost" id="eNext">Les mondes</button></div>`;
+       ${n === 5 ? `<p class="sub">Bravo, ${esc(player)} ! Mais le Scorpion s'est échappé… Cinq nouveaux mondes, plus difficiles, viennent de s'ouvrir : direction Sousse !</p>` : n === 32 ? `<p class="sub">Bravo, ${esc(player)} ! Mais en s'enfuyant, le Scorpion a laissé s'envoler neuf jasmins… Trois mondes de plus t'attendent : direction Gabès !</p>` : n === 35 ? `<p class="sub">Tous les jasmins dorés sont rentrés à Sidi Bou Saïd. Tu as traversé les 35 mondes de la Tunisie. Bravo, ${esc(player)} !</p>` : ''}
+       ${DRESS}<div class="row"><button class="big" id="eNext">${n !== ORDER[ORDER.length - 1] ? 'Monde suivant ▶' : 'Les mondes'}</button><button class="big ghost" id="eAgain">↻ Rejouer</button></div><div class="list" id="eRecs"></div>`
+    : `<h2>Plus de vies…</h2><p class="sub">Ce n'est pas grave : chaque essai te rend plus fort. Les lanternes 🏮 gardent ta place.</p><div class="stats"><span>🪙 ${g.dinars}</span><span>👛 Bourse : ${save.bourse}</span><span>🌼 ${gemsNow.length}/3</span><span>📚 ${g.okQ}</span></div>
+       ${DRESS}<div class="row"><button class="big" id="eAgain">${lampe ? '🏮 Reprendre à la lanterne' : '↻ Réessayer'}</button>${lampe ? '<button class="big ghost" id="eZero">↻ Depuis le début</button>' : ''}<button class="big ghost" id="eNext">Les mondes</button></div>`;
   renderMenu(); show('end');   // avant de repartir : changer de tenue ou de héros
   $('eTenues').onclick = tenueTap('eLab'); $('eHeros').onclick = herosTap; $('eMonture').onclick = montureTap; $('eWho').onclick = () => { sfx.tap(); choose(); };
   // si le héros a changé, le monde visé doit être ouvert pour lui : sinon, la carte des mondes
-  $('eAgain').onclick = () => { sfx.tap(); if(isOpen(n)) startLevel(n); else { G0 = null; openLevels(); } };
+  $('eAgain').onclick = () => { sfx.tap(); if(!isOpen(n)){ G0 = null; openLevels(); } else if(!won && (save.lampes || {})[n]) reprend(n); else startLevel(n); };
+  if($('eZero')) $('eZero').onclick = () => { sfx.tap(); if(isOpen(n)) zero(n); else { G0 = null; openLevels(); } };
   $('eNext').onclick = () => { sfx.tap(); const nx = ORDER[ORDER.indexOf(n) + 1]; if(won && nx && isOpen(nx)) intro(nx); else { G0 = null; openLevels(); } };
   if(won && window.Famille){ await Famille.score('jasmin', 'monde' + n, Math.min(999999, score), player);
     const list = await Famille.highscores('jasmin', 'monde' + n, 5); if(list && $('eRecs')) $('eRecs').innerHTML = list.map((r, i) => `<div class="${r.player.toLowerCase() === (player || '').toLowerCase() ? 'me' : ''}"><span>${['🥇', '🥈', '🥉'][i] || i + 1}</span>${avatarHTML(r.player)}<span>${esc(r.player)}</span><b>${r.score}</b></div>`).join(''); }

@@ -1,10 +1,10 @@
-/* Les 5 mondes d'après le palais (28 à 32) se finissent-ils ? node docs/jasmin2-corps/test-mondes5.mjs [port] [mondes, ex. 28,31] [page] [jasmins]
+/* Les 8 mondes d'après le palais (28 à 35) se finissent-ils ? node docs/jasmin2-corps/test-mondes5.mjs [port] [mondes, ex. 28,31] [page] [jasmins]
    Un robot joue avec le vrai moteur de la page (step, collisions, ennemis, marée, vent, plateformes) : il garde une copie de la partie et essaie plusieurs gestes
    (courir, sauter court ou long, attendre, reculer), en repartant toujours de l'essai le plus avancé. Il doit aller du départ à la porte SANS perdre de vie ni bonus.
    Avec « jasmins » : il vérifie que chacun des 3 jasmins s'attrape (la recherche vise le jasmin). Il faut « php -S 127.0.0.1:8773 -t . ». */
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
-const PORT = process.argv[2] || 8773, L = (process.argv[3] || '28,29,30,31,32').split(',').map(Number), PAGE = process.argv[4] || 'legende-du-jasmin-2.html', GEMS = process.argv[5] === 'jasmins';
+const PORT = process.argv[2] || 8773, L = (process.argv[3] || '28,29,30,31,32,33,34,35').split(',').map(Number), PAGE = process.argv[4] || 'legende-du-jasmin-2.html', GEMS = process.argv[5] === 'jasmins';
 const nav = await chromium.launch(), p = await nav.newPage(), err = []; p.on('pageerror', e => err.push(e.message));
 await p.addInitScript(() => localStorage.setItem('famille-joueur', JSON.stringify('Anis')));
 await p.goto(`http://127.0.0.1:${PORT}/jeux/${PAGE}`); await p.waitForFunction(() => window.__jasmin); let rate = 0;
