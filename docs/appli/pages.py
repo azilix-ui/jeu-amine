@@ -20,6 +20,7 @@ def jasmin2():
     for p in g('jasmin2/*.webp'): n = p.split('/')[-1]; L.append(f'{p}?v={vc if n.startswith("corps-") else vo if n.startswith("obj-") else vb}')
     for p in g('jasmin2/lion/*.webp', 'jasmin2/panthere/*.webp', 'jasmin2/guepard/*.webp', 'jasmin2/cheval/**/*.webp'): L.append(f'{p}?v={vi if p.endswith(("-ic.webp", "/icone.webp")) else vm}')
     vn = json.loads((R / 'jeux/jasmin2/nage/planches.js').read_text(encoding='utf-8').split('=', 1)[1].strip().rstrip(';'))['v']; L += [f'{p}?v={vn}' for p in g('jasmin2/nage/*.webp')]   # la nage (30/12)
+    vk = json.loads((R / 'jeux/jasmin2/combat/planches.js').read_text(encoding='utf-8').split('=', 1)[1].strip().rstrip(';'))['v']; L += [f'{p}?v={vk}' for p in g('jasmin2/combat/*.webp')]   # les mondes extra (31/12)
     G = json.loads(re.search(r'S2_GESTES = (\{.*\})', (R / 'jeux/stage2/heros/heros.js').read_text(encoding='utf-8'), re.S).group(1))
     L += [f'jeux/stage2/heros/{k}.webp?v={x.get("v") or 1}' for k, x in G.items() if len(x['n']) > 5 and x['n'][5]]
     return L + [f'jeux/avatars/{n}{t}.webp' for n in 'essil salma amine anis imen mascotte-nour mascotte-yasmine mascotte-fares'.split() for t in ('', '-soupir', '-profil')]

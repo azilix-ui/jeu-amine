@@ -129,7 +129,7 @@ window.MONDES5 = (() => {
   /* ---------- qui sont les ennemis de chaque monde ---------- */
   const SKIN = { 28:{ scorp:'crabe', bird:'mouette' }, 29:{ bird:'cigogne' }, 30:{ scorp:'chat', bird:'mouette' }, 31:{ scorp:'crabe', bird:'faucon' }, 32:{ bird:'faucon' }, 33:{ bird:'mouette' }, 34:{ scorp:'crabe', bird:'mouette' }, 35:{ bird:'chauve' }, 36:{ scorp:'crabe', bird:'poissonA' } };
   const RYTME = { crabe:14, chat:14, belier:17, sanglier:18, varan:17, chacal:17, mouette:14, cigogne:10, faucon:13, chauve:18, poulpeA:9, poissonA:11 };
-  const briques = ['#d9a860', '#b8743a', '#a8924a', '#a8703e', '#9a6a4a', '#b8864a', '#b8784a', '#7a6890', '#c07a4a'];
+  const briques = ['#d9a860', '#b8743a', '#a8924a', '#a8703e', '#9a6a4a', '#b8864a', '#b8784a', '#7a6890', '#c07a4a', '#7a5a9c', '#b8864a'];
   /* un ennemi ou un objet dessiné autrement que dans les autres mondes ; rend vrai si c'est fait (le repère est déjà à ses pieds) */
   function objet(e, g, t, o){ const { ctx, BETE, bete, obj, OBJ, rr } = o, n = g.lv.n;
     if(e.t === 'geyser'){ dessineJet(e, g, t, ctx); return true; }
@@ -158,10 +158,11 @@ window.MONDES5 = (() => {
     const [a, b] = n === 30 ? ['#c8703a', '#8a431c'] : n === 31 ? ['#f0c890', '#a8743e'] : n === 33 ? ['#9cb84e', '#4f6a22'] : n === 35 ? ['#c8bce4', '#5e5074'] : ['#a08066', '#5e4030'];
     for(let q = 0; q < 3; q++){ const h = 20 + ((cx * 7 + q * 5) % 3) * 4, x0 = x + q * 10.6; ctx.fillStyle = a; ctx.beginPath(); ctx.moveTo(x0, y + T); ctx.lineTo(x0 + 4 + q, y + T - h); ctx.lineTo(x0 + 11, y + T); ctx.fill(); ctx.fillStyle = b; ctx.beginPath(); ctx.moveTo(x0 + 4 + q, y + T - h); ctx.lineTo(x0 + 11, y + T); ctx.lineTo(x0 + 6, y + T); ctx.fill(); } }
   /* la matière du sol */
-  function face(cx, cy, x, y, n, f, o){ const { ctx, shade, hash } = o; if(n === 36){ NAGE.face(cx, cy, x, y, ctx); return; }
+  function face(cx, cy, x, y, n, f, o){ const { ctx, shade, hash } = o; if(n === 36){ NAGE.face(cx, cy, x, y, ctx); return; } if(n > 36){ COMBAT.face(cx, cy, x, y, n, ctx); return; }
     if(n === 28 || n === 30){ ctx.fillStyle = shade(f, .86); ctx.fillRect(x, y + 15, T, 2); ctx.fillRect(x + ((cx + cy) % 2) * 16, y, 2, 15); ctx.fillRect(x + ((cx + cy + 1) % 2) * 16, y + 17, 2, 15);
       if(n === 30 && hash(cx * 5 + cy * 31) > .86){ const gr = ctx.createLinearGradient(0, y, 0, y + T); gr.addColorStop(0, 'rgba(178,170,40,.75)'); gr.addColorStop(1, 'rgba(178,170,40,0)'); ctx.fillStyle = gr; ctx.fillRect(x + 6, y, 5, 22); ctx.fillRect(x + 15, y, 4, 28); } return; }
     if(n === 29 || n === 33){ ctx.fillStyle = shade(f, .88); ctx.fillRect(x, y + 10 + (cx % 3) * 5, T, 3); if(hash(cx * 7 + cy * 13) > .8){ ctx.fillStyle = shade(f, 1.12); ctx.beginPath(); ctx.ellipse(x + 16, y + 22, 5, 3, 0, 0, 7); ctx.fill(); } return; }
     ctx.fillStyle = shade(f, .86); ctx.fillRect(x, y + 6 + (cx % 3) * 6, T, 3); ctx.fillStyle = shade(f, 1.1); ctx.fillRect(x, y + 25 - (cx % 2) * 4, T, 2); if(hash(cx * 3 + cy * 17) > .84){ ctx.strokeStyle = shade(f, .7); ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(x + 8, y + 2); ctx.lineTo(x + 14, y + 14); ctx.lineTo(x + 9, y + 27); ctx.stroke(); } }
-  return { mondes, recits, ordre:[28, 29, 30, 31, 32, 33, 34, 35, 36], bati, briques, objet, geyser, porteur, pics, face, ambiance:{ 28:24, 29:19, 30:22, 31:10, 32:18, 33:2, 34:10, 35:3, 36:10 } };
+  mondes.push(...COMBAT.mondes); recits.push(...COMBAT.recits); Object.assign(bati, COMBAT.bati);   // 31/12 : les deux mondes extra, où l'on se bat (jasmin2/combat.js)
+  return { mondes, recits, ordre:[28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38], bati, briques, objet, geyser, porteur, pics, face, ambiance:{ 28:24, 29:19, 30:22, 31:10, 32:18, 33:2, 34:10, 35:3, 36:10, 37:9, 38:24 } };
 })();
