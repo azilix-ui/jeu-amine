@@ -1,0 +1,11 @@
+node_modules/
+www/
+*.keystore
+*.jks
+android/app/src/main/assets/public/
+android/.gradle/
+android/build/
+android/app/build/
+ios/App/App/public/
+captures/
+sortie/

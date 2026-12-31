@@ -1,0 +1,28 @@
+{
+  "name": "jasmin2-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "description": "La Légende du Jasmin 2, l'appli Android et iPhone (Capacitor)",
+  "type": "module",
+  "scripts": {
+    "fabrique": "node fabrique.mjs",
+    "sync": "node fabrique.mjs && cap sync",
+    "test": "node test/test-appli.mjs"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@capacitor-community/text-to-speech": "^9.0.1",
+    "@capacitor/app": "^9.0.3",
+    "@capacitor/core": "^9.2.1",
+    "@capacitor/preferences": "^9.0.3",
+    "@capgo/native-purchases": "^9.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^9.2.1",
+    "@capacitor/cli": "^9.2.1",
+    "@capacitor/ios": "^9.2.1",
+    "esbuild": "^0.28.2"
+  }
+}

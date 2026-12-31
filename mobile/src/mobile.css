@@ -1,0 +1,29 @@
+.mobDialogue{box-sizing:border-box;width:min(640px,calc(100vw - 32px));max-height:calc(100dvh - 20px);overflow:auto;border:0;border-radius:22px;padding:18px 20px;background:#fff8ec;color:#2b1a12;font:700 17px/1.45 Nunito,system-ui,sans-serif;touch-action:pan-y;-webkit-user-select:none;user-select:none}
+.mobDialogue::backdrop{background:rgba(6,16,40,.7)}
+.mobDialogue h2{margin:0 0 8px;font:800 26px/1.15 "Baloo 2",sans-serif;color:#0b3a82}
+.mobDialogue p{margin:0 0 10px}
+.mobDialogue label{display:block;margin:6px 0 4px}
+.mobDialogue input{box-sizing:border-box;width:100%;min-height:52px;padding:0 14px;border:2px solid #b9a67f;border-radius:12px;background:#fff;color:#2b1a12;font:800 20px Nunito,sans-serif;-webkit-user-select:text;user-select:text}
+.mobDialogue button{width:100%;min-height:50px;margin-top:8px;padding:6px 14px;border:0;border-radius:14px;background:#eadbbd;color:#2b1a12;font:800 17px Nunito,sans-serif}
+.mobDialogue button.oui{background:#1f5fbf;color:#fff}
+.mobDialogue button:disabled{opacity:.6}
+.mobDialogue .mobErreur{min-height:24px;margin:8px 0 0;color:#a3241a}
+.mobDialogue .mobLegende{margin:12px 0 0}
+.mobChoix{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:0 8px}
+.mobChoix [aria-pressed=true]{background:#ffc93c;box-shadow:inset 0 0 0 3px #0b3a82}
+.mobRayon{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px;margin:6px 0 4px}
+.mobRayon>div{display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:10px;border-radius:14px;background:#f3e7cf}
+.mobRayon img{width:88px;height:62px;object-fit:contain}
+.mobRayon span{min-height:48px;margin-top:8px;display:grid;place-items:center;color:#1f6b44}
+#majBtn[hidden]{display:none}
+#majBtn{font-size:18px}
+/* sur un téléphone couché : « Jouer » se voit tout de suite, les choix sont dessous */
+@media (max-height:520px){
+  #menu .box>*{order:3}
+  #menu .box>h1{order:1;font-size:30px;margin:0}
+  #menu .box>.title-img{order:0;width:100%;height:96px;aspect-ratio:auto;object-fit:cover;object-position:50% 20%}
+  #menu .box>.sub{display:none}
+  #menu .box>#who{order:1}
+  #menu .box>#play{order:2;min-width:240px}
+  #menu .box>#majBtn{order:2}
+}
