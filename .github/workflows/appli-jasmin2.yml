@@ -5,8 +5,9 @@ on:
     branches: [appli-jasmin-2]
     paths: ['mobile/**', 'jasmin-2/**', '.github/workflows/appli-jasmin2.yml']
   workflow_dispatch:
+concurrency: { group: appli-jasmin2, cancel-in-progress: true }
 permissions:
-  contents: read
+  contents: write   # pour déposer l'ébauche de publication
 jobs:
   android:
     runs-on: ubuntu-latest
@@ -32,7 +33,15 @@ jobs:
           profile: pixel_6
           working-directory: mobile
           script: sh test/emulateur.sh
+      # une ébauche de publication, visible seulement des propriétaires du dépôt : l'APK, l'AAB et les captures
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          tar czf captures-android.tgz captures; cp android/app/build/outputs/apk/release/app-release-unsigned.apk . || true
+          gh release create "sortie-android-$GITHUB_RUN_NUMBER" --draft --title "Sortie Android $GITHUB_RUN_NUMBER" --notes "" captures-android.tgz app-release-unsigned.apk
       - run: node fabrique.mjs && npx cap sync android && cd android && ./gradlew bundleRelease --no-daemon
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: gh release upload "sortie-android-$GITHUB_RUN_NUMBER" android/app/build/outputs/bundle/release/app-release.aab
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -42,6 +51,7 @@ jobs:
             mobile/android/app/build/outputs/bundle/release/*.aab
             mobile/captures/
   iphone:
+    strategy: { fail-fast: false, matrix: { appareil: [iPhone, iPad] } }
     runs-on: macos-latest
     timeout-minutes: 45
     defaults: { run: { working-directory: mobile } }
@@ -52,9 +62,13 @@ jobs:
       - run: npm ci
       - run: node fabrique.mjs --essai && npx cap sync ios
       - run: xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath sortie CODE_SIGNING_ALLOWED=NO build | tail -40
-      - run: sh test/simulateur.sh
+      - run: sh test/simulateur.sh ${{ matrix.appareil }}
+        timeout-minutes: 15
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: tar czf captures-iphone.tgz captures; gh release create "sortie-${{ matrix.appareil }}-$GITHUB_RUN_NUMBER" --draft --title "Sortie iPhone $GITHUB_RUN_NUMBER" --notes "" captures-iphone.tgz
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: iphone
+          name: ${{ matrix.appareil }}
           path: mobile/captures/
