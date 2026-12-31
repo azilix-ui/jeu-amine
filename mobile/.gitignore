@@ -10,3 +10,4 @@ ios/App/App/public/
 captures/
 sortie/
 *.apk.idsig
+ios/App/CapApp-SPM/symlinks/
