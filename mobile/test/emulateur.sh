@@ -2,12 +2,13 @@
 # Installe l'appli dans un téléphone Android simulé, coupe le réseau, l'ouvre et prend des captures.
 set -e
 mkdir -p captures; A=com.missaouifamily.jasmin2
+# le lanceur du téléphone simulé se fige parfois : son message volerait le bouton Retour
+L=com.google.android.apps.nexuslauncher; adb shell settings put global hide_error_dialogs 1; adb shell am force-stop $L
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell svc wifi disable; adb shell svc data disable
 adb shell settings put secure immersive_mode_confirmations confirmed; adb logcat -c; adb shell am start -W -n $A/.MainActivity; sleep 25
-# le lanceur du téléphone simulé se fige parfois : son message volerait le bouton Retour
-adb shell settings put global hide_error_dialogs 1
 adb exec-out screencap -p > captures/android-1-menu.png
+adb shell am force-stop $L
 node test/pilote-android.mjs || E=1
 # la version à distribuer (code réduit), signée ici avec une clé jetable : elle doit s'ouvrir aussi
 B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
