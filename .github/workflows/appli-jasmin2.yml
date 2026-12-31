@@ -5,7 +5,7 @@ on:
     branches: [appli-jasmin-2]
     paths: ['mobile/**', 'jasmin-2/**', '.github/workflows/appli-jasmin2.yml']
   workflow_dispatch:
-concurrency: { group: appli-jasmin2, cancel-in-progress: true }
+concurrency: { group: "appli-jasmin2-${{ github.sha }}" }
 permissions:
   contents: write   # pour déposer l'ébauche de publication
 jobs:
