@@ -5,6 +5,8 @@ mkdir -p captures; A=com.missaouifamily.jasmin2
 adb install -r android/app/build/outputs/apk/debug/app-debug.apk
 adb shell svc wifi disable; adb shell svc data disable
 adb shell settings put secure immersive_mode_confirmations confirmed; adb logcat -c; adb shell am start -W -n $A/.MainActivity; sleep 25
+# le lanceur du téléphone simulé se fige parfois : son message volerait le bouton Retour
+adb shell settings put global hide_error_dialogs 1
 adb exec-out screencap -p > captures/android-1-menu.png
 node test/pilote-android.mjs || E=1
 # la version à distribuer (code réduit), signée ici avec une clé jetable : elle doit s'ouvrir aussi
