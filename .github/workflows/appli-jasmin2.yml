@@ -20,7 +20,7 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm ci
       - run: node fabrique.mjs --essai && npx cap sync android
-      - run: ./gradlew assembleDebug --no-daemon
+      - run: ./gradlew assembleDebug assembleRelease --no-daemon
         working-directory: mobile/android
       - name: Autoriser l'accélération du téléphone simulé
         run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
@@ -38,7 +38,7 @@ jobs:
         with:
           name: android
           path: |
-            mobile/android/app/build/outputs/apk/debug/*.apk
+            mobile/android/app/build/outputs/apk/release/*.apk
             mobile/android/app/build/outputs/bundle/release/*.aab
             mobile/captures/
   iphone:

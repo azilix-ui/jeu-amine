@@ -7,6 +7,12 @@ adb shell svc wifi disable; adb shell svc data disable
 adb logcat -c; adb shell am start -W -n $A/.MainActivity; sleep 25
 adb exec-out screencap -p > captures/android-1-menu.png
 node test/pilote-android.mjs || E=1
+# la version à distribuer (code réduit), signée ici avec une clé jetable : elle doit s'ouvrir aussi
+B=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+"$B/zipalign" -p -f 4 android/app/build/outputs/apk/release/app-release-unsigned.apk essai.apk
+"$B/apksigner" sign --ks "$HOME/.android/debug.keystore" --ks-pass pass:android essai.apk
+adb uninstall $A; adb install essai.apk; adb shell am start -W -n $A/.MainActivity; sleep 20
+adb exec-out screencap -p > captures/android-6-distribution.png
 adb logcat -d > captures/android-journal.txt
 if grep -E "FATAL EXCEPTION|ANR in $A" captures/android-journal.txt; then exit 1; fi
 exit ${E:-0}

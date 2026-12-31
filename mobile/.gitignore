@@ -9,3 +9,4 @@ android/app/build/
 ios/App/App/public/
 captures/
 sortie/
+*.apk.idsig

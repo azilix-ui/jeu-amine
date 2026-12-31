@@ -1,0 +1,11 @@
+# L'appli Jasmin 2 : seuls la page et l'APK se voient en ligne, pas le code.
+AddType application/vnd.android.package-archive .apk
+<IfModule mod_rewrite.c>
+  RewriteEngine On
+  RewriteBase /mobile/
+  RewriteRule ^(android|ios|src|test)/ - [F,L]
+  RewriteRule ^(package(-lock)?\.json|capacitor\.config\.json|fabrique\.mjs)$ - [F,L]
+  # la page passe par la porte du site, comme les autres
+  RewriteRule ^$ /acces/porte.php [L]
+  RewriteRule ^index\.html$ /acces/porte.php [L]
+</IfModule>
