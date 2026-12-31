@@ -8,6 +8,7 @@ const f = spawnSync('node', [M + '/fabrique.mjs', '--essai'], { env:{ ...process
 const pub = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="396" height="152"><rect width="396" height="152" fill="#d7263d"/><text x="198" y="90" font-size="44" text-anchor="middle" fill="#fff">Café du port</text></svg>').toString('base64');
 fs.writeFileSync(D + '/jasmin-mobile.json', JSON.stringify({ versions:{ android:{ numero:'1.1.0', lien:'https://play.google.com/store/apps/details?id=com.missaouifamily.jasmin2', nouveau:'deux mondes de plus' } }, panneaux:{ 6:[{ titre:'Café du port', texte:'', image:pub }] } }));
 const php = spawn('php', ['-S', `127.0.0.1:${PORT}`, '-t', path.dirname(M)], { env:{ ...process.env, JASMIN_DONNEES:D }, stdio:'ignore' });
+for (let i = 0; i < 50; i++) { try { await fetch(`http://127.0.0.1:${PORT}/mobile/package.json`); break; } catch { await dors(100); } }
 const T = { html:'text/html', js:'text/javascript', css:'text/css', webp:'image/webp', png:'image/png', woff2:'font/woff2', mp3:'audio/mpeg', json:'application/json' };
 const nav = await chromium.launch({ args:['--no-proxy-server'] });
 async function appareil(vue) {

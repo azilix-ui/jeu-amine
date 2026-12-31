@@ -17,13 +17,14 @@
 .mobRayon span{min-height:48px;margin-top:8px;display:grid;place-items:center;color:#1f6b44}
 #majBtn[hidden]{display:none}
 #majBtn{font-size:18px}
-/* sur un téléphone couché : « Jouer » se voit tout de suite, les choix sont dessous */
+/* « Jouer » toujours visible en premier, avant les héros et les tenues */
+#menu .box>*{order:3}
+#menu .box>h1,#menu .box>.sub,#menu .box>#who{order:1}
+#menu .box>.title-img{order:0}
+#menu .box>#play{order:2;min-width:240px}
+#menu .box>#majBtn{order:2}
 @media (max-height:520px){
-  #menu .box>*{order:3}
-  #menu .box>h1{order:1;font-size:30px;margin:0}
-  #menu .box>.title-img{order:0;width:100%;height:96px;aspect-ratio:auto;object-fit:cover;object-position:50% 20%}
+  #menu .box>h1{font-size:30px;margin:0}
+  #menu .box>.title-img{width:100%;height:96px;aspect-ratio:auto;object-fit:cover;object-position:50% 20%}
   #menu .box>.sub{display:none}
-  #menu .box>#who{order:1}
-  #menu .box>#play{order:2;min-width:240px}
-  #menu .box>#majBtn{order:2}
 }
