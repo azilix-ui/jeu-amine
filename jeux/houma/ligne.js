@@ -85,6 +85,7 @@ async function salut(){
     if(nouveaux.length){ HL.msgs = HL.msgs.concat(nouveaux).slice(-120); HL.dernier = Math.max(HL.dernier, ...nouveaux.map(m => m.id)); if(HL.pret) nouveaux.filter(m => m.nom !== moi()).forEach(annonce); }
     HL.trocs = r.trocs || []; trocs();
     if(window.HLJ) HLJ.maj(r.parties || []);   // 19/12 : les invitations à Arba3a
+    if(window.HLG) HLG.maj(r.cache || []);     // 01/01 : les parties de cache-cache (Ghommidha)
     HL.pret = true; if($('hlMsgs')) listeMsgs(); else badges();
   }catch(e){}
   enCours = false;

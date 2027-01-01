@@ -1,0 +1,152 @@
+{
+"quartiers": {
+"houma": {
+"n": "La Houma",
+"e": "🏘️",
+"base": "souk",
+"l": [
+"dar",
+"cafe",
+"ecole",
+"plage"
+]
+},
+"port": {
+"n": "Le port et la fête",
+"e": "🎡",
+"base": "fete",
+"l": [
+"port",
+"boulangerie",
+"hammam",
+"cafe"
+]
+},
+"kairouan": {
+"n": "Kairouan",
+"e": "🕌",
+"base": "kbir",
+"l": [
+"ktapis",
+"kmakroud",
+"souk",
+"hammam"
+]
+},
+"sousse": {
+"n": "Sousse, la marina",
+"e": "⛵",
+"base": "skplace",
+"l": [
+"skmarina",
+"skribat",
+"skplage",
+"skboutique",
+"skglace"
+]
+}
+},
+"lieux": {
+"dar": {
+"comptoir": "derrière le plan de travail",
+"jasmin": "derrière le jasmin",
+"fontaine": "derrière la fontaine",
+"banquette": "derrière la banquette",
+"armoire": "dans l’armoire bleue",
+"lit": "sous le lit",
+"citronnier": "derrière le citronnier",
+"baignoire": "dans la baignoire"
+},
+"cafe": {
+"comptoir": "derrière le comptoir",
+"vitrine": "derrière les bambalounis",
+"table1": "sous la petite table",
+"banc": "sous le banc",
+"table2": "sous la table bleue"
+},
+"ecole": {
+"bureau": "sous le bureau de la maîtresse",
+"pupitre1": "sous le premier pupitre",
+"biblio": "derrière la bibliothèque",
+"pupitre3": "sous le dernier pupitre",
+"banc": "sous le banc de la cour",
+"fontaine": "derrière la fontaine"
+},
+"souk": {
+"etal1": "sous l’étal des fruits",
+"etal2": "sous l’étal des épices",
+"etal3": "sous l’étal des poteries",
+"etal4": "sous l’étal des foutas",
+"jarre": "dans la grande jarre"
+},
+"plage": {
+"transat": "sous le parasol",
+"glacier": "derrière le marchand de glaces",
+"chateau": "derrière le château de sable",
+"barque": "dans la barque",
+"cactus": "derrière le cactus",
+"palmier": "derrière le palmier"
+},
+"boulangerie": {
+"four": "derrière le four à pain",
+"petrin": "derrière le pétrin",
+"comptoir": "derrière les baguettes"
+},
+"hammam": {
+"banquette1": "sous le banc de gauche",
+"bassin": "derrière le bassin",
+"banquette2": "sous le banc de droite"
+},
+"port": {
+"barque": "dans la barque du pêcheur",
+"filets": "sous les filets",
+"caisse": "derrière la caisse de poissons"
+},
+"fete": {
+"manege": "derrière le manège",
+"barbe": "derrière la barbe à papa",
+"ballons": "derrière les ballons"
+},
+"ktapis": {
+"metier": "derrière le métier à tisser",
+"banquette": "derrière la banquette",
+"jarre": "dans la jarre"
+},
+"kmakroud": {
+"bassine": "derrière la bassine de miel",
+"comptoir": "derrière le comptoir",
+"vitrine": "derrière les makrouds"
+},
+"kbir": {
+"noria": "derrière la grande roue",
+"puits": "derrière le puits",
+"jarre": "dans la jarre"
+},
+"skmarina": {
+"lunette": "derrière la longue-vue",
+"banc": "sous le banc",
+"pirate": "sur le bateau pirate"
+},
+"skplage": {
+"chameau": "derrière le chameau",
+"transat": "sous le parasol"
+},
+"skglace": {
+"glaces": "derrière les glaces",
+"comptoir": "derrière le comptoir"
+},
+"skboutique": {
+"poteries": "derrière les poteries",
+"jarre": "dans la jarre"
+},
+"skribat": {
+"canon": "derrière le canon",
+"lunette": "derrière la longue-vue"
+},
+"skplace": {
+"banc": "sous le banc",
+"petittrain": "dans le petit train",
+"fontaine": "derrière la fontaine"
+}
+}
+}

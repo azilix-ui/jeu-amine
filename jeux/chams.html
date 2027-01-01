@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#e08a1e">
+<title>Chams · شمس · 1, 2, 3, soleil</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%E2%98%80%EF%B8%8F%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Chams (شمس, « soleil »), 01/01/2027, demande du papa : le jeu de la cour « 1, 2, 3, soleil », à la tunisienne.
+   Le gardien compte, le dos tourné : on court. « Chams ! » : il se retourne, on ne bouge plus ! Le premier qui touche le soleil a gagné.
+   5 mondes de 5 niveaux (Khalti Zohra, Si Mongi, Asad le lion, Jmal le chameau, Thaaleb le fennec), « C'est moi le gardien », de 2 à 4 sur la même tablette, et en ligne.
+   Code : chams/regles.js (testé : docs/chams/test-regles.mjs), chams/jeu.js ; en ligne : api/chams.php. Images ComfyUI : chams/img/, cour/ (docs/cour/build.py). */
+:root{ --or:#ffc42e; --feu:#ff7a1a; --encre:#3a2413; --bleu:#134f86; }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:#ffe3a8; font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; }
+button:focus-visible, a:focus-visible{ outline:4px solid #134f86; outline-offset:2px; }
+.ecran{ position:fixed; inset:0; display:none; } .ecran.on{ display:block; }
+#menu, #salon{ background:#ffd98a url(chams/img/bg-sidi.webp) center/cover; overflow:auto; touch-action:pan-y; }
+#menu::before, #salon::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(255,236,190,.35), rgba(120,60,10,.45)); pointer-events:none; }
+.boite{ position:relative; max-width:980px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+.haut{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .haut .esp{ flex:1; }
+.pill{ min-height:52px; min-width:52px; border-radius:999px; padding:6px 18px; background:#fffdf6; font-weight:800; font-size:18px; display:inline-flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 0 rgba(80,40,0,.28); text-decoration:none; color:inherit; }
+.pill img{ width:38px; height:38px; border-radius:50%; object-fit:cover; } .pill.on{ background:var(--bleu); color:#fff; } .pill:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(80,40,0,.28); }
+.pill.go{ background:linear-gradient(180deg, #ffd84d, #ffab1f); font-size:21px; min-height:62px; padding:6px 26px; } .pill.vert{ background:#2e9e4f; color:#fff; } .pill:disabled{ opacity:.5; }
+.tt{ display:flex; align-items:center; justify-content:center; gap:14px; margin:6px 0 2px; } .tt img{ width:clamp(110px, 20vw, 170px); animation:tourne 40s linear infinite; } @keyframes tourne{ to{ transform:rotate(360deg); } }
+h1{ font-family:'Lalezar', 'Baloo 2', sans-serif; font-size:clamp(76px, 15vw, 132px); line-height:.82; margin:0; color:#fff; text-shadow:0 5px 0 #b3560a, 0 10px 22px rgba(90,40,0,.5); font-weight:400; }
+h1 small{ display:block; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:.25em; line-height:1.15; text-shadow:0 2px 6px rgba(90,40,0,.8); margin-top:8px; }
+.carte{ background:rgba(255,253,246,.95); border-radius:26px; padding:14px 16px; box-shadow:0 8px 0 rgba(80,40,0,.2); margin-top:14px; } .carte h2{ font-family:'Baloo 2', sans-serif; margin:0 0 8px; font-size:25px; line-height:1.15; } .carte p{ margin:4px 0 10px; font-weight:700; font-size:17px; }
+.mondes{ display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; } .monde{ border-radius:20px; overflow:hidden; position:relative; min-height:190px; background:#ddd center/cover; color:#fff; text-align:left; padding:10px; display:flex; flex-direction:column; justify-content:flex-end; }
+.monde::before{ content:''; position:absolute; inset:0; background:linear-gradient(180deg, transparent 35%, rgba(40,15,0,.82)); } .monde i{ position:absolute; right:-14px; top:4px; width:120px; height:156px; background-size:400% 100%; background-repeat:no-repeat; } .monde > b, .monde > span{ position:relative; }
+.monde b{ font-family:'Baloo 2', sans-serif; font-size:19px; line-height:1.05; } .monde span{ font-size:14px; font-weight:800; } .monde.on{ box-shadow:0 0 0 5px var(--or), 0 6px 0 4px rgba(80,40,0,.3); } .monde.ferme{ filter:grayscale(.85); opacity:.75; }
+@media (max-width:860px){ .mondes{ grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); } }
+.niveaux{ display:grid; grid-template-columns:repeat(5, 1fr); gap:10px; margin-top:12px; } .niv{ min-height:84px; border-radius:20px; background:#fff3d0; font-family:'Baloo 2', sans-serif; font-size:30px; font-weight:800; line-height:1; box-shadow:0 4px 0 #e4c98a; } .niv small{ display:block; font-size:16px; color:#d98200; margin-top:5px; letter-spacing:1px; } .niv.ferme{ opacity:.45; } .niv.fait{ background:#ffe08a; }
+.rang{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:center; }
+.regles{ margin:0; padding-left:22px; line-height:1.5; font-size:17px; font-weight:700; }
+.tetes{ display:flex; gap:10px; flex-wrap:wrap; justify-content:center; } .tetes button, .tetes div{ width:104px; border-radius:20px; background:#fff3d0; padding:8px 4px; font-weight:800; font-size:16px; line-height:1.15; border:4px solid transparent; } .tetes img{ width:64px; height:64px; border-radius:50%; object-fit:cover; display:block; margin:0 auto 4px; background:#fff; } .tetes .on{ border-color:var(--feu); background:#ffe08a; } .tetes small{ display:block; font-size:13px; font-weight:700; }
+#jeu{ background:#3a2413; } #cv{ position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+.barre{ position:absolute; left:0; right:0; top:0; display:flex; align-items:flex-start; gap:8px; padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); pointer-events:none; } .barre > *{ pointer-events:auto; }
+.tag{ background:rgba(255,253,246,.94); border-radius:16px; padding:4px 14px; font-weight:800; min-height:52px; display:flex; flex-direction:column; justify-content:center; text-align:center; font-size:17px; line-height:1.15; box-shadow:0 3px 0 rgba(80,40,0,.25); } .tag small{ font-size:13px; opacity:.8; } #jInfo{ flex:1; max-width:460px; text-align:left; pointer-events:none; }
+#mains{ position:absolute; inset:auto 0 0 0; display:flex; justify-content:space-between; gap:8px; padding:0 calc(10px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(10px + env(safe-area-inset-left)); pointer-events:none; }
+#mains button{ pointer-events:auto; touch-action:none; flex:1; max-width:340px; min-height:92px; border-radius:30px; font-weight:800; font-size:24px; color:#fff; box-shadow:0 7px 0 rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; gap:10px; text-shadow:0 2px 0 rgba(0,0,0,.3); border:4px solid rgba(255,255,255,.75); margin:0 auto; } #mains button img{ width:58px; height:58px; border-radius:50%; background:#fff; object-fit:cover; } #mains button.bas{ transform:translateY(5px); box-shadow:0 2px 0 rgba(0,0,0,.35); filter:brightness(1.15); } #mains button:disabled{ opacity:.55; }
+#bulle{ position:absolute; left:50%; top:calc(74px + env(safe-area-inset-top)); transform:translate(-50%, -20px); opacity:0; transition:.25s; background:#fff; border-radius:20px; padding:10px 20px; font-weight:800; font-size:clamp(18px, 2.6vw, 24px); box-shadow:0 6px 0 rgba(0,0,0,.2); pointer-events:none; max-width:92vw; text-align:center; } #bulle.on{ opacity:1; transform:translate(-50%, 0); }
+#modal{ position:fixed; inset:0; background:rgba(40,18,0,.55); display:none; align-items:center; justify-content:center; padding:16px; z-index:5; } #modal.on{ display:flex; } #modalC{ max-width:560px; width:100%; text-align:center; max-height:94vh; overflow:auto; margin:0; } #modalC h2{ font-size:33px; margin:4px 0; } .etoiles{ font-size:54px; letter-spacing:6px; line-height:1.2; }
+@media (max-height:520px){ #mains button{ min-height:64px; font-size:19px; } #mains button img{ width:42px; height:42px; } .tag{ min-height:46px; font-size:15px; } }
+@media (prefers-reduced-motion:reduce){ .tt img{ animation:none; } #bulle{ transition:none; } }
+</style>
+</head>
+<body>
+<section class="ecran on" id="menu"><div class="boite">
+  <div class="haut"><a class="pill" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button><span class="esp"></span><button class="pill" id="langue" aria-label="Langue du gardien et des consignes">🗣️ العربية</button><button class="pill" id="sonB" aria-label="Son">🔊</button></div>
+  <div class="tt"><img src="chams/img/soleil.webp" alt=""><h1 lang="ar">شمس<small lang="fr">Chams · 1, 2, 3, soleil !</small></h1></div>
+  <div class="carte"><h2>☀️ Touche le soleil !</h2><p id="nivTitre"></p><div class="mondes" id="mondes"></div><div class="niveaux" id="niveaux"></div></div>
+  <div class="carte"><h2>👫 Jouer ensemble</h2><div class="rang"><button class="pill go" id="mEnsemble">🖐️ 2 à 4 sur cette tablette</button><button class="pill go" id="mLigne">📱 Chacun sa tablette</button></div></div>
+  <div class="carte"><h2>👀 C'est moi le gardien !</h2><p>Compte, le dos tourné… puis crie « Chams ! » et touche ceux qui bougent encore.</p><div class="rang" id="gardes"></div></div>
+  <div class="carte"><h2>Comment on joue</h2><ul class="regles"><li>Le gardien <b>compte, le dos tourné</b> : garde le doigt appuyé pour <b>courir</b>.</li><li>Quand il dit <b>« Chams ! »</b>, il se retourne : <b>lâche vite</b> et ne bouge plus !</li><li>S'il te voit bouger, tu <b>recules</b>. Le premier qui touche le <b>soleil</b> a gagné.</li><li>⭐⭐⭐ : premier, sans jamais être vu. Sur ordinateur : la barre d'espace.</li></ul></div>
+</div></section>
+<section class="ecran" id="salon"><div class="boite" id="salonC"></div></section>
+<section class="ecran" id="jeu"><canvas id="cv" aria-label="La course vers le soleil"></canvas>
+  <div class="barre"><button class="pill" id="jRetour" aria-label="Quitter la course">←</button><div class="tag" id="jInfo"></div><span style="flex:1"></span><button class="pill" id="bPause" aria-label="Pause">⏸</button></div>
+  <div id="bulle" aria-live="polite"></div><div id="mains"></div>
+</section>
+<div id="modal"><div class="carte" id="modalC"></div></div>
+
+<script>
+/* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Chams : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'chams : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__chams) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script src="../famille.js"></script>
+<script src="cour/planches.js?v=1"></script>
+<script type="module" src="chams/jeu.js?v=1"></script>
+</body>
+</html>

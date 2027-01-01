@@ -704,6 +704,28 @@ D'après le cahier des charges du papa (`grande section\clone subway\`, course i
 - **Pas encore fait** : missions, musique.
 
 
+## Chams (شمس, « soleil ») — `jeux/chams.html` (« 1, 2, 3, soleil ») (01/01/2027)
+
+Demande du papa : « deux jeux pour les enfants, le premier style 1, 2, 3 soleil ». Un gros bouton : on garde le doigt appuyé pour courir pendant que le gardien compte, on lâche quand il dit « Chams ! ». Vu en train de bouger : on recule. Le premier qui touche le soleil gagne.
+- **5 mondes × 5 niveaux** (un monde s'ouvre avec 3 niveaux gagnés avant) : Sidi Bou Saïd · Khalti Zohra (rythme régulier) ; le souk · Si Mongi (sol ciré, on glisse) ; El Jem · Asad le lion (il fait semblant de se retourner) ; Douz · Jmal le chameau (sable mou) ; le ksar la nuit · Thaaleb le fennec (jauge 👂 : trop de bruit et il se retourne). Étoiles : 3 = premier et jamais vu ; 2 ; 1 = arrivé.
+- **« C'est moi le gardien »** (5 lieux) : crier « Chams ! » puis toucher ceux qui bougent encore ou qui vacillent ; 3 soleils à garder.
+- **Ensemble** : 2 à 4 sur la même tablette (un bouton de couleur chacun, 3 soleils gagnent ; clavier A / Entrée / V / M), ou **chacun sa tablette** : `api/chams.php` (base `famille-data/chams.sqlite`) donne la graine et l'heure du départ, donc le même gardien partout au même moment ; chaque tablette envoie sa position toutes les 0,45 s.
+- **Code** : `chams/regles.js` (sans dessin : `niveau`, `programme` (la suite des « dos » et des regards, fabriquée avec une graine), `avance`, `robot`, `partieGarde`), `chams/jeu.js` (canvas, doigts, sons, en ligne). Selon l'enfant : `grace` (temps pour s'arrêter) et `recul` : Amine et Salma ont plus de temps et reculent moins. Sauvegarde `chams:<Prénom>` (`niv`, `gar`).
+- **La voix du gardien** : 4 petits sons d'`api/voix.php` (واحد، اثنان، ثلاثة، شمس, ou en français), joués plus ou moins vite selon le rythme, avec une darbouka fabriquée par le navigateur.
+- **Images** (préfixe ComfyUI `cour/`, `docs/cour/build.py`) : `jeux/cour/p-<perso>.webp` (8 poses), `m-<perso>.webp` (la marche sur la pointe des pieds, Wan 2.2, 12 images), `planches.js` (les mesures), communes aux deux jeux ; `chams/img/` (gardiens, décors, soleil, mur).
+- **Tests** : `node docs/chams/test-regles.mjs` (1 707 vérifications ; un enfant attentif finit chaque niveau), `node docs/chams/test-page.mjs 8773 <captures>` (niveau, gardien, 3 sur une tablette, 2 tablettes en ligne).
+
+## Ghommidha (غمّيضة) — le cache-cache de Ma Houma, en ligne (01/01/2027)
+
+Bouton 🙈 de la barre de Ma Houma, ou `jeux/ma-houma.html?ghommidha=1`. De 1 à 6 joueurs, chacun sa tablette, avec 0 à 5 robots (les personnages que personne ne joue) ; seul : « je me cache » ou « je cherche ».
+- **Une manche** : le chercheur compte 25 s les yeux fermés au « mur » (chiffres écrits aussi en arabe) ; les autres choisissent un lieu puis un meuble. Puis 2 minutes de recherche : le chercheur change de lieu (1,2 s) et fouille (1,5 s). **Ça gigote** : quand il reste dans un lieu, une cachette occupée bouge et rit (toutes les 4 s pour Amine, 8 s Salma, 13 s Essil, 17 s adultes : `gh_delai`). Trouvé = on aide à chercher.
+- **Les cachés** peuvent : courir toucher le mur après 20 s (4,5 s de course ; attrapé si un chercheur y est) = 3 points ; faire « Coucou ! » = 1 point mais le chercheur sait d'où ça vient ; changer de cachette. Jamais trouvé = 2 points. Chercheur : 2 points par trouvé (1 pour un aide), + 2 si tout le monde est trouvé. Chacun cherche une fois, puis le classement.
+- **4 quartiers** : la Houma, le port et la fête, Kairouan, Sousse (`houma/cachettes.json`, commun à la page et au serveur : ajouter une cachette = le nom d'un meuble du lieu et une phrase).
+- **Serveur** : `api/ghommidha.php` (table `gh` de `houma-ligne.sqlite`) et `api/ghommidha_regles.php` (règles et robots, sans base). La tablette du chercheur ne reçoit **jamais** les cachettes. Pas de vrai direct : une demande toutes les 0,85 s. Quelqu'un qui s'en va est remplacé par un robot.
+- **Inviter** : créer une partie prévient ceux qui sont dans Ma Houma (petite carte « 🙈 Jouer ! », par `salut` d'`api/houma.php`) ; dans le salon, « 📣 Inviter » écrit un message privé à ceux qui sont ailleurs sur le site.
+- **Tests** : `php docs/ghommidha/test-regles.php` (334 vérifications, 300 parties de robots), `node docs/ghommidha/test-page.mjs 8773 <captures>` (deux tablettes, une partie entière).
+- **Reste** : bruitages ElevenLabs (rires, « coucou »), vrais iPad à essayer, d'autres quartiers (la ferme, les maisons des enfants).
+
 ## Ma Houma — `jeux/ma-houma.html` (monde libre tunisien, 2D) (12/11)
 
 **Demande du papa (11/11)** : son cahier des charges « MiniMondes » (`C:\Users\azili\OneDrive\Amine\grande section\toca\cahier_des_charges_monde_interactif_style_toca.md` : monde miniature façon maison de poupées numérique, sans score ni échec), **adapté au site** et à un **quartier tunisien** avec la famille et les mascottes. « Houma » = le quartier, en tunisien. Aucun élément repris d'un jeu existant : décors, personnages et objets sont dessinés ici. Aucun crédit Higgsfield.

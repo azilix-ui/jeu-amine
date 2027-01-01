@@ -89,6 +89,10 @@ function ajoute(string $nom, string $type, string $texte, string $lieu = '', str
     hl()->exec('DELETE FROM messages WHERE id <= ' . ($id - HL_GARDE));
     return $id;
 }
+function cache_ouvertes(int $t): array {   // 01/01/2027 : les salons de Ghommidha (le cache-cache, api/ghommidha.php) où l'on peut entrer
+    try { $s = hl()->prepare("SELECT code, hote, n FROM gh WHERE phase = 'salon' AND maj > ? AND n > 0 ORDER BY maj DESC LIMIT 4"); $s->execute([$t - 15]); return array_map(fn($p) => ['code' => $p['code'], 'hote' => $p['hote'], 'n' => (int)$p['n']], $s->fetchAll()); }
+    catch (Throwable $e) { return []; }   // la table n'existe pas encore : personne n'a joué
+}
 function partie(int $id): array { $s = hl()->prepare('SELECT * FROM parties WHERE id = ?'); $s->execute([$id]); $P = $s->fetch(); if (!$P) fail(404, 'Partie introuvable.'); return $P; }
 function partie_out(array $P): array { return ['id' => (int)$P['id'], 'jeu' => $P['jeu'], 'a' => $P['a'], 'b' => $P['b'], 'grille' => $P['grille'], 'tour' => $P['tour'], 'statut' => $P['statut'], 'gagne' => $P['gagne'], 'ligne' => $P['ligne'] ? json_decode($P['ligne'], true) : null, 'dernier' => $P['dernier'] === null ? null : (int)$P['dernier'], 'maj' => (int)$P['maj']]; }
 // 4 jetons alignés passant par (r, c) ? renvoie les 4 cases (ou plus), sinon null
@@ -142,7 +146,7 @@ try {
         $tr = array_map('troc_out', $s->fetchAll());
         hl()->prepare("UPDATE parties SET statut = 'annule', maj = ? WHERE statut IN ('invite', 'encours') AND maj < ?")->execute([$t, $t - 900]);
         $s = hl()->prepare("SELECT * FROM parties WHERE (a = ? OR b = ?) AND (statut IN ('invite', 'encours') OR maj > ?) ORDER BY id DESC LIMIT 6"); $s->execute([$nom, $nom, $t - 120]);
-        out(200, ['en_ligne' => array_values($en), 'msgs' => $msgs, 'trocs' => $tr, 'parties' => array_map('partie_out', $s->fetchAll()), 'dernier' => $d, 'now' => $t]);
+        out(200, ['en_ligne' => array_values($en), 'msgs' => $msgs, 'trocs' => $tr, 'parties' => array_map('partie_out', $s->fetchAll()), 'cache' => cache_ouvertes($t), 'dernier' => $d, 'now' => $t]);
     }
     if ($a === 'presents') {   // 17/11 : qui est sur le site (pastilles vertes de l'accueil, tableau du temps de jeu), sans se compter soi-même
         hl()->prepare('DELETE FROM site WHERE vu < ?')->execute([$t - 25]);
