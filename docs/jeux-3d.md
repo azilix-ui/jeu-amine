@@ -4,6 +4,30 @@ Serpent et Ludo utilisent Three.js 0.170 (`lib/three-0.170.0.module.min.js`), sa
 
 Avatars et cartes : `jeux/avatars/<prénom>.webp` (essil, salma, amine, anis, imen) et `jeux/avatars/<prénom>-<légende>.webp` (légende = dragon, licorne, phenix ; 15 cartes). Si l'image manque, le jeu affiche un émoji (🚆 🦉 🎃 🧔 👩) ou la première lettre du prénom.
 
+## Naghma (نغمة) : le piano de la famille (02/01/2027)
+
+**Idée** : apprendre le piano en s'amusant, avec les sons d'ici. `jeux/naghma.html`, `jeux/naghma/regles.js` (sans dessin ni son), `jeux/naghma/jeu.js`, `jeux/naghma/sons/` (56 notes et percussions libres + licence), `jeux/naghma/img/`, `jeux/naghma/depot.php` + `son.php` (musiques ElevenLabs, rangées dans `famille-data/naghma-sons/`).
+
+**Ce qu'on y fait**
+- **Je joue** : clavier libre, plusieurs doigts, on peut glisser ; 8 grandes touches (Amine, téléphone) ou 15 ; do ré mi en couleurs (réglable). Instruments : piano, qanoun (psaltérion pincé), luth, flûte. Six percussions à taper. Accompagnement : un rythme joué en direct (vitesse réglable, bendir, sagattes, mains, note tenue du maqam), une musique ou une boucle enregistrée. 🔴 Enregistrer : 90 s, 400 notes, 8 mélodies par enfant, avec l'accompagnement.
+- **Maqamat** : Ajam, Nahawand (sol), Hijaz, Kurd (ré), Rast (do), Bayati (ré). Les touches hors du maqam s'assombrissent, la note de repos est cerclée de jaune ; « ¼ ↓ » = la touche descend d'un quart de ton (mi et si en Rast, mi en Bayati).
+- **14 chansons** en 4 niveaux, toutes ouvertes, la suivante est en jaune. 🎧 écoute, 👆 guidé (la touche s'allume et attend l'enfant ; 2 étoiles au plus, 3 pour Amine), 🐢 en rythme lent, 🎶 vraie vitesse (80 % = 3 étoiles, 55 % = 2, 25 % = 1). Domaine public : Au clair de la lune, Frère Jacques, Ah ! vous dirai-je maman, L'hymne à la joie, Vive le vent, Joyeux anniversaire, Lamma bada (traditionnel, d'après la transcription de Jack Campin, simplifiée). Inventées pour le jeu : Bonjour do ré mi, Le chameau qui marche, La brise de Sidi Bou Saïd, La caravane de Douz (Hijaz), La valse du jasmin, La danse du souk (Kurd), La nuit à Kairouan (Bayati).
+- **7 rythmes** à taper avec deux tambours (doum, tek) : maqsoum, baladi, saïdi, fazzani, malfouf, ayoub, samaï (10 temps). Deux tours d'écoute, quatre tours à jouer.
+- **L'écho de Bulbul** : mémoire, 5 notes pour Amine, 8 pour les autres, trois plumes.
+
+**Les sons**
+- VCSL (github.com/sgossner/VCSL, **CC0**) : `docs/naghma/build_sons.py` coupe, accorde (à 1 centième près, mesuré sur les harmoniques) et nivelle. Un échantillon tous les 2 à 4 demi-tons, `playbackRate` entre les deux. Le code mesure le petit silence que chaque navigateur laisse au début des MP3.
+- ElevenLabs (flow « Naghma » `KNuQpgYT21f7i0elH0M3`, environ 3 750 crédits) : `hijaz2`, `caravane1`, `mariage1`, `jasmin1`, `hijaz1` (40 s chacune), `darbouka1`, `stambali1`, `fete1` (12 s en boucle), `bravo1`, `youyou1`. Tempo et notes **mesurés sur les fichiers** : `MUSIQUES` (regles.js) donne les touches qui vont avec et la boucle en nombre entier de mesures. `hijaz1` n'est pas en Hijaz malgré son nom : elle repose sur la ; `hijaz3` est rangée mais pas utilisée.
+- La pause arrête l'horloge du son (`AudioContext.suspend`) : tout s'arrête et repart ensemble.
+
+**Sauvegarde** : `naghma:<Prénom>` : `ch` (chansons), `ry` (rythmes), `echo`, `mel` (mélodies, 6 lettres par note), `r` (réglages), `t`. Cours, jeu et relecture `naghma` dans `api/famille.php` ; record `etoiles`.
+
+**Images** : ComfyUI (FLUX.2 klein), préfixe `nag/`, `docs/naghma/build_images.py` (détourage d'après la teinte du fond : garde les reflets verts sur le blanc).
+
+**Tests** : `node docs/naghma/test-regles.mjs` (mesures, maqamat, rythmes, un robot joue chaque chanson) ; `node docs/naghma/test-page.mjs 8773 <captures>` (touches, hauteur de ce qui sort du haut-parleur, enregistrement, chansons, rythmes, écho, portrait et téléphone).
+
+**Ce qui manque** : pas essayé sur un vrai iPad ; un clavier MIDI branché n'est pas lu (Safari ne le permet pas) ; pas de jeu à deux tablettes.
+
 ## Serpent Légendes — `jeux/serpent-legendes.html`
 
 - **Caméras** : vue du dessus (glisser le doigt ou croix) ou derrière le serpent (↰ ↱ ou toucher gauche/droite de l'écran).

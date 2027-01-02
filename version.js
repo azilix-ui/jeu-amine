@@ -1,2 +1,2 @@
 // mis à jour par docs/outils/version.sh avant chaque commit
-window.SITE_VERSION = { v:'3.543', date:'02/01/2027' };
+window.SITE_VERSION = { v:'3.544', date:'02/01/2027' };

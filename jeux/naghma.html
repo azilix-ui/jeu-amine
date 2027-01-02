@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Missaoui">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<script src="/site.js" defer></script>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#14508f">
+<title>Naghma · نغمة · Le piano</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22%3E%3Ctext y=%22.9em%22 font-size=%2290%22%3E%F0%9F%8E%B9%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lalezar&family=Nunito:wght@700;800&display=swap">
+<style>
+/* Naghma (نغمة, « la mélodie »), 02/01/2027, demande du papa : apprendre le piano en s'amusant, avec les rythmes et les maqamat d'ici.
+   « Je joue » (clavier libre, 4 instruments, 7 maqamat, rythmes joués en direct, musiques enregistrées, on s'enregistre), 14 chansons (on écoute, guidé, en rythme),
+   les 7 rythmes à taper, l'écho de Bulbul. Code : naghma/regles.js (testé : docs/naghma/test-regles.mjs), naghma/jeu.js.
+   Sons : VCSL (CC0), naghma/sons/ (docs/naghma/build_sons.py) ; musiques ElevenLabs servies par naghma/son.php ; images ComfyUI naghma/img/ (docs/naghma/build_images.py). */
+:root{ --nuit:#0f2b52; --mer:#14508f; --ciel:#dceefb; --jasmin:#ffd24a; --encre:#14233c; --hc:min(38vh, 310px); }
+*{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+html, body{ margin:0; height:100%; overflow:hidden; background:var(--mer); font-family:Nunito, system-ui, sans-serif; color:var(--encre); user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; }
+button{ font:inherit; cursor:pointer; border:0; color:inherit; background:none; touch-action:manipulation; }
+button:focus-visible, a:focus-visible, input:focus-visible{ outline:4px solid #ff8c1a; outline-offset:2px; }
+.ecran{ position:fixed; inset:0; display:none; } .ecran.on{ display:block; }
+#menu{ background:#cfe6f5 url(naghma/img/salon.webp) center/cover; overflow:auto; touch-action:pan-y; }
+#menu::before{ content:''; position:fixed; inset:0; background:linear-gradient(180deg, rgba(15,43,82,.12), rgba(15,43,82,.55)); pointer-events:none; }
+.boite{ position:relative; max-width:1000px; margin:0 auto; padding:calc(12px + env(safe-area-inset-top)) 16px calc(28px + env(safe-area-inset-bottom)); }
+.haut{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; } .esp{ flex:1; }
+.pill{ min-height:52px; min-width:52px; border-radius:16px; padding:6px 16px; background:#fff; font-weight:800; font-size:18px; display:inline-flex; align-items:center; justify-content:center; gap:8px; box-shadow:0 4px 0 rgba(15,43,82,.35); text-decoration:none; color:var(--encre); line-height:1.15; text-align:center; }
+.pill img{ width:38px; height:38px; border-radius:50%; object-fit:cover; } .pill.on{ background:var(--mer); color:#fff; } .pill:active{ transform:translateY(2px); box-shadow:0 2px 0 rgba(15,43,82,.35); } .pill small{ font-size:14px; opacity:.85; }
+.pill.go{ background:linear-gradient(180deg, #ffe07a, #ffbe2e); font-size:21px; min-height:62px; padding:6px 24px; } .pill:disabled{ opacity:.5; } .pill.rouge{ background:#d92f3a; color:#fff; }
+.tt{ display:flex; align-items:flex-end; justify-content:center; gap:6px; margin:4px 0 0; } .tt img{ width:clamp(120px, 21vw, 190px); margin-bottom:-14px; position:relative; z-index:1; }
+h1{ font-family:'Lalezar', 'Baloo 2', sans-serif; font-size:clamp(76px, 15vw, 136px); line-height:.86; margin:0 0 16px; color:#fff; text-shadow:0 5px 0 #0f3b70, 0 10px 24px rgba(8,25,55,.6); font-weight:400; text-align:center; }
+h1 small{ display:block; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:.24em; line-height:1.15; margin-top:10px; text-shadow:0 2px 6px rgba(8,25,55,.9); }
+.carte{ background:rgba(255,255,255,.96); border-radius:22px; padding:14px 16px; box-shadow:0 8px 0 rgba(15,43,82,.25); margin-top:14px; } .carte h2{ font-family:'Baloo 2', sans-serif; margin:0 0 6px; font-size:25px; line-height:1.15; } .carte p{ margin:2px 0 10px; font-weight:700; font-size:17px; line-height:1.4; }
+#bLibre{ display:flex; width:100%; align-items:center; gap:14px; text-align:left; padding:0; overflow:hidden; background:#fff; border-radius:22px; margin-top:14px; box-shadow:0 8px 0 rgba(15,43,82,.25); position:relative; z-index:1; } #bLibre img{ width:clamp(130px, 22vw, 200px); align-self:flex-end; margin:6px 0 0 8px; } #bLibre b{ font-family:'Baloo 2', sans-serif; font-size:clamp(28px, 5vw, 40px); line-height:1.05; display:block; } #bLibre span{ font-weight:700; font-size:17px; line-height:1.35; padding:12px 16px 12px 0; } #bLibre::after{ content:''; position:absolute; left:0; right:0; bottom:0; height:14px; background:repeating-linear-gradient(90deg, #fff 0 34px, #14233c 34px 54px, #fff 54px 72px); border-top:3px solid #14233c; }
+.grille{ display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px; } .ch{ min-height:74px; border-radius:16px; background:#eef6fc; text-align:left; display:flex; align-items:center; gap:10px; padding:8px 12px; font-weight:800; font-size:17px; line-height:1.15; box-shadow:0 4px 0 #bcd5e8; } .ch i{ font-style:normal; font-size:32px; } .ch small{ display:block; font-size:15px; letter-spacing:1px; margin-top:2px; } .ch.suite{ background:#fff3c4; box-shadow:0 4px 0 #e6c35a; } .ch:active{ transform:translateY(2px); }
+.niv{ font-family:'Baloo 2', sans-serif; font-weight:800; font-size:18px; margin:12px 0 6px; color:var(--mer); } .niv:first-of-type{ margin-top:4px; }
+.rang{ display:flex; gap:10px; flex-wrap:wrap; align-items:center; justify-content:center; } .rang.g{ justify-content:flex-start; }
+.credits{ font-size:15px !important; font-weight:700; margin:0 !important; } .credits a{ color:var(--mer); display:inline-block; padding:4px 0; }
+/* l'écran du piano */
+#jeu{ background:#0f2b52 center/cover; } #voile{ position:absolute; inset:0; background:linear-gradient(180deg, rgba(8,20,45,.42), rgba(8,20,45,.1) 40%, rgba(8,20,45,.45)); } #jeu.chute #voile{ background:rgba(8,20,45,.62); }
+#cv{ position:absolute; left:0; top:0; width:100%; pointer-events:none; }
+.barre{ position:absolute; left:0; right:0; top:0; display:flex; align-items:flex-start; gap:8px; flex-wrap:wrap; padding:calc(8px + env(safe-area-inset-top)) calc(10px + env(safe-area-inset-right)) 0 calc(10px + env(safe-area-inset-left)); z-index:3; pointer-events:none; } .barre > *{ pointer-events:auto; }
+.tag{ background:#fff; border-radius:16px; padding:4px 16px; font-weight:800; min-height:52px; display:flex; flex-direction:column; justify-content:center; font-size:18px; line-height:1.15; } .tag small{ font-size:15px; }
+.fig{ position:absolute; bottom:calc(var(--bas) - 6px); pointer-events:none; filter:drop-shadow(0 8px 10px rgba(0,0,0,.35)); } #fPerso{ left:3%; height:calc((100vh - var(--bas) - 130px) * .86); max-width:60vw; object-fit:contain; object-position:left bottom; } #fBulbul{ right:3%; height:calc((100vh - var(--bas) - 130px) * .62); transform-origin:50% 100%; max-width:30vw; object-fit:contain; object-position:right bottom; }
+#jeu.chute .fig{ opacity:.95; } #jeu.chute #fPerso{ height:calc((100vh - var(--bas) - 130px) * .5); max-width:26vw; left:1%; } #jeu.chute #fBulbul{ height:calc((100vh - var(--bas) - 130px) * .36); max-width:20vw; right:1%; }
+#bas{ position:absolute; left:0; right:0; bottom:0; z-index:2; } #clavier{ position:relative; height:calc(var(--hc) + env(safe-area-inset-bottom)); background:#0a1a33; border-top:8px solid #7a1f2b; touch-action:none; padding-bottom:env(safe-area-inset-bottom); overflow:hidden; }
+.t{ position:absolute; top:0; pointer-events:none; display:flex; flex-direction:column; align-items:center; justify-content:flex-end; font-weight:800; }
+.t.b{ bottom:env(safe-area-inset-bottom); background:linear-gradient(180deg, #e9e4d8, #fffdf7 18%, #fffdf7); border:1px solid #b9b2a2; border-top:0; border-radius:0 0 12px 12px; box-shadow:inset 0 -9px 0 #ddd6c6; padding-bottom:18px; color:#23324c; }
+.t.n{ height:60%; background:linear-gradient(180deg, #33363f, #0d0f14 82%, #2c2f38); border-radius:0 0 9px 9px; box-shadow:0 5px 8px rgba(0,0,0,.45), inset 0 -8px 0 #22252d; z-index:1; padding-bottom:14px; color:#fff; }
+.t span{ display:block; line-height:1; } .t .p{ min-width:38px; height:38px; padding:0 5px; border-radius:19px; display:flex; align-items:center; justify-content:center; color:#fff; background:var(--c); font-size:17px; } .t[data-m='52'] .p, .t[data-m='64'] .p, .t[data-m='76'] .p{ color:#3a2a00; } .t.n .p{ min-width:0; height:auto; padding:0; background:none; font-size:14px; } .t .q{ font-size:13px; margin-bottom:5px; color:#8a2b12; } .t.n .q{ color:#ffd24a; }
+.t.hors{ filter:brightness(.72) saturate(.3); } .t.hors .p{ opacity:.35; } .t.rep .p{ box-shadow:0 0 0 4px var(--jasmin); }
+.t.bas.b{ background:linear-gradient(180deg, #dcd3bd, var(--c) 130%); box-shadow:inset 0 -3px 0 #c9c1ae, inset 0 8px 14px rgba(0,0,0,.28); } .t.bas.n{ background:linear-gradient(180deg, #15171c, var(--c)); box-shadow:inset 0 4px 8px rgba(0,0,0,.6); }
+.t.ici{ animation:ici .8s ease-in-out infinite alternate; } .t.ici.b{ background:linear-gradient(180deg, #fff3c4, #ffd24a); } .t.ici.n{ background:linear-gradient(180deg, #a2780c, #ffd24a); color:#23324c; } @keyframes ici{ to{ filter:brightness(1.12) drop-shadow(0 0 14px #ffd24a); } }
+.t.non{ background:#e9a59c !important; }
+#pads{ display:flex; gap:8px; justify-content:center; padding:6px calc(8px + env(safe-area-inset-right)) 10px calc(8px + env(safe-area-inset-left)); } #pads button, .tamb button{ touch-action:none; } #pads button{ flex:1; max-width:170px; min-height:60px; border-radius:16px; color:#fff; font-weight:800; font-size:16px; line-height:1.05; background:var(--c); box-shadow:0 5px 0 rgba(0,0,0,.35); display:flex; align-items:center; justify-content:center; gap:6px; } #pads i{ font-style:normal; font-size:24px; } #pads button.bas{ transform:translateY(4px); box-shadow:0 1px 0 rgba(0,0,0,.35); filter:brightness(1.25); }
+/* les deux tambours du mode rythme */
+.tamb{ display:flex; gap:14px; justify-content:center; padding:0 12px calc(14px + env(safe-area-inset-bottom)); } .tamb button{ width:min(44vw, 300px); height:min(30vh, 220px); border-radius:50%; color:#fff; font-family:'Baloo 2', sans-serif; font-weight:800; font-size:34px; line-height:1; background:radial-gradient(ellipse closest-side, #fff7e2 0 74%, #7a4a17 75% 78%, var(--c) 79%); color:#3a2413; box-shadow:0 9px 0 rgba(0,0,0,.35); } .tamb button small{ display:block; font-size:16px; } .tamb button.bas{ transform:translateY(6px) scale(.97); box-shadow:0 3px 0 rgba(0,0,0,.35); filter:brightness(1.1); } .tamb button.ici{ box-shadow:0 9px 0 rgba(0,0,0,.35), 0 0 0 8px var(--jasmin); }
+#bulle{ position:absolute; left:50%; top:calc(78px + env(safe-area-inset-top)); transform:translate(-50%, -16px); opacity:0; transition:.2s; background:#fff; border-radius:16px; padding:10px 20px; font-weight:800; font-size:clamp(18px, 2.6vw, 24px); z-index:4; pointer-events:none; text-align:center; max-width:92vw; } #bulle.on{ opacity:1; transform:translate(-50%, 0); }
+#modal{ position:fixed; inset:0; background:rgba(8,20,45,.62); display:none; align-items:center; justify-content:center; padding:14px; z-index:6; } #modal.on{ display:flex; } #modalC{ max-width:680px; width:100%; max-height:94vh; overflow:auto; margin:0; text-align:center; touch-action:pan-y; } #modalC h2{ font-size:28px; }
+.choix{ display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:10px; text-align:left; } .choix .ch{ min-height:64px; } .ch.on{ background:var(--mer); color:#fff; box-shadow:0 4px 0 #0a2f5a; } .sous{ font-weight:800; margin:14px 0 6px; text-align:left; font-size:18px; }
+.glisse{ display:flex; align-items:center; gap:12px; font-weight:800; font-size:17px; margin:8px 0; } .glisse input{ flex:1; height:48px; accent-color:var(--mer); } .glisse output{ min-width:84px; text-align:right; }
+.gros{ font-size:54px; line-height:1.1; }
+@media (orientation:portrait){ :root{ --hc:min(33vh, 400px); } .t .p{ font-size:15px; min-width:32px; height:32px; } #fPerso{ height:min(44vh, 62vw); } #fBulbul{ height:min(26vh, 34vw); } }
+@media (max-height:520px){ :root{ --hc:50vh; } .pill{ min-height:48px; font-size:16px; padding:4px 12px; } .tag{ min-height:48px; font-size:15px; } #pads button{ min-height:48px; font-size:14px; } #pads i{ font-size:18px; } .tamb{ height:0; justify-content:space-between; align-items:flex-end; } .tamb button{ width:30vw; height:46vh; margin-bottom:10px; flex:none; } #jeu.chute .fig{ display:none; } .fig{ opacity:.55; } }
+@media (max-width:600px){ .t .p{ font-size:13px; min-width:28px; height:28px; padding:0 2px; } #pads button{ flex-direction:column; gap:0; font-size:13px; } .barre .pill{ padding:4px 12px; font-size:16px; } .barre .pill .long{ display:none; } .grille{ grid-template-columns:1fr 1fr; } .ch{ font-size:15px; padding:8px; } .ch i{ font-size:26px; } }
+@media (prefers-reduced-motion:reduce){ .t.ici{ animation:none; } #bulle{ transition:none; } }
+</style>
+</head>
+<body>
+<section class="ecran on" id="menu"><div class="boite">
+  <div class="haut"><a class="pill" href="../" aria-label="Retour à l'accueil">←</a><button class="pill" id="who">Qui joue ?</button><span class="esp"></span><button class="pill" id="langue" aria-label="Langue des consignes">🗣️ Français</button></div>
+  <div class="tt"><img src="naghma/img/bulbul.webp" alt="Bulbul, le petit rossignol chef d'orchestre"><h1 lang="ar">نغمة<small lang="fr">Naghma · le piano de la famille</small></h1></div>
+  <button id="bLibre"><img id="mPerso" src="naghma/img/piano-essil.webp" alt=""><span><b>Je joue !</b>Le clavier est à toi : choisis un instrument, un maqam, un rythme d’ici… et enregistre ta mélodie.</span></button>
+  <div class="carte"><h2>🎼 J’apprends une chanson</h2><p>Écoute d’abord, puis suis les touches qui s’allument, puis joue en rythme.</p><div id="chansons"></div></div>
+  <div class="carte"><h2>🥁 Les rythmes d’ici</h2><p>Doum, c’est le coup grave. Tek, c’est le coup clair.</p><div class="grille" id="rythmes"></div></div>
+  <div class="carte"><h2>👂 L’écho de Bulbul</h2><p id="echoT"></p><div class="rang g"><button class="pill go" id="bEcho">▶ Écouter et refaire</button></div></div>
+  <div class="carte" id="cMel"><h2>💿 Mes mélodies</h2><div id="melodies"></div></div>
+  <div class="carte"><h2>D’où viennent les sons ?</h2><p class="credits">Le piano, le luth, la flûte, le psaltérion (un cousin du qanoun) et les percussions sont de vrais instruments enregistrés par la <a href="https://github.com/sgossner/VCSL" target="_blank" rel="noopener">Versilian Community Sample Library</a>, offerts à tout le monde (licence CC0). Les musiques d’accompagnement, les boucles et les youyous sont faits avec ElevenLabs. « Lamma bada » est un air andalou traditionnel, d’après la transcription de Jack Campin. Les chansons marquées ✍️ ont été inventées pour ce jeu.</p></div>
+</div></section>
+<section class="ecran" id="jeu"><div id="voile"></div><img class="fig" id="fPerso" alt=""><img class="fig" id="fBulbul" src="naghma/img/bulbul.webp" alt=""><canvas id="cv" aria-hidden="true"></canvas>
+  <div class="barre" id="barre"></div><div id="bulle" aria-live="polite"></div><div id="bas"></div>
+</section>
+<div id="modal"><div class="carte" id="modalC"></div></div>
+
+<script>
+/* si quelque chose plante sur une tablette, on le montre et on le note sur le serveur */
+(function(){ var vu = 0; function note(m, pile){ if(vu++ > 3) return; try{ var d = document.createElement('div'); d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:99;background:#7a1020;color:#fff;font:700 14px system-ui;padding:10px;border-radius:12px';
+  d.textContent = '⚠️ Naghma : ' + m; document.body && document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 12000);
+  fetch('/reseau/api/erreur', { method:'POST', body:JSON.stringify({ message:'naghma : ' + m, pile:String(pile || '').slice(0, 1400), page:location.pathname, ua:navigator.userAgent }), keepalive:true }); }catch(e){} }
+  addEventListener('error', function(e){ note(e.message + ' (' + (e.filename || '').split('/').pop() + ':' + e.lineno + ')', e.error && e.error.stack); });
+  addEventListener('unhandledrejection', function(e){ note('promesse : ' + (e.reason && (e.reason.message || e.reason)), e.reason && e.reason.stack); });
+  setTimeout(function(){ if(!window.__naghma) note('le code du jeu ne s\'est pas chargé'); }, 9000); })();
+</script>
+<script src="../famille.js"></script>
+<script type="module" src="naghma/jeu.js?v=1"></script>
+</body>
+</html>
