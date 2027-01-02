@@ -1,0 +1,5 @@
+Les sons de ce dossier viennent de VCSL (Versilian Community Sample Library),
+https://github.com/sgossner/VCSL, sous licence CC0 1.0 (domaine public).
+p* : piano Steinway B ; l* : luth (strumstick) ; q* : psalterion pince ; f* : flute a bec tenor ;
+doum, tek, ka : darbouka ; bendir, sec : tambours sur cadre ; sagat : cymbalettes ; tar : tambourin ; mains : claps.
+Coupes, accordes et niveles par docs/naghma/build_sons.py.
